@@ -374,6 +374,93 @@ final class ProfileListUITests: UITestCase {
     }
 
     @MainActor
+    private func probe(_ button: String, beside: Bool, search active: Bool, keyboard: Bool, times: Int = 4) {
+        let others = "(\"3Scapes\", \"Aardwolf\", \"Abandoned Realms\", \"Accursed Lands\", \"Achaea\", \"Aetolia\", \"Astaria\", \"Avalon.de\", \"BatMUD\", \"Beyond the Void MUD\", \"BlackMUD\", \"Carrion Fields\", \"ClamberMUD\", \"Cleft of Dimensions\", \"Clessidra\", \"DarkMists\", \"Dragonfire MUD\", \"DreamLand\", \"Fablerift\", \"Federation 2 Community Edition\", \"Fierymud\", \"God Wars II\", \"Icesus\", \"Imperian\", \"Infinity\", \"Legends of the Jedi\", \"Luminari\", \"Lusternia\", \"Materia Magica\", \"Medievia\", \"Midnight Sun 2\", \"MorgenGrauen\", \"Mudren\", \"Multi-Users in Middle-earth\", \"Petria\", \"PhoenixMUD\", \"Pku XKX MUD\", \"Realms of Despair\", \"Reinos de Leyenda\", \"Rites of Passage MUD\", \"Slothmud\", \"Starmourn\", \"StickMUD\", \"WoTMUD\", \"ZombieMUD\")"
+        var both = 0
+        let name =
+            "\(button) \(beside ? "beside" : "on") \(active ? "searching" : "idle") \(keyboard ? "hardware" : "software")"
+        for i in 1...times {
+            let app = launch(
+                (keyboard ? Self.lastingKeyboard : []) + (button == "eye" ? ["-hiddenGames", others] : []))
+            if button == "eye" {
+                let show = app.buttons.matching(
+                    NSPredicate(format: "label BEGINSWITH 'Show' AND label CONTAINS 'hidden'"))
+                XCTAssertTrue(show.firstMatch.waitForExistence(timeout: 10))
+                show.firstMatch.tap()
+            }
+            if active {
+                let search = app.searchFields.firstMatch
+                XCTAssertTrue(search.waitForExistence(timeout: 10))
+                search.tap()
+            }
+            let target = app.buttons[button == "eye" ? "Show 3Scapes again" : "About 3Kingdoms"]
+            XCTAssertTrue(target.waitForExistence(timeout: 10))
+            if i == 1 { screenshot(app, named: "before \(name)") }
+            target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                .withOffset(CGVector(dx: 0, dy: beside ? 30 : 0)).tap()
+            let details = app.buttons["Connect"].firstMatch.waitForExistence(timeout: 4)
+            let shown = target.exists
+            if details { app.buttons["Close"].firstMatch.tap() }
+            let game = app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 4)
+            let trace = "details \(details), the eye still there \(shown), the game \(game)\(game ? " row" : "")"
+            screenshot(app, named: "\(name) \(i)")
+            if trace.contains("row") { both += 1 }
+            print("FOUND \(name) \(i): \(trace)")
+        }
+        print("FOUND \(name) in all: \(both) of \(times) ran the row's too")
+    }
+
+    @MainActor
+    func testProbeInfoOnHard() throws { probe("info", beside: false, search: true, keyboard: true) }
+
+    @MainActor
+    func testProbeInfoOnSoft() throws { probe("info", beside: false, search: true, keyboard: false) }
+
+    @MainActor
+    func testProbeInfoBesideHard() throws { probe("info", beside: true, search: true, keyboard: true) }
+
+    @MainActor
+    func testProbeInfoBesideSoft() throws { probe("info", beside: true, search: true, keyboard: false) }
+
+    @MainActor
+    func testProbeEyeOnHard() throws { probe("eye", beside: false, search: true, keyboard: true) }
+
+    @MainActor
+    func testProbeEyeOnSoft() throws { probe("eye", beside: false, search: true, keyboard: false) }
+
+    @MainActor
+    func testProbeEyeBesideHard() throws { probe("eye", beside: true, search: true, keyboard: true) }
+
+    @MainActor
+    func testProbeEyeBesideSoft() throws { probe("eye", beside: true, search: true, keyboard: false) }
+
+    /// The open games' rows, with the input line of the game beside them in use
+    @MainActor
+    func testProbeOpenGames() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "a list beside the game")
+        for i in 1...4 {
+            let app = launch()
+            for name in ["Abandoned Realms", "Achaea"] {
+                if name == "Achaea" { backToList(app) }
+                app.tapUncovered(listedGame(app, name))
+                XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
+            }
+            let line = app.textFields["Command"]
+            line.tap()
+            line.typeText("l")
+            backToList(app)
+            let close = i > 2
+            app.buttons["\(close ? "Close" : "Edit") Abandoned Realms"].firstMatch.tap()
+            let asked = close
+                ? app.buttons["Close game"].waitForExistence(timeout: 5) : app.textFields["Name"].waitForExistence(timeout: 5)
+            let front = app.buttons.matching(NSPredicate(format: "label CONTAINS ', game '")).firstMatch
+            screenshot(app, named: "open games \(i)")
+            if !close { app.buttons["Cancel"].firstMatch.tap() }
+            print("FOUND open games \(close ? "Close" : "Edit") \(i): asked \(asked), front \(front.exists ? front.label : "-")")
+        }
+    }
+
+    @MainActor
     func testAGamesRowHasItsEdit() throws {
         let app = launch()
         app.tapUncovered(listedGame(app, "Abandoned Realms"))
