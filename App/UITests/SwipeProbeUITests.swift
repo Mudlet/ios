@@ -4,9 +4,9 @@ final class SwipeProbeUITests: UITestCase {
     private let trace = URL(fileURLWithPath: "/tmp/swipe-trace.log")
 
     @MainActor
-    private func loop(_ name: String, stall: Double, velocity: XCUIGestureVelocity = .default, times: Int) {
+    private func loop(_ name: String, stall: Double = 0, way: String = "none", velocity: XCUIGestureVelocity = .default, times: Int) {
         let games = ["3Kingdoms", "Abandoned Realms", "Achaea"]
-        var app = launch(["-swipeStall", "\(stall)"])
+        var app = launch(["-swipeStall", "\(stall)", "-swipeWay", way])
         var hid = 0, opened = 0, nothing = 0
         for i in 0..<times {
             let label = games[i % games.count]
@@ -26,20 +26,17 @@ final class SwipeProbeUITests: UITestCase {
                 row.swipeRight()
                 Thread.sleep(forTimeInterval: 1)
             }
-            if open || app.buttons["Hide"].firstMatch.exists { app = launch(["-swipeStall", "\(stall)"]) }
+            if open || app.buttons["Hide"].firstMatch.exists { app = launch(["-swipeStall", "\(stall)", "-swipeWay", way]) }
         }
         print("FOUND \(name) in all: \(hid) hide, \(opened) opened, \(nothing) nothing")
     }
 
     @MainActor
-    func testSwipes() throws { loop("swipe", stall: 0, times: 12) }
+    func testBusyBefore() throws { loop("busy before", way: "before", times: 12) }
 
     @MainActor
-    func testFastSwipes() throws { loop("fast", stall: 0, velocity: .fast, times: 12) }
+    func testMovesDropped() throws { loop("no moves", way: "drop", times: 6) }
 
     @MainActor
-    func testStalledSwipes() throws { loop("stalled 0.15", stall: 0.15, times: 12) }
-
-    @MainActor
-    func testLongStalledSwipes() throws { loop("stalled 0.5", stall: 0.5, times: 12) }
+    func testEarlyMovesDropped() throws { loop("the last moves alone", way: "dropEarly", times: 12) }
 }

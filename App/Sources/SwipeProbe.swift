@@ -18,6 +18,10 @@ func swipeTrace(_ what: String) {
 enum SwipeProbe {
     static let stall = UserDefaults.standard.double(forKey: "swipeStall")
 
+    /// "before": busy as the finger lands, so what follows comes at once; "drop": no move is delivered; "dropEarly": none
+    /// but the last
+    static let way = UserDefaults.standard.string(forKey: "swipeWay") ?? ""
+
     static func start() {
         if let a = class_getInstanceMethod(UIWindow.self, #selector(UIWindow.sendEvent(_:))),
             let b = class_getInstanceMethod(UIWindow.self, #selector(UIWindow.swipeSendEvent(_:)))
@@ -33,6 +37,15 @@ extension UIWindow {
         for touch in touches where touch.phase != .stationary {
             let x = Int(touch.location(in: nil).x)
             swipeTrace("\(touch.phase.rawValue)@\(x)x\(event.coalescedTouches(for: touch)?.count ?? 0)")
+        }
+        if SwipeProbe.way == "before", touches.contains(where: { $0.phase == .began }) {
+            Thread.sleep(forTimeInterval: 0.8)
+        }
+        if SwipeProbe.way == "drop", !touches.isEmpty, touches.allSatisfy({ $0.phase == .moved }) { return }
+        if SwipeProbe.way == "dropEarly", !touches.isEmpty,
+            touches.allSatisfy({ $0.phase == .moved && $0.location(in: nil).x > 100 })
+        {
+            return
         }
         swipeSendEvent(event)
         // As a main thread busy while the finger moves
