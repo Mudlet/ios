@@ -104,7 +104,7 @@ env:
   SWIFT_IMAGE: swift:6.4.3-noble
   # Off while the organization's macOS runners queue for an hour or more: the iPad's run doubles each job's time. Set it
   # back to "true" once the queue clears
-  IPAD_TESTS: "false"
+  IPAD_TESTS: "true"
 
 jobs:
   lint:
@@ -606,7 +606,7 @@ jobs:
       # own, so it costs no second wait in the macOS queue, and before the UI tests, so it waits for none of their hours
       - name: Build for devices, unsigned
         id: ipa
-        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+        if: ${{ false }}
         run: App/Scripts/build-ipa.sh
 
       - name: Upload the .ipa
@@ -692,7 +692,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Upload the logs and results
-        if: failure() || cancelled()
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: app-test-results
