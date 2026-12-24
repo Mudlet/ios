@@ -148,7 +148,7 @@ struct OtherGameRow: View {
             .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: 8))
             .hoverEffect(.highlight)
             .accessibilityLabel(Text(.startPlayGame(name)))
-            EditOrOpening(name: name, opening: opening, edit: edit)
+            EditOrOpening(name: name, opening: opening, edit: edit, end: RowEnd(under: large))
         }
     }
 }
@@ -159,6 +159,8 @@ struct EditOrOpening: View {
     let name: String
     let opening: Bool
     var edit: (() -> Void)?
+    /// In a row whose main button is its row's
+    var end: RowEnd?
 
     var body: some View {
         if opening {
@@ -166,7 +168,7 @@ struct EditOrOpening: View {
                 .frame(minWidth: 44, minHeight: 44)
                 .accessibilityLabel(Text(.profileOpening(name)))
         } else if let edit {
-            EditGameButton(name: name, edit: edit)
+            EditGameButton(name: name, edit: edit, end: end)
         }
     }
 }
@@ -174,6 +176,7 @@ struct EditOrOpening: View {
 private struct EditGameButton: View {
     let name: String
     var edit: () -> Void
+    let end: RowEnd?
 
     var body: some View {
         Button(action: edit) {
@@ -183,6 +186,7 @@ private struct EditGameButton: View {
                 Image(systemName: "pencil")
             }
             .labelStyle(.iconTarget)
+            .rowEndTarget(end)
         }
         .buttonStyle(.borderless)
         .hoverEffect(.highlight)
@@ -229,14 +233,26 @@ extension View {
             .contentShape(Rectangle())
     }
 
-    /// The label of a small button at the end of a row whose main one is its row's (`rowButtonLabel`), which takes the
-    /// taps just beside this one: with the row's end for its target, down to the foot of the row, whose cell is as far
-    /// as a tap can go. It looks and lies as without. `last` in the row
-    func rowEndTarget(last: Bool = true) -> some View {
-        let room = EdgeInsets(top: 12, leading: 8, bottom: 1000, trailing: last ? 16 : 0)
+    /// The label of a small button at the end of a row whose main one is its row's (`rowButtonLabel`), which would take
+    /// the taps just beside this one: with the row's end for its target. It looks and lies as without
+    func rowEndTarget(_ end: RowEnd?) -> some View {
+        let room = end?.room ?? EdgeInsets()
         return padding(room)
             .contentShape(Rectangle())
             .padding(EdgeInsets(top: -room.top, leading: -room.leading, bottom: -room.bottom, trailing: -room.trailing))
+    }
+}
+
+/// Where a small button is at the end of its row (`rowEndTarget`): `last` with no other after it, and `under` the row's
+/// main button rather than beside it, as at the accessibility sizes
+struct RowEnd {
+    var last = true
+    var under = false
+
+    /// Round the button, on to the edges of the row's cell, which no tap goes past
+    fileprivate var room: EdgeInsets {
+        let far: CGFloat = 1000
+        return EdgeInsets(top: under ? 4 : far, leading: 12, bottom: far, trailing: last ? far : 0)
     }
 }
 

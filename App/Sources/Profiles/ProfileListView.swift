@@ -517,7 +517,7 @@ struct ProfileListView: View {
             } label: {
                 Image(systemName: "info.circle")
                     .imageScale(.large)
-                    .rowEndTarget(last: !isHidden)
+                    .rowEndTarget(RowEnd(last: !isHidden))
             }
             .buttonStyle(.borderless)
             .accessibilityLabel(Text(.listedGameInfo(game.name)))
@@ -527,7 +527,7 @@ struct ProfileListView: View {
                 } label: {
                     Image(systemName: "eye")
                         .imageScale(.large)
-                        .rowEndTarget()
+                        .rowEndTarget(RowEnd())
                 }
                 .buttonStyle(.borderless)
                 .accessibilityLabel(Text(.listedGameShowLabel(game.name)))
