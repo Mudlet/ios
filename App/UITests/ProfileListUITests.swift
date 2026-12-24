@@ -151,6 +151,70 @@ final class ProfileListUITests: UITestCase {
 
     // Mudlet's games are behind Find a game once the player has one of their own; a search there finds by name, then
     // by what a game says of itself, and Back, or the way a game came, goes to the player's own
+    /// How often a tap on the details' button also opened the game under them
+    @MainActor
+    private func probe(_ fix: String, _ how: String, keyboard: Bool, times: Int = 4) {
+        let file = URL(fileURLWithPath: "/tmp/row-trace.log")
+        var both = 0
+        let name = "\(fix) \(how) \(keyboard ? "hardware" : "software")"
+        for i in 1...times {
+            let app = launch((keyboard ? Self.lastingKeyboard : []) + ["-rowFix", fix])
+            let search = app.searchFields.firstMatch
+            if how != "nosearch" {
+                XCTAssertTrue(search.waitForExistence(timeout: 10))
+                search.tap()
+                if how == "typed" { search.typeText("3") }
+            }
+            let info = app.buttons["About 3Kingdoms"]
+            XCTAssertTrue(info.waitForExistence(timeout: 10))
+            try? Data().write(to: file)
+            info.tap()
+            let details = app.buttons["Connect"].firstMatch.waitForExistence(timeout: 8)
+            let trace = ((try? String(contentsOf: file, encoding: .utf8)) ?? "").split(separator: "\n").joined(separator: ", ")
+            if details { app.buttons["Close"].firstMatch.tap() }
+            let game = app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 4)
+            if game { both += 1 }
+            print("FOUND \(name) \(i): details \(details), the game too \(game), \(trace)")
+        }
+        print("FOUND \(name) in all: \(both) of \(times) opened the game too")
+    }
+
+    @MainActor
+    func testProbeNoneEmptyHard() throws { probe("none", "empty", keyboard: true) }
+
+    @MainActor
+    func testProbeNoneEmptySoft() throws { probe("none", "empty", keyboard: false) }
+
+    @MainActor
+    func testProbeNoneTypedHard() throws { probe("none", "typed", keyboard: true) }
+
+    @MainActor
+    func testProbeNoneTypedSoft() throws { probe("none", "typed", keyboard: false) }
+
+    @MainActor
+    func testProbeNoneNosearchHard() throws { probe("none", "nosearch", keyboard: true) }
+
+    @MainActor
+    func testProbeNoneNosearchSoft() throws { probe("none", "nosearch", keyboard: false) }
+
+    @MainActor
+    func testProbeGuardEmptyHard() throws { probe("guard", "empty", keyboard: true) }
+
+    @MainActor
+    func testProbeGuardEmptySoft() throws { probe("guard", "empty", keyboard: false) }
+
+    @MainActor
+    func testProbePlainEmptyHard() throws { probe("plain", "empty", keyboard: true) }
+
+    @MainActor
+    func testProbePlainEmptySoft() throws { probe("plain", "empty", keyboard: false) }
+
+    @MainActor
+    func testProbeNoendEmptyHard() throws { probe("noend", "empty", keyboard: true) }
+
+    @MainActor
+    func testProbeNoendEmptySoft() throws { probe("noend", "empty", keyboard: false) }
+
     @MainActor
     func testFindAGameSearchesAndBackGoesToThePlayersGames() throws {
         let app = launch()

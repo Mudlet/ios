@@ -511,8 +511,13 @@ struct ProfileListView: View {
 
     private func listedRow(_ game: ListedGame, hidden isHidden: Bool = false) -> some View {
         HStack(alignment: .top) {
-            ListedGameRow(game: game) { add(game) }
+            ListedGameRow(game: game) {
+                RowProbe.trace("row, details \(details != nil)")
+                if RowProbe.fix == "guard", details != nil { return }
+                add(game)
+            }
             Button {
+                RowProbe.trace("button")
                 details = game
             } label: {
                 Image(systemName: "info.circle")
@@ -520,7 +525,10 @@ struct ProfileListView: View {
             }
             .buttonStyle(.borderless)
             .accessibilityLabel(Text(.listedGameInfo(game.name)))
-            .rowEndTarget(RowEnd(last: !isHidden)) { details = game }
+            .rowEndTarget(RowProbe.fix == "noend" ? nil : RowEnd(last: !isHidden)) {
+                RowProbe.trace("end")
+                details = game
+            }
             if isHidden {
                 Button {
                     hidden.show([game.name])
@@ -847,6 +855,7 @@ struct ListedGameRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .rowButtonLabel()
         }
+        .modifier(RowProbe.Style())
         .accessibilityHint(Text(.listedGameConnectHint))
         .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: 8))
         .hoverEffect(.highlight)
