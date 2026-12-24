@@ -160,6 +160,7 @@ struct GameCommands: Commands {
             }
             ForEach(Array(shown.games.prefix(9).enumerated()), id: \.element) { number, name in
                 Button {
+                    digitTrace("ran:\(acting == nil ? "covered" : name)")
                     acting?.switchTo(name)
                 } label: {
                     Text(verbatim: name)
