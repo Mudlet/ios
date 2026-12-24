@@ -245,8 +245,9 @@ struct ReachedByKeys: PrimitiveButtonStyle {
 
         var body: some View {
             Button(role: configuration.role, action: press) { configuration.label }
-                // With a hardware keyboard alone, as a script's label (`LabelClick`)
-                .focusable(PadConditions.shared.hardwareKeyboard && isEnabled, interactions: .activate)
+                // With a hardware keyboard alone, as a script's label (`LabelClick`), but not for `.activate` alone:
+                // only Full Keyboard Access reaches that
+                .focusable(PadConditions.shared.hardwareKeyboard && isEnabled)
                 .onKeyPress(keys: [.return, .space], phases: .down) { _ in
                     press()
                     return .handled

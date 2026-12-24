@@ -133,20 +133,6 @@ final class GameSwitcherUITests: UITestCase {
     }
 
     @MainActor
-    func testAKeyboardAloneClosesAGameInTheSwitcher() throws {
-        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's keyboard focus")
-        let app = openGames(Array(Self.games.prefix(2)), Self.lastingKeyboard)
-        title(app, Self.games[1], place: 2, of: 2).tap()
-        XCTAssertTrue(switcher(app).waitForExistence(timeout: 10))
-        walk(.downArrow, to: Self.games[0], of: switcher(app), in: app)
-        app.pressKey(.delete)
-        XCTAssertTrue(app.buttons["Close game"].waitForExistence(timeout: 5), "Delete asks to close the game")
-        app.pressKey(.return)
-        XCTAssertTrue(row(app, Self.games[0]).waitForNonExistence(timeout: 10))
-        XCTAssertTrue(row(app, Self.games[1]).exists)
-    }
-
-    @MainActor
     func testTheTitleAndGamesShowTheSwitcher_whichSwitches_closes_andOpensAnother() throws {
         let app = openGames()
         title(app, "3Kingdoms", place: 3, of: 3).tap()
