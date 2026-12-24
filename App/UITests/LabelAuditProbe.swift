@@ -1,3 +1,4 @@
+import MudletCoreTesting
 import XCTest
 
 /// Never to merge: what the audit names of a script's labels, with their text's identifier and without
