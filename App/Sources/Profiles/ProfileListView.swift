@@ -552,7 +552,9 @@ struct ProfileListView: View {
         let hardware = PadConditions.shared.hardwareKeyboard
         FocusProbe.say(
             "submit, keyboard=\(hardware) voice=\(voiceOver) search=\(searchFocused) \(FocusProbe.state)")
-        if !["none", "now", "keep", "keepEmpty"].contains(FocusProbe.mode) { return probe(proxy, FocusProbe.mode) }
+        if !["none", "now", "keep", "keepEmpty"].contains(FocusProbe.mode), !FocusProbe.mode.hasPrefix("keepRow") {
+            return probe(proxy, FocusProbe.mode)
+        }
         guard PadConditions.shared.hardwareKeyboard, !voiceOver,
             let first = found.first ?? hiddenFound.first
         else { return }
@@ -634,6 +636,7 @@ struct ProfileListView: View {
     private func listedRow(_ game: ListedGame, hidden isHidden: Bool = false) -> some View {
         HStack(alignment: .top) {
             ListedGameRow(game: game) { add(game) }
+                .modifier(ProbeFocusable { add(game) })
                 .focused($focusedRow, equals: .listed(game.name))
             Button {
                 details = game
@@ -978,7 +981,7 @@ struct ListedGameRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .modifier(ProbeStyle())
         .accessibilityHint(Text(.listedGameConnectHint))
         // A plain button draws no pointer hover of its own
         .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: 8))
@@ -1009,5 +1012,34 @@ struct GameLogo: View {
         .padding(4)
         .background(.white, in: RoundedRectangle(cornerRadius: 6))
         .accessibilityHidden(true)
+    }
+}
+
+/// A probe, never to be merged: ways of letting the keyboard's focus onto a row
+private struct ProbeFocusable: ViewModifier {
+    let action: () -> Void
+
+    func body(content: Content) -> some View {
+        switch FocusProbe.mode {
+        case "keepRowFocusable":
+            content.focusable().onKeyPress(.return) {
+                FocusProbe.say("return on a row")
+                action()
+                return .handled
+            }
+        case "keepRowEdit":
+            content.focusable(interactions: .edit).onKeyPress(.return) {
+                FocusProbe.say("return on a row")
+                action()
+                return .handled
+            }
+        default: content
+        }
+    }
+}
+
+private struct ProbeStyle: ViewModifier {
+    func body(content: Content) -> some View {
+        if FocusProbe.mode == "keepRowAuto" { content } else { content.buttonStyle(.plain) }
     }
 }

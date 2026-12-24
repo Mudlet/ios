@@ -97,7 +97,7 @@ enum FocusProbe {
             MainActor.assumeIsolated {
                 guard let field = object as? UISearchTextField else { return }
                 say("search begins, automatic return \(field.enablesReturnKeyAutomatically)")
-                if !["none", "now", "keep"].contains(mode) {
+                if mode == "keepEmpty" {
                     field.enablesReturnKeyAutomatically = false
                     field.reloadInputViews()
                 }
