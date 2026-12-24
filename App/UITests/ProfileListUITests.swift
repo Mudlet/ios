@@ -122,6 +122,7 @@ final class ProfileListUITests: UITestCase {
         walk(.downArrow, to: "Abandoned Realms", in: app)
         app.pressKey(.delete)
         XCTAssertTrue(confirm.waitForExistence(timeout: 5), "Delete asks to close the game")
+        app.pressKey(.downArrow)
         app.pressKey(.return)
         XCTAssertTrue(app.buttons["Play Abandoned Realms"].waitForExistence(timeout: 10))
 
@@ -130,6 +131,7 @@ final class ProfileListUITests: UITestCase {
             app.pressKey(.delete)
         }
         XCTAssertTrue(confirm.waitForExistence(timeout: 5), "the arrows reach the large game, and Delete closes it")
+        app.pressKey(.downArrow)
         app.pressKey(.return)
         let connected = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Achaea, Connected'")).firstMatch
         XCTAssertTrue(connected.waitForNonExistence(timeout: 10))
