@@ -1365,7 +1365,8 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   profile; a swipe or the menu deletes one that is not open. A hardware keyboard's arrows walk the rows, as iPadOS has
   them for a list whose rows are each a button in the list's own style (`rowButtonLabel`): one with another style, as
   `.plain`, is reached only with Full Keyboard Access on. Return does what a tap does, and Delete closes an open game
-  (`closesOnDelete`). The large game's Play, in a card a tap does nothing on, takes the focus itself.
+  (`closesOnDelete`). The large game's Play and Reconnect and the welcome's two buttons, where a tap on the row does
+  nothing, take the focus themselves (`ReachedByKeys`).
 - The first run with VoiceOver on asks over the start screen, once, whether to tell games a screen reader is in use
   (`ScreenReaderOffer`), as Android's `OfferScreenReaderSetting`: the answer is `advertiseScreenReader` for the games to
   come and each open now (`setForEveryGame`), and an answer or putting it away sets `screenReaderOffered`. The start
