@@ -1,26 +1,11 @@
 import SwiftUI
 import UIKit
 
-/// For the test to read, on the Mac's own disk, which a simulator's app can write
-func swipeTrace(_ what: String) {
-    let line = "\(Date().timeIntervalSince1970) \(what)\n"
-    let file = URL(fileURLWithPath: "/tmp/swipe-trace.log")
-    if let handle = try? FileHandle(forWritingTo: file) {
-        _ = try? handle.seekToEnd()
-        try? handle.write(contentsOf: Data(line.utf8))
-        try? handle.close()
-    } else {
-        try? Data(line.utf8).write(to: file)
-    }
-}
-
+/// What a window was sent of each touch, kept in memory and written to the Mac's disk half a second after its end
 @MainActor
 enum SwipeProbe {
-    static let stall = UserDefaults.standard.double(forKey: "swipeStall")
-
-    /// "before": busy as the finger lands, so what follows comes at once; "drop": no move is delivered; "dropEarly": none
-    /// but the last
-    static let way = UserDefaults.standard.string(forKey: "swipeWay") ?? ""
+    fileprivate static var lines: [String] = []
+    fileprivate static var began = 0.0
 
     static func start() {
         if let a = class_getInstanceMethod(UIWindow.self, #selector(UIWindow.sendEvent(_:))),
@@ -29,29 +14,34 @@ enum SwipeProbe {
             method_exchangeImplementations(a, b)
         }
     }
+
+    static func note(_ what: String) { lines.append("\(Int((CACurrentMediaTime() - began) * 1000))ms:\(what)") }
+
+    fileprivate static func write() {
+        try? Data(lines.joined(separator: " ").utf8).write(to: URL(fileURLWithPath: "/tmp/swipe-trace.log"))
+    }
 }
 
 extension UIWindow {
     @objc fileprivate func swipeSendEvent(_ event: UIEvent) {
         let touches = event.type == .touches ? Array(event.allTouches ?? []) : []
         for touch in touches where touch.phase != .stationary {
-            let x = Int(touch.location(in: nil).x)
-            swipeTrace("\(touch.phase.rawValue)@\(x)x\(event.coalescedTouches(for: touch)?.count ?? 0)")
+            if touch.phase == .began {
+                SwipeProbe.lines = []
+                SwipeProbe.began = CACurrentMediaTime()
+            }
+            let late = Int((ProcessInfo.processInfo.systemUptime - touch.timestamp) * 1000)
+            let at = touch.location(in: nil)
+            SwipeProbe.note(
+                "\(touch.phase.rawValue)@\(Int(at.x)),\(Int(at.y))x\(event.coalescedTouches(for: touch)?.count ?? 0)late\(late)")
         }
-        if SwipeProbe.way == "before", touches.contains(where: { $0.phase == .began }) {
-            Thread.sleep(forTimeInterval: 0.8)
-        }
-        if SwipeProbe.way == "drop", !touches.isEmpty, touches.allSatisfy({ $0.phase == .moved }) { return }
-        if SwipeProbe.way == "dropEarly", !touches.isEmpty,
-            touches.allSatisfy({ $0.phase == .moved && $0.location(in: nil).x > 100 })
-        {
-            return
-        }
+        let before = touches.flatMap { $0.gestureRecognizers ?? [] }
         swipeSendEvent(event)
-        // As a main thread busy while the finger moves
-        if SwipeProbe.stall > 0, touches.contains(where: { $0.phase == .began }) {
-            Thread.sleep(forTimeInterval: SwipeProbe.stall)
+        guard touches.contains(where: { $0.phase == .ended || $0.phase == .cancelled }) else { return }
+        for one in before where one.state != .possible && one.state != .failed {
+            SwipeProbe.note("\(type(of: one))=\(one.state.rawValue)")
         }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { SwipeProbe.write() }
     }
 }
 
