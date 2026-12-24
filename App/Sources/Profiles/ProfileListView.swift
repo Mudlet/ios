@@ -370,7 +370,11 @@ struct ProfileListView: View {
     /// The app menu's: as the rows' buttons, whose shortcuts would work only while the list has them in view
     private var actions: StartScreenActions {
         StartScreenActions(
-            addGame: { if !cover.covered { editing = EditorTarget(profile: nil) } },
+            addGame: {
+                guard !cover.covered else { return }
+                if Self.fix == "action" { letGoOfSearch() }
+                editing = EditorTarget(profile: nil)
+            },
             importProfile: transfers.importBusy ? nil : { if !cover.covered { importing = true } })
     }
 
@@ -422,13 +426,15 @@ struct ProfileListView: View {
             if id != nil { used() }
         }
         .onChange(of: presents) {
-            if presents { letGoOfSearch() }
+            if presents, Self.fix == "change" { letGoOfSearch() }
         }
         .refusalAlert($refusal)
         .profileImporter(isPresented: $importing)
     }
 
     /// Whether this screen shows something over itself that the page with the search can ask for
+    static let fix = UserDefaults.standard.string(forKey: "cancelFix") ?? "change"
+
     private var presents: Bool {
         editing != nil || details != nil || refusal != nil || importing || showingSettings || showingAbout
             || showingRemote || showingSelfTest
