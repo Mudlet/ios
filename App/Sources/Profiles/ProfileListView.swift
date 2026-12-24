@@ -45,6 +45,7 @@ struct ProfileListView: View {
     @State private var showingSelfTest = false
     @State private var showingRemote = false
     @FocusState private var focusedRow: ListRow?
+    @FocusState private var searchFocused: Bool
     /// Where the last arrow sent the focus, until it lands, so a key held down goes on from there
     @State private var pendingRow: ListRow?
     @State private var showingSettings = false
@@ -237,6 +238,7 @@ struct ProfileListView: View {
         )
         // A game's name is no word to correct
         .autocorrectionDisabled()
+        .searchFocused($searchFocused)
         .onSubmit(of: .search) { focusFirstFound(proxy) }
         // The list keeps its place, which would leave the better matches out of view above it
         .onChange(of: query) {
@@ -528,10 +530,12 @@ struct ProfileListView: View {
         else { return }
         let row = ListRow.listed(first.name)
         moveFocus(to: row, proxy)
-        // Once more where the list was scrolled far from it, and had not made the row yet
+        // Once more where the list was scrolled far from it, and had not made the row yet, unless the player is on to
+        // something else
+        let asked = query
         Task {
-            try? await Task.sleep(for: .milliseconds(200))
-            if focusedRow == nil { moveFocus(to: row, proxy) }
+            try? await Task.sleep(for: .milliseconds(100))
+            if focusedRow == nil, !searchFocused, finding, query == asked { moveFocus(to: row, proxy) }
         }
     }
 
