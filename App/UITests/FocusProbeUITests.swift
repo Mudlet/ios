@@ -33,6 +33,22 @@ final class FocusProbeUITests: UITestCase {
         report(app, mode + " tab")
     }
 
+    /// No key sent at all, then one
+    @MainActor
+    func test0Attached() {
+        for mode in ["none", "attach"] {
+            let app = launch(["-returnProbe", mode])
+            Thread.sleep(forTimeInterval: 10)
+            report(app, mode + " untouched")
+            app.pressKey(.downArrow)
+            Thread.sleep(forTimeInterval: 10)
+            report(app, mode + " after a key")
+            app.searchFields.firstMatch.tap()
+            Thread.sleep(forTimeInterval: 3)
+            report(app, mode + " search tapped")
+        }
+    }
+
     @MainActor func testANow() { typed("now") }
     @MainActor func testBLoop() { typed("loop") }
     @MainActor func testCResign() { typed("resign") }

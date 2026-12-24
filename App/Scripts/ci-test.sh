@@ -41,7 +41,16 @@ for runtime, devices in listed["devices"].items():
             print(device["udid"]); sys.exit()
 ' "$destination")
 if [ -n "$simulator" ]; then
+  # Simulator.app attaches a keyboard for as long as it shows the device, which a device booted with no app never has
+  defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool true
+  defaults write com.apple.iphonesimulator DevicePreferences -dict-add "$simulator" \
+    '<dict><key>ConnectHardwareKeyboard</key><true/></dict>'
   xcrun simctl bootstatus "$simulator" -b > /dev/null
+  open -a "$(xcode-select -p)/Applications/Simulator.app" --args -CurrentDeviceUDID "$simulator" || true
+  sleep 30
+  defaults read com.apple.iphonesimulator || true
+  pgrep -lf Simulator.app || true
+  screencapture -x "build/screenshots/$name/mac.png" || true
   # What iOS itself says of touches meanwhile, and how busy the Mac is
   xcrun simctl spawn "$simulator" log stream --level info --style compact --predicate '
     (process == "backboardd" AND category == "TouchEvents")

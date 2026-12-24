@@ -62,6 +62,21 @@ enum FocusProbe {
     }
 
     static func start() {
+        if mode == "attach" {
+            typealias Attach = @convention(c) (Bool, UInt32) -> Void
+            if let kit = dlopen("/System/Library/PrivateFrameworks/GraphicsServices.framework/GraphicsServices", RTLD_NOW),
+                let found = dlsym(kit, "GSEventSetHardwareKeyboardAttached")
+            {
+                unsafeBitCast(found, to: Attach.self)(true, 0)
+                say("asked for a keyboard")
+            }
+        }
+        Task {
+            while !Task.isCancelled {
+                say("tick keyboard=\(PadConditions.shared.hardwareKeyboard) \(state)")
+                try? await Task.sleep(for: .seconds(2))
+            }
+        }
         let center = NotificationCenter.default
         center.addObserver(forName: UIFocusSystem.didUpdateNotification, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { say("moved, \(state)") }

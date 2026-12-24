@@ -3,6 +3,30 @@
     import MudletCoreTesting
     import SwiftUI
 
+    /// A probe, never to be merged: a list SwiftUI searches, with nothing of the start screen's own
+    private struct PlainSearch: View {
+        @State private var query = ""
+        @State private var picked = "none"
+
+        var body: some View {
+            NavigationSplitView {
+                List {
+                    Button("Top button") { picked = "top" }
+                    ForEach(["Alpha", "Beta", "Gamma", "Delta"].filter { query.isEmpty || $0.contains(query) }, id: \.self) {
+                        name in
+                        Button(name) { picked = name }
+                    }
+                }
+                .searchable(
+                    text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text(verbatim: "Find")
+                )
+                .navigationTitle(Text(verbatim: "Plain"))
+            } detail: {
+                Text(verbatim: "Picked \(picked)")
+            }
+        }
+    }
+
     /// The screen a UI test asks for with `-uiTestScreen <name>`, shown in place of the start screen over a fake engine
     /// with one game connected, so that a screen nothing opens yet, or one deep in a flow, is audited at the largest
     /// text size, in double length and right to left (`UITestCase.checkScreen(uiTestScreen:)`). Debug builds only.
@@ -21,6 +45,7 @@
         }
 
         static let screens: [String: @MainActor (Context) -> AnyView] = [
+            "plainSearch": { _ in AnyView(PlainSearch()) },
             "about": { context in AnyView(NavigationStack { AboutView(engine: context.engine) }) },
             "report": { context in AnyView(NavigationStack { ReportProblemView(engine: context.engine) }) },
             "game": { context in
