@@ -259,6 +259,7 @@ private struct QuickPicks: View {
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
                 }
+                .buttonStyle(ReachedByKeys())
                 .buttonStyle(.plain)
                 // A plain button draws no pointer hover of its own
                 .hoverEffect(.lift)
