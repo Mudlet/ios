@@ -137,6 +137,27 @@ final class KeyboardListsUITests: UITestCase {
         screenshot(app, named: "keyboard-history")
     }
 
+    // The square keeps the arrows, which change the colour
+    @MainActor
+    func testTabLeavesTheColourSquare() throws {
+        let app = try openScreen("colourDialog")
+        XCTAssertTrue(app.buttons["OK"].waitForExistence(timeout: 30))
+        let hue = app.descendants(matching: .any)["Hue"].firstMatch
+        XCTAssertTrue(hue.exists)
+        let kept = hue.value as? String
+        // Two rows of colours, the square, and the bar
+        for _ in 0..<3 { app.pressKey(.downArrow) }
+        app.pressKey(.tab)
+        app.pressKey(.rightArrow)
+        let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value != %@", kept ?? ""), object: hue)
+        XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 5), .completed, "Tab goes on to the hue")
+        app.pressKey(.upArrow)
+        app.pressKey(.tab, modifierFlags: .shift)
+        app.pressKey(.return)
+        let black = app.buttons.matching(NSPredicate(format: "label == 'Black' AND selected == YES")).firstMatch
+        XCTAssertTrue(black.waitForExistence(timeout: 5), "and with Shift back to the colours")
+    }
+
     @MainActor
     func testTheWordsOfATriggerFromALine() throws {
         let app = try openScreen("triggerFromLine")

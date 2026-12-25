@@ -21,6 +21,10 @@ struct ColourDialog: View {
     @State private var typed: String
     @State private var fineTuning = false
     @FocusState private var typing: Bool
+    /// Where a hardware keyboard's Tab goes from the square, which keeps the arrows
+    @FocusState private var stop: Stop?
+
+    fileprivate enum Stop: Hashable { case pick(Int), hue }
 
     init(
         title: Text, initial: Int, mudlets: Int, preview: ColourPreview, otherRgb: Int,
@@ -43,13 +47,16 @@ struct ColourDialog: View {
                     PreviewRow(rgb: rgb, preview: preview, otherRgb: otherRgb)
                 }
                 Section {
-                    QuickPicks(rgb: rgb, mudlets: mudlets, okTakesReturn: typedIsWhole, onPick: take)
+                    QuickPicks(rgb: rgb, mudlets: mudlets, okTakesReturn: typedIsWhole, stop: $stop, onPick: take)
                 } header: {
                     Text(.colourDialogQuickPicks).sectionHeading().accessibilityAddTraits(.isHeader)
                 }
                 Section {
-                    SaturationBrightness(hsb: hsb, onChange: takeHsb)
+                    SaturationBrightness(hsb: hsb, onChange: takeHsb) { back in
+                        stop = back ? ColourDialogPicks.picks(mudlets: mudlets).first.map { .pick($0) } : .hue
+                    }
                     HueBar(hsb: hsb) { takeHsb(Hsb(hue: $0, saturation: hsb.saturation, brightness: hsb.brightness)) }
+                        .focused($stop, equals: .hue)
                     typedName
                 } header: {
                     Text(.colourDialogCustom).sectionHeading().accessibilityAddTraits(.isHeader)
@@ -241,6 +248,7 @@ private struct QuickPicks: View {
     let mudlets: Int
     /// OK is disabled else
     let okTakesReturn: Bool
+    let stop: FocusState<ColourDialog.Stop?>.Binding
     let onPick: (Int) -> Void
 
     var body: some View {
@@ -263,6 +271,7 @@ private struct QuickPicks: View {
                 }
                 .buttonStyle(ReachedByKeys())
                 .buttonStyle(.plain)
+                .focused(stop, equals: .pick(pick))
                 // Before OK's default action, which has Return too, and gets it once the colour is picked: by a press of
                 // its own, not by the one that picked it held
                 .onKeyPress(.return, phases: [.down, .repeat]) { press in
@@ -304,6 +313,8 @@ private struct Thumb: View {
 private struct SaturationBrightness: View {
     let hsb: Hsb
     let onChange: (Hsb) -> Void
+    /// Tab, true for the one before
+    let onTab: (Bool) -> Void
 
     @Environment(\.layoutDirection) private var direction
 
@@ -353,6 +364,11 @@ private struct SaturationBrightness: View {
             case .downArrow: onChange(hsb.stepBrightness(by: -1))
             default: onChange(hsb.stepSaturation(by: towardEnd ? 1 : -1))
             }
+            return .handled
+        }
+        // iPadOS's own Tab stays here, with the arrows
+        .onKeyPress(keys: [.tab]) { press in
+            onTab(press.modifiers.contains(.shift))
             return .handled
         }
     }
