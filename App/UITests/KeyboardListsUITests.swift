@@ -174,15 +174,12 @@ final class KeyboardListsUITests: UITestCase {
             NSPredicate(format: "label BEGINSWITH 'Environment' AND selected == YES")
         ).firstMatch
         XCTAssertFalse(picked.exists, "the room's own is none of these")
-        // Past the fields and the switch, however many of them take the focus. Return only there, as in a field it ends
-        // the typing, and the next arrow starts from the top again
-        for rows in 2...8 where !picked.exists {
-            for _ in 0..<rows { app.pressKey(.downArrow) }
-            app.pressKey(.rightArrow)
-            screenshot(app, named: "keyboard-room-down-\(rows)")
-            app.pressKey(.return)
-            Thread.sleep(forTimeInterval: 0.5)
-        }
+        // The arrows stay in a field, as everywhere, and Tab goes on: the name, the symbol, the weight, the first colour
+        app.pressKey(.downArrow)
+        for _ in 0..<3 { app.pressKey(.tab) }
+        app.pressKey(.rightArrow)
+        app.pressKey(.return)
+        _ = picked.waitForExistence(timeout: 5)
         screenshot(app, named: "keyboard-room-colours")
         XCTAssertTrue(picked.exists, "Return picks a colour")
         XCTAssertTrue(app.buttons["Save"].exists)
