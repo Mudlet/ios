@@ -60,8 +60,8 @@ struct ColourDialog: View {
                 guard (try? await Task.sleep(for: .milliseconds(50))) != nil else { return }
                 self.stop = stop
                 guard (try? await Task.sleep(for: .milliseconds(50))) != nil else { return }
-                // SwiftUI's own state reads as asked for even where no row took the focus
-                if let now = cover.focusedItem, now !== square { return }
+                // SwiftUI's own state reads as asked for even where no row took the focus. An iPhone may tell of none
+                guard let square, cover.focusedItem === square else { return }
                 self.stop = nil
             }
         }
@@ -69,6 +69,7 @@ struct ColourDialog: View {
 
     /// A colour of the player's own takes the focus from the quick pick it was on, whose Return would put that one back
     private func leavePicks() {
+        going?.cancel()
         if case .pick = stop { stop = nil }
     }
 
