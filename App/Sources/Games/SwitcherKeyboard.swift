@@ -1,0 +1,102 @@
+import UIKit
+
+/// A hardware keyboard's keys while the game switcher is up. A popover leaves them with the field typed in under it, so
+/// the switcher's list would have no arrows, Return or Delete, and its Close no Esc: `lend` takes them from the field as
+/// the switcher opens, and `giveBack` returns them to that field, as it was, once the switcher has gone.
+@MainActor @Observable
+final class SwitcherKeyboard {
+    private struct Loan {
+        weak var field: (UIView & UITextInput)?
+        let text: String?
+        /// In UTF-16 units: a field makes its positions anew as its text is put in again
+        let selected: Range<Int>?
+        /// It is the search of the start screen's list, beside the game
+        let inList: Bool
+    }
+
+    private var loan: Loan?
+    @ObservationIgnored private var givingBack: Task<Void, Never>?
+
+    /// Whether a field is still to have its keys back
+    var owed: Bool { loan != nil }
+
+    func lend(from cover: CoverProbe, listShown: Bool) {
+        givingBack?.cancel()
+        givingBack = nil
+        // With the on-screen keyboard alone, the field and it stay as they were under the switcher
+        guard PadConditions.shared.hardwareKeyboard else {
+            loan = nil
+            return
+        }
+        // None yet where the switcher opens again before the field had the keys back: they are still owed to it
+        guard let field = cover.typingInWindow as? UIView & UITextInput else { return }
+        let selected = field.selectedTextRange.map { range in
+            let start = field.offset(from: field.beginningOfDocument, to: range.start)
+            return start..<start + field.offset(from: range.start, to: range.end)
+        }
+        loan = Loan(
+            field: field, text: Self.text(of: field), selected: selected,
+            inList: listShown && field is UISearchTextField)
+        field.resignFirstResponder()
+    }
+
+    /// The player goes elsewhere from the switcher
+    func forget() {
+        givingBack?.cancel()
+        givingBack = nil
+        loan = nil
+    }
+
+    /// Once nothing covers the screen, as a field asked for before is refused, and until the field keeps the focus, as
+    /// `GameView.giveLineFocus` does. Calls `gone` where the field has gone: with its game closed in the switcher, as a
+    /// password is asked for in the line's place, or with the start screen's list. Waits while a game the player closed
+    /// there is `closing`, as it would take the focus along as it goes.
+    func giveBack(
+        over cover: CoverProbe, listShown: Bool, closing: @escaping () -> Bool, gone: @escaping () -> Void
+    ) {
+        guard let loan else { return }
+        givingBack = Task {
+            var held = 0
+            var asked = 0
+            while held < 2, asked < 20 {
+                guard let field = loan.field, field.window != nil, listShown || !loan.inList else {
+                    gone()
+                    break
+                }
+                // Detached meanwhile: the on-screen keyboard would come up over the text
+                guard PadConditions.shared.hardwareKeyboard else { break }
+                if field.isFirstResponder {
+                    held += 1
+                } else if !cover.covered, !closing() {
+                    // Had and lost, or another typed in: the player has gone elsewhere
+                    guard held == 0, cover.typingInWindow == nil else { break }
+                    asked += 1
+                    if field.becomeFirstResponder() { Self.restore(loan, in: field) }
+                }
+                try? await Task.sleep(for: .milliseconds(100))
+                // By the next opening, which the loan is then for
+                if Task.isCancelled { return }
+            }
+            self.loan = nil
+        }
+    }
+
+    private static func restore(_ loan: Loan, in field: UIView & UITextInput) {
+        // A script may have put its own line there meanwhile, with the cursor where that belongs
+        guard let text = loan.text, text == self.text(of: field) else { return }
+        // A secure field is emptied by the first key after the focus comes to it: this is that key, over the text it has
+        if let secure = field as? UITextField, secure.isSecureTextEntry, !text.isEmpty {
+            secure.selectAll(nil)
+            secure.insertText(text)
+        }
+        guard let selected = loan.selected,
+            let start = field.position(from: field.beginningOfDocument, offset: selected.lowerBound),
+            let end = field.position(from: start, offset: selected.count)
+        else { return }
+        field.selectedTextRange = field.textRange(from: start, to: end)
+    }
+
+    private static func text(of field: UIView) -> String? {
+        (field as? UITextField)?.text ?? (field as? UITextView)?.text
+    }
+}

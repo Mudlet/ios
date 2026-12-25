@@ -18,6 +18,7 @@ struct RootView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var arrival: GameArrival?
     @State private var showingGames = false
+    @State private var switcherKeyboard = SwitcherKeyboard()
     @State private var closeRefusal: String?
     @State private var explainNotifications = false
     /// Whether the notifications are still to be explained, which the tour waits for; nil until iOS has said
@@ -47,7 +48,7 @@ struct RootView: View {
         NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: $compactColumn) {
             ProfileListView(
                 engine: engine, games: games, isColumn: sizeClass == .regular,
-                inView: sizeClass == .regular ? columns != .detailOnly : compactColumn == .sidebar, front: front,
+                inView: listShown, front: front,
                 window: window,
                 open: { showGame($0) }, close: { try closeShowing($0) }
             )
@@ -83,10 +84,18 @@ struct RootView: View {
             .gameSwitcher(
                 isPresented: $showingGames, games: engine.openGames, stateOf: engine.connectionState(of:),
                 bringToFront: { if show($0, fromRight: nil) { FeatureCallouts.shared.dismiss(.gameSwitching) } },
-                close: { close($0) }, openAnother: { showProfiles() },
+                close: { close($0) },
+                openAnother: {
+                    switcherKeyboard.forget()
+                    showProfiles()
+                },
                 refusal: $closeRefusal, attachmentAnchor: .point(.top))
         }
         .navigationSplitViewStyle(.prominentDetail)
+        // Not on the detail, which goes with the last game closed where it is a screen of its own
+        .onChange(of: showingGames) { _, shown in
+            if !shown { giveKeyboardBack() }
+        }
         .background {
             // The whole window, whether the keyboard is up or not
             Color.clear
@@ -112,9 +121,10 @@ struct RootView: View {
                 // From the title, the game menu or the menu bar alike: the switcher is what the callout points out
                 showGames: {
                     FeatureCallouts.shared.dismiss(.gameSwitching)
+                    if !showingGames { switcherKeyboard.lend(from: cover, listShown: listShown) }
                     showingGames = true
                 },
-                gamesShown: showingGames, arrival: arrival,
+                gamesShown: showingGames || switcherKeyboard.owed, arrival: arrival,
                 arrived: { arrival = nil },
                 window: window)
         )
@@ -229,6 +239,17 @@ struct RootView: View {
     /// both sides, where it is not a screen of its own. Not in `.detailOnly`, a game picked and still opening.
     private var listOverPlace: CGFloat {
         sizeClass == .regular && (columns == .all || columns == .doubleColumn) ? listWidth + 20 : 0
+    }
+
+    private var listShown: Bool { sizeClass == .regular ? columns != .detailOnly : compactColumn == .sidebar }
+
+    /// To the field typed in as the switcher opened, or the shown game's line where that has gone
+    private func giveKeyboardBack() {
+        let closing = { front.map(engine.closes) ?? false }
+        switcherKeyboard.giveBack(over: cover, listShown: listShown, closing: closing) {
+            guard let front, let game = engine.game(front) else { return }
+            screens.state(for: game).takesKeyboard = true
+        }
     }
 
     private func showProfiles() {

@@ -56,6 +56,8 @@ not taken; the game sheet and the map are reached from the game menu instead.
 | ⌘I | Import a profile | start screen |
 | ↑, ↓ | The row above or below, and from the search field to the games found; Return opens the game, or does what the row says | start screen |
 | Delete | Close the open game focused, asking first as its Close does: ↓ goes to the answer, and Return gives it | start screen, the open games |
+| ↑, ↓ | The game above or below, then Open another game; Return shows the game, and Delete closes it as on the start screen | the open games' list (⌥⌘C) |
+| Esc | Close the list; the field typed in before it has the keyboard again | the open games' list (⌥⌘C) |
 | Esc | Back to My games, with the focus on a game | start screen, "Find a game" |
 | ⌘, | Settings | start screen |
 | ⌘F | Search the settings | settings |
