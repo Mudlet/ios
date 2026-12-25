@@ -14,7 +14,7 @@ import UIKit
 /// changes. Lines numbered by their `ConsoleLine.id`, so the selection stays on its lines as new ones come.
 struct SelectLinesSheet: View {
     let game: GameSession
-    /// Each of the input line's ⌘C and ⌘A, which has the keyboard's focus under the sheet
+    /// Each of the input line's ⌘C and ⌘A, which has the focus under the sheet where a keyboard came since it opened
     var copyRequests = 0
     var selectAllRequests = 0
 
@@ -84,7 +84,6 @@ struct SelectLinesSheet: View {
                         } label: {
                             Text(.selectLinesStop)
                         }
-                        .keyboardShortcut(.cancelAction)
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
@@ -93,12 +92,29 @@ struct SelectLinesSheet: View {
                     } label: {
                         Text(.selectLinesDone)
                     }
-                    .keyboardShortcut(selection == nil ? KeyboardShortcut.cancelAction : nil)
                 }
                 ToolbarItemGroup(placement: .bottomBar) {
                     actions(picked)
                 }
             }
+        }
+        .background {
+            // Esc ends the selection, then closes the sheet: one button's, as it stays with Done where that and Stop
+            // selecting pass it between them. Unseen, as Command-F's in the map
+            Button {
+                if selection == nil { dismiss() } else { selection = nil }
+            } label: {
+                Label {
+                    Text(selection == nil ? LocalizedStringResource.selectLinesDone : .selectLinesStop)
+                } icon: {
+                    Image(systemName: "xmark")
+                }
+                .labelStyle(.iconOnly)
+            }
+            .keyboardShortcut(.cancelAction)
+            .frame(width: 0, height: 0)
+            .opacity(0)
+            .accessibilityHidden(true)
         }
         .onChange(of: selection) { _, now in
             guard now != nil else { return }

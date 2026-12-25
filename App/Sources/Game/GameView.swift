@@ -28,7 +28,7 @@ struct GameView: View {
     @State private var jumpRequests = 0
     // ⌘C there, while lines of the console are selected
     @State private var copyRequests = 0
-    // ⌘C and ⌘A there while the lines' sheet is up, under which it keeps the keyboard's focus
+    // ⌘C and ⌘A there while the lines' sheet is up, under which it can still have the focus (`SelectLinesSheet`)
     @State private var sheetCopies = 0
     @State private var sheetSelectAlls = 0
     // Not `selectingLines`, which stays set where SwiftUI drops the sheet for another presentation

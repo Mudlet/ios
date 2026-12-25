@@ -62,7 +62,7 @@ not taken; the game sheet and the map are reached from the game menu instead.
 | ⌘, | Settings | start screen |
 | ⌘F | Search the settings | settings |
 | ⌘F | Search the scripts | scripts |
-| ↑, ↓ | The row above or below, and in the fonts → to the button that removes one; Return does what a tap on it does | the scripts' items and folders in the Workbench, One page and beside the library, the fonts, the command history |
+| ↑, ↓ | The row above or below, and → to the button that removes a font or walks to a room; Return does what a tap on it does | the scripts' items and folders in the Workbench, One page and beside the library, the fonts, the command history, Select text, the rooms found on the map |
 | ⌘N, ⇧⌘N | A new item, and a new folder (a new menu for buttons), where one kind is shown | scripts |
 | ⌘S | Apply, and on One page fold the item, which applies it | a script's editor |
 | ⌘F | Find and replace in the Lua: the system's own, while the field or its find bar has the cursor | a script's editor |
@@ -70,5 +70,6 @@ not taken; the game sheet and the map are reached from the game menu instead.
 | ⌘S | Save | profile editor |
 | ⌘−, ⌘= | Zoom the map out and in | map (map lane) |
 | ⌘F | Find a room | map (map lane) |
+| Return, ↓ | From the search for a room to the first found | map (map lane) |
 | ⌘L | Follow the player again, once the map was moved away | map (map lane) |
 | Return, Esc | A sheet's default and cancel buttons, where it has them, and Esc a map file's Cancel | sheets, a map file's progress |
