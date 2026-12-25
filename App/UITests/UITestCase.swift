@@ -195,8 +195,8 @@ class UITestCase: XCTestCase {
     /// - with `growing`, the starts of labels, the text size of those low on the screen, which leave it as the audit
     ///   draws the text larger and are then taken for text that does not grow: only for text that the test sees grow at
     ///   the largest size. Each one's crop is attached.
-    /// - with `misread`, the one finding each names, on its own element, anywhere on the screen: under the same proof,
-    ///   and its crop attached.
+    /// - on an iPhone, with `misread`, the one finding each names, on its own element, anywhere on the screen: only for
+    ///   what a test sees grow, or whole, at the largest size. Its crop is attached.
     /// Each finding is logged with its element, as the audit's own message does not name it.
     @MainActor
     func audit(
@@ -276,7 +276,7 @@ class UITestCase: XCTestCase {
                 && bars.contains { $0.contains(element.frame) } && !barButtons.contains { $0.intersects(element.frame) }
         }
         func isMisread(_ element: XCUIElement, _ type: XCUIAccessibilityAuditType) -> Bool {
-            named.contains { $0.type == type && $0.label == element.label }
+            !onAnIPad && named.contains { $0.type == type && $0.label == element.label }
         }
         // The game's last lines at the script library's foot, cut on purpose: a tap shows them whole on the game's screen
         let strip = app.buttons["gameStrip"]
@@ -364,7 +364,7 @@ class UITestCase: XCTestCase {
     static let misreadCopy = Misread(type: .dynamicType, label: "Copy Copy")
 
     /// The note under an open game's Copy and Export, whole on its one line in runs 51617858430 and 51721748676.
-    /// ProfilesUITests sees it grow
+    /// ProfilesUITests sees it whole at the largest size
     static let misreadOpenGameNote = Misread(
         type: .textClipped, label: "Close this game first: it is still saving its profile.")
 
