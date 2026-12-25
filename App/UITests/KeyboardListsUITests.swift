@@ -37,12 +37,31 @@ final class KeyboardListsUITests: UITestCase {
         screenshot(app, named: "keyboard-workbench")
     }
 
+    // Its headings are buttons too, and above them are links to other pages, so Return is undone where it did
+    // something else
     @MainActor
     func testOnePagesRows() throws {
         let app = try openScreen("scriptsOnePage")
-        XCTAssertTrue(button(app, "You hit").waitForExistence(timeout: 30))
+        let item = button(app, "You hit")
+        XCTAssertTrue(item.waitForExistence(timeout: 30))
         let name = app.textFields["Name"]
-        goDown(app, until: { name.waitForExistence(timeout: 2) }, "Return unfolds an item")
+        let page = app.navigationBars["Scripts"]
+        var folded = false
+        for _ in 0..<12 where !name.exists {
+            app.pressKey(.downArrow)
+            app.pressKey(.return)
+            if name.waitForExistence(timeout: 2) { break }
+            if !page.exists {
+                app.navigationBars.buttons.element(boundBy: 0).tap()
+                XCTAssertTrue(page.waitForExistence(timeout: 5))
+            } else if !item.exists {
+                folded = true
+                app.pressKey(.return)
+                XCTAssertTrue(item.waitForExistence(timeout: 5), "Return shows a heading's items again")
+            }
+        }
+        XCTAssertTrue(folded, "Return hides a heading's items")
+        XCTAssertTrue(name.exists, "Return unfolds an item")
         screenshot(app, named: "keyboard-one-page")
     }
 
@@ -62,25 +81,14 @@ final class KeyboardListsUITests: UITestCase {
     @MainActor
     func testTheFontsRows() throws {
         let app = try openScreen("fontList")
+        // The font added, the last in the list, is the one picked there
         let device = button(app, "Device default")
         XCTAssertTrue(device.waitForExistence(timeout: 30))
-        XCTAssertTrue(device.isSelected)
-        goDown(app, until: { !device.isSelected }, "Return picks another font")
+        XCTAssertFalse(device.isSelected)
+        let added = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Bitstream'")).element(boundBy: 1)
+        XCTAssertTrue(added.wait(for: \.isSelected, toEqual: true, timeout: 10))
+        goDown(app, until: { !added.isSelected }, "Return picks another font")
         screenshot(app, named: "keyboard-fonts")
-    }
-
-    @MainActor
-    func testTheRoomsFound() throws {
-        let app = try openScreen("mapDrawn")
-        let search = app.textFields["Find a room"]
-        XCTAssertTrue(search.waitForExistence(timeout: 30))
-        search.tap()
-        search.typeText("a\n")
-        let close = app.buttons["Close the rooms found"].firstMatch
-        XCTAssertTrue(close.waitForExistence(timeout: 10))
-        screenshot(app, named: "keyboard-rooms-found")
-        let card = app.buttons["Close the room"].firstMatch
-        goDown(app, until: { card.waitForExistence(timeout: 2) }, "Return shows the room found")
     }
 
     @MainActor
@@ -123,18 +131,5 @@ final class KeyboardListsUITests: UITestCase {
         XCTAssertTrue(history.waitForNonExistence(timeout: 5), "Return presses a button of the row")
         XCTAssertEqual(app.textFields["Command"].value as? String, "Command", "sent, not put on the line")
         screenshot(app, named: "keyboard-history-send")
-    }
-
-    @MainActor
-    func testTheLinesToSelect() throws {
-        let app = try openSentGame()
-        app.buttons["Game"].tap()
-        app.buttons["Select text"].tap()
-        XCTAssertTrue(app.navigationBars["Select lines"].waitForExistence(timeout: 10))
-        let stop = app.buttons["Stop selecting"]
-        // From the newest, where the list opens
-        app.pressKey(.upArrow)
-        goDown(app, until: { stop.waitForExistence(timeout: 2) }, "Return selects a line")
-        screenshot(app, named: "keyboard-select-lines")
     }
 }

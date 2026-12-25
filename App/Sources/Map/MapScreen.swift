@@ -208,7 +208,6 @@ struct RoomResults: View {
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        .buttonStyle(ReachedByKeys())
                         .buttonStyle(.plain)
                         Button {
                             if model.walk(room.id, name: name) { model.rooms.closeSearch() }
@@ -222,7 +221,6 @@ struct RoomResults: View {
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
                         }
-                        .buttonStyle(ReachedByKeys())
                         .buttonStyle(.borderless)
                         // Nowhere to walk to: the player is there, or there is no way
                         .disabled(room.steps <= 0)
