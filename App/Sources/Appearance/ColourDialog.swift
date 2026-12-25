@@ -23,8 +23,8 @@ struct ColourDialog: View {
     @FocusState private var typing: Bool
     /// Where a hardware keyboard's Tab goes from the square, which keeps the arrows
     @FocusState private var stop: Stop?
+    @FocusState private var onSquare: Bool
     @State private var going: Task<Void, Never>?
-    @State private var cover = CoverProbe()
 
     fileprivate enum Stop: Hashable { case pick(Int), hue }
     private enum Row { case picks, hue }
@@ -46,24 +46,16 @@ struct ColourDialog: View {
     var body: some View {
         NavigationStack {
             ScrollViewReader { proxy in form(proxy) }
-                .coverProbe(cover)
         }
     }
 
-    /// A row out of sight is not made, and takes no focus: it is asked for until it is there
+    /// A row out of sight is not made, and takes no focus
     private func go(to stop: Stop?, _ proxy: ScrollViewProxy) {
         proxy.scrollTo(stop == .hue ? Row.hue : Row.picks)
         going?.cancel()
-        let square = cover.focusedItem
         going = Task {
-            for _ in 0..<10 {
-                guard (try? await Task.sleep(for: .milliseconds(50))) != nil else { return }
-                self.stop = stop
-                guard (try? await Task.sleep(for: .milliseconds(50))) != nil else { return }
-                // SwiftUI's own state reads as asked for even where no row took the focus. An iPhone may tell of none
-                guard let square, cover.focusedItem === square else { return }
-                self.stop = nil
-            }
+            guard (try? await Task.sleep(for: .milliseconds(50))) != nil else { return }
+            self.stop = stop
         }
     }
 
@@ -88,6 +80,9 @@ struct ColourDialog: View {
                 SaturationBrightness(hsb: hsb, onChange: takeHsb) { back in
                     go(to: back ? ColourDialogPicks.picks(mudlets: mudlets).first.map { .pick($0) } : .hue, proxy)
                 }
+                .focused($onSquare)
+                // The arrows come to it below the fold, at the larger text sizes, and the hue is not made there yet
+                .onChange(of: onSquare) { if onSquare { proxy.scrollTo(Row.hue) } }
                 HueBar(hsb: hsb) { takeHsb(Hsb(hue: $0, saturation: hsb.saturation, brightness: hsb.brightness)) }
                     .focused($stop, equals: .hue)
                     .id(Row.hue)
