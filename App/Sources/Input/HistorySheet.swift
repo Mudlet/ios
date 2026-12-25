@@ -122,7 +122,8 @@ struct HistorySheet: View {
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(ReachedByKeys())
+            // Not `ReachedByKeys`: the down arrow would go from the search to it, not to the command, and Return would
+            // send that. Return on the command, then on the line, does
             .buttonStyle(.borderless)
             .accessibilityLabel(Text(.historySend(command)))
         }

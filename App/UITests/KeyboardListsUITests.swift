@@ -90,6 +90,12 @@ final class KeyboardListsUITests: UITestCase {
         XCTAssertTrue(added.wait(for: \.isSelected, toEqual: true, timeout: 10))
         goDown(app, until: { !added.isSelected }, "Return picks another font")
         screenshot(app, named: "keyboard-fonts")
+        // Past the last font, and back up to it rather than to the button beside it that removes it
+        for _ in 0..<5 { app.pressKey(.downArrow) }
+        app.pressKey(.upArrow)
+        screenshot(app, named: "keyboard-fonts-last")
+        app.pressKey(.return)
+        XCTAssertTrue(added.wait(for: \.isSelected, toEqual: true, timeout: 5), "Return picks the font added")
     }
 
     @MainActor
@@ -116,23 +122,10 @@ final class KeyboardListsUITests: UITestCase {
         XCTAssertTrue(history.waitForExistence(timeout: 10))
         goDown(app, until: { history.waitForNonExistence(timeout: 2) }, "Return puts a command on the line")
         XCTAssertEqual(app.textFields["Command"].value as? String, "look", "on the line, the last command sent")
-        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label == 'The Square'")).count, 1, "not sent")
-        screenshot(app, named: "keyboard-history")
-    }
-
-    // The row's small button, beside its main one
-    @MainActor
-    func testTheHistorysSend() throws {
-        let app = try openSentGame()
-        app.buttons["History"].tap()
-        let history = app.navigationBars["Command history"]
-        XCTAssertTrue(history.waitForExistence(timeout: 10))
-        app.pressKey(.downArrow)
-        app.pressKey(.rightArrow)
-        app.pressKey(.return)
-        XCTAssertTrue(history.waitForNonExistence(timeout: 5), "Return presses a button of the row")
         let answers = app.staticTexts.matching(NSPredicate(format: "label == 'The Square'"))
-        XCTAssertTrue(answers.element(boundBy: 1).waitForExistence(timeout: 5), "sent, the last command")
-        screenshot(app, named: "keyboard-history-send")
+        XCTAssertEqual(answers.count, 1, "not sent")
+        app.pressKey(.return)
+        XCTAssertTrue(answers.element(boundBy: 1).waitForExistence(timeout: 5), "sent from the line")
+        screenshot(app, named: "keyboard-history")
     }
 }
