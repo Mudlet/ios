@@ -120,7 +120,36 @@ final class ProfileTransferUITests: UITestCase {
             if row.kind != .heading {
                 screenshot(app, named: "profile-editor-double-length" + suffix + "-" + row.label)
             }
+            print("PROBE height \(suffix) \(row.label) \(shown.frame) '\(shown.label.prefix(60))'")
             return shown.frame.height
+        }
+    }
+
+    @MainActor
+    func testProbeAudits() throws {
+        let app = launch(Self.doubleLength)
+        editNewGame(app)
+        defer { Self.probePartially = false; Self.probeOldRule = false }
+        Self.probePartially = true
+        for old in [true, false] {
+            Self.probeOldRule = old
+            for foot in ["Export to a file", "Delete"] {
+                let row = element(app.buttons, foot)
+                scrollEitherWay(to: row, in: app)
+                print("PROBE audit old=\(old) at \(foot)")
+                try audit(app, growing: Self.profileEditorsLowRows)
+            }
+        }
+        XCTFail("PROBE over")
+    }
+
+    @MainActor
+    func testProbeNothingGrows() {
+        let usual = heightsOfTheEditorsLowRows("", [])
+        let largest = heightsOfTheEditorsLowRows("", [])
+        for (row, (before, grown)) in zip(Self.profileEditorsLowRows, zip(usual, largest)) {
+            XCTAssertGreaterThan(before, 0, "\(row.label) shows")
+            XCTAssertGreaterThan(grown, before * 1.3, "\(row.label) grows")
         }
     }
 

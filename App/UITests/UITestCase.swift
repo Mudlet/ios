@@ -313,10 +313,10 @@ class UITestCase: XCTestCase {
                         || (onAnIPad && scrolledOut(element) && self.keepsCrop(of: element, waived: "Contrast"))
                 case .dynamicType:
                     ignored =
-                        inABar(element) || issue.compactDescription.contains("partially")
+                        inABar(element) || (!Self.probePartially && issue.compactDescription.contains("partially"))
                         || Self.ownSizes.contains(element.identifier)
                         || (growing.contains { $0.isLabelled(element.label) }
-                            && (!onAnIPad || element.frame.minY > app.frame.midY)
+                            && ((!onAnIPad && !Self.probeOldRule) || element.frame.minY > app.frame.midY)
                             && self.keepsCrop(of: element, waived: "Dynamic Type"))
                         || (isMisread(element, .dynamicType)
                             && self.keepsCrop(of: element, waived: "Dynamic Type"))
@@ -338,9 +338,12 @@ class UITestCase: XCTestCase {
             print(
                 "audit: \(ignored ? "ignored" : "FOUND") \(issue.compactDescription) on",
                 issue.element.map { "\($0.elementType.rawValue) '\($0.label)' \($0.frame)" } ?? "no element")
-            return ignored
+            return ignored || Self.probePartially
         }
     }
+
+    nonisolated(unsafe) static var probePartially = false
+    nonisolated(unsafe) static var probeOldRule = false
 
     /// Text whose contrast is not the app's to choose: a section heading on a sheet's glass, the game's own text, in
     /// the console and in its scripts' windows
