@@ -144,7 +144,8 @@ struct ProfileListView: View {
                     ForEach(engine.profiles.filter { mine.others.contains($0.name) }, id: \.name) { profile in
                         OtherGameRow(
                             name: profile.name, opening: engine.awaitsLoad(profile.name),
-                            play: { connect(profile.name) }, edit: { editing = EditorTarget(profile: profile) }
+                            play: { taps.onRow { connect(profile.name) } },
+                            edit: { editing = EditorTarget(profile: profile) }
                         )
                         .modifier(profileActions(profile))
                         .id(ListRow.profile(profile.name))
@@ -386,6 +387,7 @@ struct ProfileListView: View {
         .focusedSceneValue(\.openAbout, { if !cover.covered { showingAbout = true } })
         .focusedSceneValue(\.startScreen, inView ? actions : nil)
         .coverProbe(cover)
+        .rowTouches(taps)
         .screenReaderOffer(engine: engine)
         .profileFileDrop(transfers)
         .sheet(item: $details, onDismiss: connectFromDetails) { game in
@@ -493,7 +495,7 @@ struct ProfileListView: View {
             opening: engine.awaitsLoad(name), isFront: isFront(name),
             listed: ListedGames.game(
                 of: ProfileAddress(name: name, host: profile?.host ?? "", port: profile?.port ?? 0), in: games),
-            play: { isOpen ? bringToFront(name) : connect(name) },
+            play: { taps.onRow { isOpen ? bringToFront(name) : connect(name) } },
             // While Mudlet retries too: its state stays once it has given up (`ConnectionState.takesConnect`). Not one
             // still online whose last connect or disconnect was refused, which reads as failed
             reconnect: state?.takesConnect == true && engine.game(name)?.online == false ? { connect(name) } : nil,

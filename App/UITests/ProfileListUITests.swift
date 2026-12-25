@@ -413,6 +413,18 @@ final class ProfileListUITests: UITestCase {
         XCTAssertFalse(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 3))
     }
 
+    // One that comes down and lifts elsewhere, with no move between, as a swipe reaches an app too busy to follow it
+    @MainActor
+    func testASwipeAllAtOnceDoesNotConnectAGame_andATapAfterItDoes() throws {
+        let app = launch()
+        let game = listedGame(app, "Abandoned Realms")
+        game.swipeLeft(velocity: 25_000)
+        let welcome = app.staticTexts["Welcome to Fake MUD!"]
+        XCTAssertFalse(welcome.waitForExistence(timeout: 5))
+        app.tapUncovered(game)
+        XCTAssertTrue(welcome.waitForExistence(timeout: 10))
+    }
+
     // Android's row of a profile has its Edit; the swipe and the menu have it still
     @MainActor
     func testAGamesRowHasItsEdit() throws {
