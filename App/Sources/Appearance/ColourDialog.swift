@@ -23,6 +23,7 @@ struct ColourDialog: View {
     @FocusState private var typing: Bool
     /// Where a hardware keyboard's Tab goes from the square, which keeps the arrows
     @FocusState private var stop: Stop?
+    @FocusState private var onSquare: Bool
     @State private var going: Task<Void, Never>?
 
     fileprivate enum Stop: Hashable { case pick(Int), hue }
@@ -53,9 +54,12 @@ struct ColourDialog: View {
         proxy.scrollTo(stop == .hue ? Row.hue : Row.picks)
         going?.cancel()
         going = Task {
-            for _ in 0..<10 where !typing {
+            for _ in 0..<10 {
+                guard (try? await Task.sleep(for: .milliseconds(50))) != nil, onSquare else { return }
                 self.stop = stop
-                guard (try? await Task.sleep(for: .milliseconds(50))) != nil, self.stop != stop else { return }
+                // `stop` reads as asked for even where no row took it, the square's own does not
+                guard (try? await Task.sleep(for: .milliseconds(50))) != nil, onSquare else { return }
+                self.stop = nil
             }
         }
     }
@@ -80,6 +84,7 @@ struct ColourDialog: View {
                 SaturationBrightness(hsb: hsb, onChange: takeHsb) { back in
                     go(to: back ? ColourDialogPicks.picks(mudlets: mudlets).first.map { .pick($0) } : .hue, proxy)
                 }
+                .focused($onSquare)
                 HueBar(hsb: hsb) { takeHsb(Hsb(hue: $0, saturation: hsb.saturation, brightness: hsb.brightness)) }
                     .focused($stop, equals: .hue)
                     .id(Row.hue)
