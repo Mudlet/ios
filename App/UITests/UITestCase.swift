@@ -153,7 +153,10 @@ class UITestCase: XCTestCase {
     @MainActor
     func scrollEitherWay(to element: XCUIElement, in app: XCUIApplication) {
         app.scrollUncovered(element, swipes: 8)
-        for _ in 0..<30 where app.uncovered(element) == nil { app.scrolled.swipeDown(velocity: .slow) }
+        for _ in 0..<30 {
+            guard app.uncovered(element) == nil else { return }
+            app.scrolled.swipeDown(velocity: .slow)
+        }
     }
 
     @MainActor
