@@ -163,7 +163,7 @@ final class ProfilesUITests: UITestCase {
         let openOffline = app.buttons["Open offline"]
         scrollTo(openOffline, in: app)
         screenshot(app, named: "profile-editor-closed-game" + name)
-        try audit(app, atTheLargest: !name.isEmpty, growing: Self.profileEditorsLowRows.map(\.label))
+        try audit(app, atTheLargest: !name.isEmpty, growing: Self.profileEditorsLowRows)
         scrollEitherWay(to: openOffline, in: app)
         openOffline.tap()
 
@@ -197,7 +197,7 @@ final class ProfilesUITests: UITestCase {
         // 50936823989): it is audited opened again, below
         if name.isEmpty {
             screenshot(app, named: "profile-editor-proxy")
-            try audit(app, growing: Self.profileEditorsLowRows.map(\.label))
+            try audit(app, growing: Self.profileEditorsLowRows)
         }
         let save = app.buttons["Save"]
         save.tap()
@@ -219,7 +219,7 @@ final class ProfilesUITests: UITestCase {
         XCTAssertEqual(savedPort.value as? String, "1080")
         if !name.isEmpty {
             screenshot(app, named: "profile-editor-proxy" + name)
-            try audit(app, atTheLargest: true, growing: Self.profileEditorsLowRows.map(\.label))
+            try audit(app, atTheLargest: true, growing: Self.profileEditorsLowRows)
         }
         app.buttons["Cancel"].tap()
     }
@@ -255,7 +255,7 @@ final class ProfilesUITests: UITestCase {
         }
         scrollTo(delete, in: app)
         try audit(
-            app, growing: (Self.profileEditorsLowRows + Self.openProfileEditorsLowRows).map(\.label),
+            app, growing: Self.profileEditorsLowRows + Self.openProfileEditorsLowRows,
             misread: [Self.misreadOpenGameNote])
         scrollEitherWay(to: close, in: app)
         close.tap()
