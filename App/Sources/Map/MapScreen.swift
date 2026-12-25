@@ -1,5 +1,6 @@
 import MudletCore
 import SwiftUI
+import UIKit
 
 /// The app's map in front of the console: a search for rooms with the zoom buttons and the map files menu beside it,
 /// the map's download and map file under way or how they ended (MapTransfers), the map (MapCanvas) with its map info
@@ -61,7 +62,8 @@ struct MapScreen: View {
                 // Read right after the search field they show under, before the map
                 if let search = model.rooms.search {
                     RoomResults(model: model, search: search, focusRequests: goesToFound) {
-                        if PadConditions.shared.hardwareKeyboard { goesToMap += 1 }
+                        // VoiceOver says the room picked, which the map's focus would cut off
+                        if PadConditions.shared.hardwareKeyboard && !voiceOver { goesToMap += 1 }
                     }
                     .frame(maxWidth: cardWidth ?? .infinity)
                     .accessibilitySortPriority(2)
@@ -99,6 +101,7 @@ private struct MapSearchBar: View {
     let onFound: () -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @FocusState private var searching: Bool
+    @State private var cover = CoverProbe()
 
     var body: some View {
         // At the accessibility sizes the buttons go under the field, which they would crush beside it
@@ -116,10 +119,13 @@ private struct MapSearchBar: View {
             .textInputAutocapitalization(.never)
             .focused($searching)
             .onChange(of: searching) { if searching { onTyping() } }
-            // A held modifier leaves the key to what it makes, a selection say
+            // A held modifier leaves the key to what it makes, a selection say, and text still being composed, as in
+            // Japanese, to its candidates
             .onKeyPress(keys: [.downArrow]) { press in
-                InputLine.unmodified(press.modifiers) && onDown() ? .handled : .ignored
+                let composing = (cover.typingInWindow as? UITextInput)?.markedTextRange != nil
+                return InputLine.unmodified(press.modifiers) && !composing && onDown() ? .handled : .ignored
             }
+            .coverProbe(cover)
             .onSubmit {
                 let wanted = text.trimmingCharacters(in: .whitespaces)
                 guard !wanted.isEmpty else { return }
@@ -206,7 +212,8 @@ struct RoomResults: View {
     let search: MapRooms.Search
     /// Each asks for a hardware keyboard's focus on the first room shown
     let focusRequests: Int
-    let onPicked: () -> Void
+    /// The row with the focus goes: a room was picked or walked to, or the search closed
+    let onDone: () -> Void
     // Grows with the text, so that as many rooms show at the largest sizes
     @ScaledMetric(relativeTo: .body) private var maxHeight = 360.0
     /// The area the results are filtered to, nil for all
@@ -255,7 +262,7 @@ struct RoomResults: View {
                     HStack {
                         Button {
                             model.showFound(room.id)
-                            onPicked()
+                            onDone()
                         } label: {
                             VStack(alignment: .leading) {
                                 Text(marked(room))
@@ -272,7 +279,7 @@ struct RoomResults: View {
                         Button {
                             if model.walk(room.id, name: name) {
                                 model.rooms.closeSearch()
-                                onPicked()
+                                onDone()
                             }
                         } label: {
                             Label {
@@ -296,6 +303,7 @@ struct RoomResults: View {
                     Spacer()
                     Button {
                         model.rooms.closeSearch()
+                        onDone()
                     } label: {
                         Label {
                             Text(.mapSearchClose)
