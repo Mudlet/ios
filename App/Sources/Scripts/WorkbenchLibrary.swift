@@ -142,6 +142,7 @@ private struct WorkbenchRow: View {
                 }
                 .contentShape(.rect)
             }
+            .buttonStyle(ReachedByKeys())
             .buttonStyle(.plain)
             .accessibilityAddTraits(beside?.shown == .item(key) ? .isSelected : [])
             .accessibilityHint(

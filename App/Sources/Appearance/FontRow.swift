@@ -148,6 +148,7 @@ private struct FontChoiceRow: View {
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
+            .buttonStyle(ReachedByKeys())
             .buttonStyle(.plain)
             .disabled(font == nil)
             .accessibilityAddTraits(chosen ? .isSelected : [])
@@ -162,6 +163,7 @@ private struct FontChoiceRow: View {
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
                 }
+                .buttonStyle(ReachedByKeys())
                 .buttonStyle(.borderless)
             }
         }

@@ -95,6 +95,7 @@ struct HistorySheet: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
             }
+            .buttonStyle(ReachedByKeys())
             .buttonStyle(.plain)
             .hoverEffect()
             .accessibilityHint(Text(.historyPutOnLine))
@@ -121,6 +122,7 @@ struct HistorySheet: View {
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }
+            .buttonStyle(ReachedByKeys())
             .buttonStyle(.borderless)
             .accessibilityLabel(Text(.historySend(command)))
         }
