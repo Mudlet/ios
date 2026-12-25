@@ -658,6 +658,7 @@ struct ScriptRow: View {
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         .contentShape(.rect)
                 }
+                .buttonStyle(ReachedByKeys())
                 .buttonStyle(.plain)
             } else {
                 ScriptLink(route: item.holdsItems(children: children) ? .folder(kind, item.id) : .item(key)) {

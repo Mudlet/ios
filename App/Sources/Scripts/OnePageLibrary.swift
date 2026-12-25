@@ -136,6 +136,7 @@ struct OnePageLibrary: View {
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .contentShape(.rect)
             }
+            .buttonStyle(ReachedByKeys())
             .buttonStyle(.plain)
             .id(PageSection.ID(gone.key, unfolded: false))
             .accessibilityFocused($focus, equals: PageSection.ID(gone.key, unfolded: false))
@@ -217,6 +218,7 @@ private struct OnePageHeading: View {
                 .frame(minHeight: 44)
                 .contentShape(.rect)
             }
+            .buttonStyle(ReachedByKeys())
             .buttonStyle(.plain)
             .accessibilityAddTraits(.isHeader)
             .accessibilityHint(Text(heading.collapsed ? LocalizedStringResource.onePageShow : .onePageHide))

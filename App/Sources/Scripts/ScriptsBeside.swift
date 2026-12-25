@@ -63,6 +63,7 @@ struct ScriptLink<Label: View>: View {
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .contentShape(.rect)
             }
+            .buttonStyle(ReachedByKeys())
             .buttonStyle(.plain)
             .accessibilityAddTraits(beside.shown == route ? .isSelected : [])
         } else {
