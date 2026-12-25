@@ -174,10 +174,12 @@ final class KeyboardListsUITests: UITestCase {
             NSPredicate(format: "label BEGINSWITH 'Environment' AND selected == YES")
         ).firstMatch
         XCTAssertFalse(picked.exists, "the room's own is none of these")
-        // Past the fields and the switch, each time to the second of a row
-        for _ in 0..<10 where !picked.exists {
-            app.pressKey(.downArrow)
+        // Past the fields and the switch, however many of them take the focus. Return only there, as in a field it ends
+        // the typing, and the next arrow starts from the top again
+        for rows in 2...8 where !picked.exists {
+            for _ in 0..<rows { app.pressKey(.downArrow) }
             app.pressKey(.rightArrow)
+            screenshot(app, named: "keyboard-room-down-\(rows)")
             app.pressKey(.return)
             Thread.sleep(forTimeInterval: 0.5)
         }
