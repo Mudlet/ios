@@ -65,7 +65,7 @@ final class ProfileTransferUITests: UITestCase {
         scrollTo(export, in: app)
         XCTAssertTrue(export.isEnabled)
         screenshot(app, named: "profile-editor-transfer" + suffix)
-        try audit(app, growing: Self.profileEditorsLowRows.map(\.label), misread: [Self.misreadCopy])
+        try audit(app, growing: Self.profileEditorsLowRows)
 
         // Not Copy settings only, which begins as it does
         let copy = app.buttons.matching(NSPredicate(format: "label IN {'Copy', 'Copy Copy'}")).firstMatch
@@ -96,15 +96,35 @@ final class ProfileTransferUITests: UITestCase {
         }
     }
 
-    // What the audit is not asked of it (`misreadCopy`)
+    // What the audit is not asked of them (`growing`). Each beside its height at the default size, as a note twice as
+    // long is as high there as the usual one is once grown
     @MainActor
-    func testTheEditorsCopyGrowsAtTheLargestTextSizeInDoubleLength() {
-        let app = launch(Self.largestText + Self.doubleLength)
+    func testTheEditorsCopyAndExportGrowAtTheLargestTextSizeInDoubleLength() {
+        let usual = heightsOfTheEditorsLowRows("", [])
+        let largest = heightsOfTheEditorsLowRows("-largest-text", Self.largestText)
+        for (row, (before, grown)) in zip(Self.profileEditorsLowRows, zip(usual, largest)) {
+            XCTAssertGreaterThan(before, 0, "\(row.label) shows")
+            XCTAssertGreaterThan(grown, before * 1.3, "\(row.label) grows")
+        }
+    }
+
+    @MainActor
+    private func heightsOfTheEditorsLowRows(_ suffix: String, _ arguments: [String]) -> [CGFloat] {
+        let app = launch(arguments + Self.doubleLength)
+        defer { app.terminate() }
         editNewGame(app)
-        let copy = app.buttons[Self.misreadCopy.label].firstMatch
-        scrollTo(copy, in: app)
-        XCTAssertGreaterThan(copy.frame.height, 70, "52 points high at the default size")
-        screenshot(app, named: "profile-editor-copy-largest-double-length")
+        return Self.profileEditorsLowRows.map { row in
+            let shown = element(row, in: app)
+            // Down first, as at the largest size the first is further than `scrollEitherWay` goes; then up again, should
+            // a swipe have thrown the row past the top before it was seen
+            scrollTo(shown, in: app)
+            scrollEitherWay(to: shown, in: app)
+            XCTAssertTrue(shown.label.hasPrefix(row.label + " ") || row.kind == .note, "\(row.label) in double length")
+            if row.kind != .heading {
+                screenshot(app, named: "profile-editor-double-length" + suffix + "-" + row.label)
+            }
+            return shown.frame.height
+        }
     }
 
     @MainActor
