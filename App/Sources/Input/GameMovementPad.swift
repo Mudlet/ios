@@ -30,16 +30,23 @@ final class PadConditions {
         /// while a UI test presses a key
         private static var keepsKeyboard: Bool { UserDefaults.standard.bool(forKey: "keepHardwareKeyboard") }
 
+        /// Keeps a hardware keyboard attached if asked. Any other UI test starts with none, as the simulator keeps an
+        /// earlier test's after its app has gone, and puts no on-screen keyboard up while it has one.
+        ///
         /// By UIKit's private call, which is why no release build has it, and again and again, as a key XCTest types
         /// takes the keyboard away
-        static func keepKeyboardIfAsked() {
-            guard keepsKeyboard else { return }
+        static func setKeyboardForUITests() {
+            guard keepsKeyboard || UserDefaults.standard.bool(forKey: "resetForUITests") else { return }
             let path = "/System/Library/PrivateFrameworks/GraphicsServices.framework/GraphicsServices"
             guard let library = dlopen(path, RTLD_NOW),
                 let symbol = dlsym(library, "GSEventSetHardwareKeyboardAttached")
             else { fatalError("no call to attach a keyboard") }
             typealias Attach = @convention(c) (Bool, UInt32) -> Void
             let attach = unsafeBitCast(symbol, to: Attach.self)
+            guard keepsKeyboard else {
+                attach(false, 0)
+                return
+            }
             Task {
                 while !Task.isCancelled {
                     attach(true, 0)
