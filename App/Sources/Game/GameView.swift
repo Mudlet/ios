@@ -629,9 +629,10 @@ struct GameView: View {
     }
 
     /// To the line that came in place of the one typed in, a password's say. Without a hardware keyboard it would bring
-    /// the on-screen one up over the text, and under the map in front take the map's keys.
+    /// the on-screen one up over the text.
     private func giveNewLineFocus() {
-        if PadConditions.shared.hardwareKeyboard && !mapInFront { fromCaret = .focus }
+        guard PadConditions.shared.hardwareKeyboard else { return }
+        Task { await giveLineFocus() }
     }
 
     /// Asks for the input line's focus until it stays: a request made while the last game's line, or the switcher, is
