@@ -254,7 +254,9 @@ final class ProfilesUITests: UITestCase {
             XCTAssertLessThan(shown.frame.height, row.grown, "\(row.label), before it grows")
         }
         scrollTo(delete, in: app)
-        try audit(app, growing: (Self.profileEditorsLowRows + Self.openProfileEditorsLowRows).map(\.label))
+        try audit(
+            app, growing: (Self.profileEditorsLowRows + Self.openProfileEditorsLowRows).map(\.label),
+            misread: [Self.misreadOpenGameNote])
         scrollEitherWay(to: close, in: app)
         close.tap()
         // The fake game is connected, so its close asks first: an action sheet on an iPhone, a popover on an iPad
