@@ -333,19 +333,22 @@ struct SelectLinesPresenter: ViewModifier {
     let cover: CoverProbe
     let copyRequests: Int
     let selectAllRequests: Int
+    /// The field the keys were taken from is no more, as a password is asked for in the line's place
+    let onFieldGone: () -> Void
 
     @State private var keyboard = SwitcherKeyboard()
 
     func body(content: Content) -> some View {
         content
-            .onChange(of: shown) {
-                if shown { keyboard.lend(from: cover, listShown: true) }
-            }
             .sheet(isPresented: $shown) {
-                keyboard.giveBack(over: cover, listShown: true, closing: { false }, gone: {})
+                keyboard.giveBack(over: cover, listShown: true, closing: { false }, gone: onFieldGone)
             } content: {
                 SelectLinesSheet(game: game, copyRequests: copyRequests, selectAllRequests: selectAllRequests)
-                    .onAppear { up = true }
+                    .onAppear {
+                        up = true
+                        // Not as it is asked for: one dropped is not dismissed either, and would keep the keys
+                        keyboard.lend(from: cover, listShown: true)
+                    }
                     .onDisappear { up = false }
             }
     }

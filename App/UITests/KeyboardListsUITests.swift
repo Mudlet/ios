@@ -116,6 +116,9 @@ final class KeyboardListsUITests: UITestCase {
         let close = app.buttons["Close the rooms found"].firstMatch
         XCTAssertTrue(close.waitForExistence(timeout: 10))
         screenshot(app, named: "keyboard-rooms-found")
+        // The same again, which changes nothing in the list
+        app.pressKey("f", modifierFlags: .command)
+        app.pressKey(.return)
         let card = app.buttons["Close the room"].firstMatch
         goDown(app, until: { card.waitForExistence(timeout: 2) }, "Return shows the room found")
     }

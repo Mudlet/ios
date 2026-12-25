@@ -16,15 +16,20 @@ struct MapScreen: View {
     var transfers = true
 
     @State private var searchText = ""
-    /// The room found that has a hardware keyboard's focus
-    @FocusState private var focusedRoom: Int?
+    /// Each time a hardware keyboard goes from the search to the rooms it found
+    @State private var goesToFound = 0
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.displayScale) private var displayScale
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         let cardWidth: CGFloat? = sizeClass == .regular ? 420 : nil
         VStack(spacing: 0) {
-            MapSearchBar(model: model, text: $searchText, files: transfers, onDown: focusFirstFound)
+            MapSearchBar(model: model, text: $searchText, files: transfers, onDown: goToFound) {
+                // Return ends the typing, which leaves the focus nowhere. VoiceOver says how many were found first, which
+                // the first of them would cut off
+                if !voiceOver { goToFound() }
+            }
             if transfers {
                 MapTransfers(model: model)
             }
@@ -51,7 +56,7 @@ struct MapScreen: View {
                 }
                 // Read right after the search field they show under, before the map
                 if let search = model.rooms.search {
-                    RoomResults(model: model, search: search, focus: $focusedRoom)
+                    RoomResults(model: model, search: search, focusRequests: goesToFound)
                         .frame(maxWidth: cardWidth ?? .infinity)
                         .accessibilitySortPriority(2)
                 }
@@ -61,18 +66,17 @@ struct MapScreen: View {
         .onChange(of: model.frame?.viewOnly) { _, viewOnly in
             if viewOnly != false { model.rooms.pickExitRoom(nil) }
         }
-        // Return ends the typing, which leaves the focus nowhere. A turn later, once the rows are there to take it
-        .onChange(of: model.rooms.search) { _, search in
-            if search != nil { Task { focusFirstFound() } }
+        .onChange(of: model.rooms.search == nil) { _, closed in
+            if closed { goesToFound = 0 }
         }
         .modifier(MapTransferAnnouncements(model: model))
     }
 
-    /// False where there is none, or no hardware keyboard, whose arrows then go on from it
+    /// False where there is none to go to
     @discardableResult
-    private func focusFirstFound() -> Bool {
-        guard PadConditions.shared.hardwareKeyboard, let first = model.rooms.search?.rooms.first else { return false }
-        focusedRoom = first.id
+    private func goToFound() -> Bool {
+        guard PadConditions.shared.hardwareKeyboard, model.rooms.search?.rooms.isEmpty == false else { return false }
+        goesToFound += 1
         return true
     }
 }
@@ -84,6 +88,7 @@ private struct MapSearchBar: View {
     let files: Bool
     /// A hardware keyboard's down arrow, false where it did nothing
     let onDown: () -> Bool
+    let onFound: () -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @FocusState private var searching: Bool
 
@@ -106,7 +111,7 @@ private struct MapSearchBar: View {
             .onSubmit {
                 let wanted = text.trimmingCharacters(in: .whitespaces)
                 guard !wanted.isEmpty else { return }
-                model.run { () throws(EngineRefusal) in try model.rooms.find(wanted) }
+                if model.run({ () throws(EngineRefusal) in try model.rooms.find(wanted) }) { onFound() }
             }
             ControlGroup {
                 Button {
@@ -187,21 +192,42 @@ private struct MapSearchBar: View {
 struct RoomResults: View {
     let model: AppMapModel
     let search: MapRooms.Search
-    let focus: FocusState<Int?>.Binding
+    /// Each asks for a hardware keyboard's focus on the first room shown
+    let focusRequests: Int
     // Grows with the text, so that as many rooms show at the largest sizes
     @ScaledMetric(relativeTo: .body) private var maxHeight = 360.0
     /// The area the results are filtered to, nil for all
     @State private var area: Int?
+    @FocusState private var focused: Int?
 
     // Fewer areas than this need no filter, as on Android
     private static let filterLeastAreas = 3
 
+    private var areas: [MapAreaInfo] { RoomSearch.roomAreas(search.rooms, least: Self.filterLeastAreas) }
+    /// Only while its chip shows: a filter left from a search with more areas hides nothing
+    private var picked: Int? { areas.contains { $0.id == area } ? area : nil }
+    private var shown: [RoomMatch] { search.rooms.filter { picked == nil || $0.areaId == picked } }
+
     var body: some View {
-        let areas = RoomSearch.roomAreas(search.rooms, least: Self.filterLeastAreas)
-        // Only while its chip shows: a filter left from a search with more areas hides nothing
-        let picked = areas.contains { $0.id == area } ? area : nil
-        let shown = search.rooms.filter { picked == nil || $0.areaId == picked }
-        List {
+        ScrollViewReader { proxy in
+            list
+                .task(id: focusRequests) {
+                    guard focusRequests > 0 else { return }
+                    // Once the rows are there, and then the first of them, which a long list drops as it is scrolled
+                    try? await Task.sleep(for: .milliseconds(50))
+                    guard let first = shown.first else { return }
+                    proxy.scrollTo(first.id, anchor: .bottom)
+                    try? await Task.sleep(for: .milliseconds(50))
+                    if !Task.isCancelled { focused = first.id }
+                }
+        }
+        .frame(maxHeight: maxHeight)
+        .background(.regularMaterial)
+    }
+
+    private var list: some View {
+        let areas = self.areas
+        return List {
             Section {
                 if search.more {
                     Text(.mapSearchMoreHint)
@@ -228,7 +254,7 @@ struct RoomResults: View {
                         }
                         .buttonStyle(ReachedByKeys())
                         .buttonStyle(.plain)
-                        .focused(focus, equals: room.id)
+                        .focused($focused, equals: room.id)
                         Button {
                             if model.walk(room.id, name: name) { model.rooms.closeSearch() }
                         } label: {
@@ -270,8 +296,6 @@ struct RoomResults: View {
         .listStyle(.plain)
         // Each search starts on all areas, as Android's remembers the filter per search
         .onChange(of: search) { _, _ in area = nil }
-        .frame(maxHeight: maxHeight)
-        .background(.regularMaterial)
     }
 
     private var heading: LocalizedStringResource { Self.heading(for: search) }

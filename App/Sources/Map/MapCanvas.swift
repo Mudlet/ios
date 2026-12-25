@@ -123,6 +123,11 @@ struct MapCanvas: View {
                 guard attached && takesFocus else { return }
                 Task { if cover.typingInWindow == nil { focused = true } }
             }
+            // Of the room found that was picked, whose row has gone
+            .onChange(of: model.rooms.search == nil) { _, closed in
+                guard closed, takesFocus, PadConditions.shared.hardwareKeyboard else { return }
+                Task { if cover.typingInWindow == nil { focused = true } }
+            }
             .onKeyPress(keys: [.upArrow, .downArrow, .leftArrow, .rightArrow]) { press in
                 guard let fit else { return .ignored }
                 switch press.key {

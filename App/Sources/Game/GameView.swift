@@ -458,7 +458,7 @@ struct GameView: View {
         .modifier(
             SelectLinesPresenter(
                 shown: $selectingLines, up: $linesSheetUp, game: game, cover: cover, copyRequests: sheetCopies,
-                selectAllRequests: sheetSelectAlls)
+                selectAllRequests: sheetSelectAlls, onFieldGone: { fromCaret = .focus })
         )
         // The whole screen, as Android's package manager is a screen of its own
         .fullScreenCover(isPresented: $packagesShown) {

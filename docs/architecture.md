@@ -1373,7 +1373,7 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   focus themselves (`ReachedByKeys`). So do the rows of the scripts' lists that are no links, the fonts, the command
   history, Select text and the rooms found on the map, each before its own style: the list's style would make the whole
   cell the tap's, and a tap on a row's small button could go to the row. Select text's sheet takes the keys from the
-  field under it while it shows (`SelectLinesPresenter`), and a search for rooms gives its first the focus
+  field under it while it shows (`SelectLinesPresenter`), and a search for rooms gives the first it shows the focus
   (`MapScreen`).
 - The first run with VoiceOver on asks over the start screen, once, whether to tell games a screen reader is in use
   (`ScreenReaderOffer`), as Android's `OfferScreenReaderSetting`: the answer is `advertiseScreenReader` for the games to
