@@ -93,12 +93,17 @@ final class KeyboardListsUITests: UITestCase {
         XCTAssertTrue(added.wait(for: \.isSelected, toEqual: true, timeout: 10))
         goDown(app, until: { !added.isSelected }, "Return picks another font")
         screenshot(app, named: "keyboard-fonts")
-        // Past the last font, and back up to it rather than to the button beside it that removes it
-        for _ in 0..<5 { app.pressKey(.downArrow) }
+        // To the font added from above, and from below, rather than to the button beside it that removes it
+        goDown(
+            app, until: { added.wait(for: \.isSelected, toEqual: true, timeout: 2) }, "Return picks the font added")
+        app.pressKey(.upArrow)
+        app.pressKey(.return)
+        XCTAssertTrue(added.wait(for: \.isSelected, toEqual: false, timeout: 5))
+        for _ in 0..<2 { app.pressKey(.downArrow) }
         app.pressKey(.upArrow)
         screenshot(app, named: "keyboard-fonts-last")
         app.pressKey(.return)
-        XCTAssertTrue(added.wait(for: \.isSelected, toEqual: true, timeout: 5), "Return picks the font added")
+        XCTAssertTrue(added.wait(for: \.isSelected, toEqual: true, timeout: 5), "and coming back up to it")
     }
 
     @MainActor
