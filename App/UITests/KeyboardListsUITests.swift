@@ -37,7 +37,7 @@ final class KeyboardListsUITests: UITestCase {
         screenshot(app, named: "keyboard-workbench")
     }
 
-    // Above the items are links to other pages, which the test comes back from
+    // Above the items are links to other pages, which the test comes back from, and headings, whose items it shows again
     @MainActor
     func testOnePagesRows() throws {
         let app = try openScreen("scriptsOnePage")
@@ -53,6 +53,9 @@ final class KeyboardListsUITests: UITestCase {
                 if !page.exists {
                     app.navigationBars.buttons.element(boundBy: 0).tap()
                     XCTAssertTrue(page.waitForExistence(timeout: 5))
+                } else if !item.exists, !name.exists {
+                    app.pressKey(.return)
+                    XCTAssertTrue(item.waitForExistence(timeout: 5), "Return shows a heading's items again")
                 }
             }
             XCTFail(what)
