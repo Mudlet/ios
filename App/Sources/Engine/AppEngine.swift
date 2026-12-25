@@ -316,7 +316,7 @@ final class AppEngine: IEngineHost {
     }
 
     /// Whether the game is on its way out, when a connect waits to open it again
-    private func closes(_ name: String) -> Bool {
+    func closes(_ name: String) -> Bool {
         closingHere.contains(name.lowercased()) || states[name.lowercased()] == .closing
     }
 
