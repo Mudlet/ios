@@ -238,7 +238,8 @@ struct ScriptLibraryView: View {
             // Command-F's
             if beside, !path.inLibrary.isEmpty, path.besideLibrary.isEmpty {
                 Button {
-                    path.removeLast()
+                    // Again, as the key held or pressed twice may come before this button has gone
+                    if !path.inLibrary.isEmpty, path.besideLibrary.isEmpty { path.removeLast() }
                 } label: {
                     Text(.scriptsBack)
                 }
