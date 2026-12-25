@@ -102,6 +102,20 @@ final class KeyboardListsUITests: UITestCase {
     }
 
     @MainActor
+    func testTheRoomsFound() throws {
+        let app = try openScreen("mapDrawn")
+        let search = app.textFields["Find a room"]
+        XCTAssertTrue(search.waitForExistence(timeout: 30))
+        search.tap()
+        search.typeText("a\n")
+        let close = app.buttons["Close the rooms found"].firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 10))
+        screenshot(app, named: "keyboard-rooms-found")
+        let card = app.buttons["Close the room"].firstMatch
+        goDown(app, until: { card.waitForExistence(timeout: 2) }, "Return shows the room found")
+    }
+
+    @MainActor
     private func openSentGame() throws -> XCUIApplication {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's keyboard focus")
         let app = launch(Self.lastingKeyboard)
@@ -130,5 +144,28 @@ final class KeyboardListsUITests: UITestCase {
         app.pressKey(.return)
         XCTAssertTrue(answers.element(boundBy: 1).waitForExistence(timeout: 5), "sent from the line")
         screenshot(app, named: "keyboard-history")
+    }
+
+    @MainActor
+    func testTheLinesToSelect() throws {
+        let app = try openSentGame()
+        app.textFields["Command"].typeText("say")
+        app.buttons["Game"].tap()
+        app.buttons["Select text"].tap()
+        let sheet = app.navigationBars["Select lines"]
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10))
+        let stop = app.buttons["Stop selecting"]
+        goDown(app, until: { stop.waitForExistence(timeout: 2) }, "Return selects a line")
+        screenshot(app, named: "keyboard-select-lines")
+        // The first ends the selection, the second the sheet
+        app.pressKey(.escape)
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(sheet.waitForExistence(timeout: 5), "still there, with nothing selected")
+        app.pressKey(.escape)
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))
+        // Typed until it arrives, as the line has the keyboard back a moment after the sheet has gone
+        let line = app.textFields["Command"]
+        for _ in 0..<10 where line.value as? String == "say" { app.pressKey("x") }
+        XCTAssertTrue((line.value as? String)?.hasPrefix("sayx") == true, "the line has the keyboard back")
     }
 }

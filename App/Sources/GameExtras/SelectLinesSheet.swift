@@ -151,6 +151,7 @@ struct SelectLinesSheet: View {
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
+        .buttonStyle(ReachedByKeys())
         .buttonStyle(.plain)
         .listRowBackground(selected ? Color.accentColor.opacity(0.15) : Color.clear)
         .accessibilityAddTraits(selected ? .isSelected : [])
