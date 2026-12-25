@@ -110,6 +110,7 @@ struct SelectLinesSheet: View {
                 }
             }
         }
+        .interactiveDismissDisabled(selection != nil && ProcessInfo.processInfo.arguments.contains("-escB"))
         .onChange(of: selection) { _, now in
             guard now != nil else { return }
             placeKept = true
@@ -146,7 +147,17 @@ struct SelectLinesSheet: View {
     }
 
     private func focus(_ line: ConsoleLine.ID) {
-        if PadConditions.shared.hardwareKeyboard { focused = line }
+        guard PadConditions.shared.hardwareKeyboard else { return }
+        if ProcessInfo.processInfo.arguments.contains("-escA") {
+            Task {
+                try? await Task.sleep(for: .milliseconds(200))
+                focused = nil
+                try? await Task.sleep(for: .milliseconds(50))
+                focused = line
+            }
+        } else {
+            focused = line
+        }
     }
 
     private func row(_ line: ConsoleLine, selected: Bool) -> some View {

@@ -121,9 +121,9 @@ final class KeyboardListsUITests: UITestCase {
     }
 
     @MainActor
-    private func openSentGame() throws -> XCUIApplication {
+    private func openSentGame(_ arguments: [String] = []) throws -> XCUIApplication {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's keyboard focus")
-        let app = launch(Self.lastingKeyboard)
+        let app = launch(Self.lastingKeyboard + arguments)
         app.tapUncovered(listedGame(app, "Abandoned Realms"))
         XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
         for answer in ["Ann\n", "secret\n", "look\n"] {
@@ -153,8 +153,8 @@ final class KeyboardListsUITests: UITestCase {
 
     // As with the arrows, where a line has the focus already
     @MainActor
-    func testEscapeEndsATappedSelectionBeforeItClosesTheSheet() throws {
-        let app = try openSentGame()
+    func testEscA() throws {
+        let app = try openSentGame(["-escA"])
         app.buttons["Game"].tap()
         app.buttons["Select text"].tap()
         let sheet = app.navigationBars["Select lines"]
@@ -162,6 +162,27 @@ final class KeyboardListsUITests: UITestCase {
         button(app, "The Square").tap()
         let stop = app.buttons["Stop selecting"]
         XCTAssertTrue(stop.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 1)
+        screenshot(app, named: "EscA-tapped")
+        app.pressKey(.escape)
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(sheet.waitForExistence(timeout: 5), "still there, with nothing selected")
+        app.pressKey(.escape)
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testEscB() throws {
+        let app = try openSentGame(["-escB"])
+        app.buttons["Game"].tap()
+        app.buttons["Select text"].tap()
+        let sheet = app.navigationBars["Select lines"]
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10))
+        button(app, "The Square").tap()
+        let stop = app.buttons["Stop selecting"]
+        XCTAssertTrue(stop.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 1)
+        screenshot(app, named: "EscB-tapped")
         app.pressKey(.escape)
         XCTAssertTrue(stop.waitForNonExistence(timeout: 5))
         XCTAssertTrue(sheet.waitForExistence(timeout: 5), "still there, with nothing selected")
