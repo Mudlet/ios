@@ -12,15 +12,40 @@ extension View {
 /// Finds the row's list, for what SwiftUI has no way to ask of it
 private struct OpensOnReturn: UIViewRepresentable {
     final class Finder: UIView {
+        private weak var list: UICollectionView?
+        /// A row of the list has had the focus, which comes back to it once the page it opened has closed: iPadOS
+        /// leaves it nowhere then. Without a keyboard none has had it
+        private var hadFocus = false
+        /// The list has gone from the window, and not only this row out of its sight
+        private var listLeft = false
+
         override func didMoveToWindow() {
             super.didMoveToWindow()
-            guard window != nil else { return }
+            NotificationCenter.default.removeObserver(self)
+            guard window != nil else {
+                listLeft = list?.window == nil
+                return
+            }
             var next = superview
             while let view = next, !(view is UICollectionView) { next = view.superview }
             guard let list = next as? UICollectionView else { return }
+            self.list = list
             list.selectionFollowsFocus = false
-            // Else the focus is on no row once the page has closed
             list.remembersLastFocusedIndexPath = true
+            NotificationCenter.default.addObserver(
+                self, selector: #selector(focusMoved), name: UIFocusSystem.didUpdateNotification, object: nil)
+            guard hadFocus, listLeft else { return }
+            hadFocus = false
+            // Once the list is laid out again
+            DispatchQueue.main.async { UIFocusSystem.focusSystem(for: list)?.requestFocusUpdate(to: list) }
+        }
+
+        @objc private func focusMoved(_ note: Notification) {
+            guard let list,
+                let context = note.userInfo?[UIFocusSystem.focusUpdateContextUserInfoKey] as? UIFocusUpdateContext,
+                let row = context.nextFocusedItem as? UIView
+            else { return }
+            if row.isDescendant(of: list) { hadFocus = true }
         }
     }
 
