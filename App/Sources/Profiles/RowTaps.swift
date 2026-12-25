@@ -36,20 +36,19 @@ final class RowTaps {
         take(by: .jump)
     }
 
-    /// A finger comes down, whose tap is a new one: a player who scrolls and taps at once means the tap. Not after a
-    /// small button's, whose second tap can come before the row has had the first.
+    /// A finger comes down, whose tap is a new one: a player who scrolls and taps at once means the tap. Not yet, as a
+    /// busy app gets the next touch before the row has had the last. Nor after a small button's, for the same reason: its
+    /// second tap is likelier than one on a row.
     fileprivate func touched() {
-        guard taken?.by == .jump else { return }
-        taken?.wait.cancel()
-        taken = nil
+        if taken?.by == .jump { take(by: .jump, for: .milliseconds(50)) }
     }
 
-    private func take(by taker: Taker) {
+    private func take(by taker: Taker, for time: Duration = .milliseconds(300)) {
         taken?.wait.cancel()
         // Well after the row's action. Slept rather than read off a clock, as a main thread held up, by the sheet the
         // button opens say, holds up this as well as the row's action, which waits before it
         let wait = Task {
-            try? await Task.sleep(for: .milliseconds(300))
+            try? await Task.sleep(for: time)
             // Asked for here, as another tap may come once the sleep is over
             if !Task.isCancelled { taken = nil }
         }
