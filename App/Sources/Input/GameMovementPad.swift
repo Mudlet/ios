@@ -1,4 +1,5 @@
 import GameController
+import OSLog
 import MudletCore
 import SwiftUI
 
@@ -43,6 +44,37 @@ final class PadConditions {
             else { fatalError("no call to attach a keyboard") }
             typealias Attach = @convention(c) (Bool, UInt32) -> Void
             let attach = unsafeBitCast(symbol, to: Attach.self)
+            let log = Logger(subsystem: "kbdprobe", category: "kbdprobe")
+            let isAttached = dlsym(library, "GSEventIsHardwareKeyboardAttached")
+            typealias IsAttached = @convention(c) () -> Bool
+            let keeps = keepsKeyboard
+            func state() -> String {
+                let gs = isAttached.map { "\(unsafeBitCast($0, to: IsAttached.self)())" } ?? "none"
+                var ui = "none"
+                if let type = NSClassFromString("UIKeyboardImpl") as? NSObject.Type,
+                    let impl = type.perform(NSSelectorFromString("activeInstance"))?.takeUnretainedValue() as? NSObject
+                {
+                    ui = ""
+                    for name in ["hardwareKeyboardAttached", "isInHardwareKeyboardMode", "isMinimized", "isAutomaticMinimizationEnabled"]
+                    where impl.responds(to: NSSelectorFromString(name)) {
+                        typealias Get = @convention(c) (NSObject, Selector) -> Bool
+                        let selector = NSSelectorFromString(name)
+                        ui += " \(name)=\(unsafeBitCast(impl.method(for: selector), to: Get.self)(impl, selector))"
+                    }
+                }
+                return "gs=\(gs) gc=\(GCKeyboard.coalesced != nil) up=\(PadConditions.shared.keyboardUp) ui=\(ui)"
+            }
+            let before = state()
+            log.notice("start keeps=\(keeps, privacy: .public) \(before, privacy: .public)")
+            Task {
+                var last = ""
+                while !Task.isCancelled {
+                    let new = state()
+                    if new != last { log.notice("keeps=\(keeps, privacy: .public) \(new, privacy: .public)") }
+                    last = new
+                    try? await Task.sleep(for: .milliseconds(50))
+                }
+            }
             guard keepsKeyboard else {
                 attach(false, 0)
                 return

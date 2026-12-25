@@ -55,7 +55,10 @@ if [ -n "$simulator" ]; then
   # Streamed during the tests, as `log show` after them reads the simulator's whole log: two minutes for ten of tests
   xcrun simctl spawn "$simulator" log stream --style compact --predicate \
     '(subsystem == "com.apple.BackBoard" AND category == "TouchEvents")
-      OR (subsystem == "com.apple.recap" AND category == "Playback")' > "$touches" 2>&1 &
+      OR (subsystem == "com.apple.recap" AND category == "Playback")
+      OR subsystem == "kbdprobe"
+      OR (eventMessage CONTAINS[c] "hardware keyboard") OR (eventMessage CONTAINS[c] "hardwareKeyboard")
+      OR (process == "backboardd" AND eventMessage CONTAINS[c] "keyboard")' > "$touches" 2>&1 &
   touches_pid=$!
 fi
 
