@@ -150,8 +150,17 @@ final class KeyboardListsUITests: UITestCase {
         let app = try openScreen("colourDialog", arguments)
         XCTAssertTrue(app.buttons["OK"].waitForExistence(timeout: 30))
         let hue = app.descendants(matching: .any)["Hue"].firstMatch
-        // Two rows of colours, the square, and the bar
-        for _ in 0..<3 { app.pressKey(.downArrow) }
+        // The rows of colours, and then the square, which the next arrow changes. It is made as it is scrolled to
+        let square = app.descendants(matching: .any)["Saturation and brightness"].firstMatch
+        var first: String?
+        for _ in 0..<8 {
+            app.pressKey(.downArrow)
+            Thread.sleep(forTimeInterval: 0.5)
+            guard square.exists, let value = square.value as? String else { continue }
+            if let first, value != first { break }
+            first = value
+        }
+        XCTAssertNotEqual(square.value as? String, first, "the arrows come to the square")
         app.pressKey(.tab)
         XCTAssertTrue(hue.waitForExistence(timeout: 5))
         Thread.sleep(forTimeInterval: 0.5)
@@ -161,7 +170,7 @@ final class KeyboardListsUITests: UITestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 5), .completed, "Tab goes on to the hue")
         screenshot(app, named: "keyboard-colour-hue")
         app.pressKey(.upArrow)
-        app.pressKey(.tab, modifierFlags: .shift)
+        app.pressKeyKeepingFocus(.tab, modifierFlags: .shift)
         app.pressKey(.return)
         let black = app.buttons.matching(NSPredicate(format: "label == 'Black' AND selected == YES")).firstMatch
         XCTAssertTrue(black.waitForExistence(timeout: 5), "and with Shift back to the colours")

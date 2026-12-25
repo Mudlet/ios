@@ -47,12 +47,15 @@ struct ColourDialog: View {
         }
     }
 
-    /// A row out of sight is not made, and takes no focus
+    /// A row out of sight is not made, and takes no focus: it is asked for until it is there
     private func go(to stop: Stop?, _ proxy: ScrollViewProxy) {
         proxy.scrollTo(stop == .hue ? Row.hue : Row.picks)
         Task {
-            try? await Task.sleep(for: .milliseconds(50))
-            self.stop = stop
+            for _ in 0..<10 {
+                self.stop = stop
+                try? await Task.sleep(for: .milliseconds(50))
+                if self.stop != nil { return }
+            }
         }
     }
 
