@@ -318,3 +318,32 @@ struct SelectedLines {
         return LineSelection.selectionItems(selection, firstLine: firstLine, count: count, oneTriggerLine: false)
     }
 }
+
+/// The sheet over the game screen, and a hardware keyboard's keys while it shows: iPadOS leaves them with the field typed
+/// in under it, as under the switcher's popover
+struct SelectLinesPresenter: ViewModifier {
+    @Binding var shown: Bool
+    /// Not `shown`, which stays set where SwiftUI drops the sheet for another presentation
+    @Binding var up: Bool
+    let game: GameSession
+    /// The game screen's
+    let cover: CoverProbe
+    let copyRequests: Int
+    let selectAllRequests: Int
+
+    @State private var keyboard = SwitcherKeyboard()
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: shown) {
+                if shown { keyboard.lend(from: cover, listShown: true) }
+            }
+            .sheet(isPresented: $shown) {
+                keyboard.giveBack(over: cover, listShown: true, closing: { false }, gone: {})
+            } content: {
+                SelectLinesSheet(game: game, copyRequests: copyRequests, selectAllRequests: selectAllRequests)
+                    .onAppear { up = true }
+                    .onDisappear { up = false }
+            }
+    }
+}
