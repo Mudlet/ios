@@ -25,6 +25,7 @@ struct ColourDialog: View {
     @FocusState private var stop: Stop?
 
     fileprivate enum Stop: Hashable { case pick(Int), hue }
+    private enum Row { case picks, hue }
 
     init(
         title: Text, initial: Int, mudlets: Int, preview: ColourPreview, otherRgb: Int,
@@ -42,63 +43,78 @@ struct ColourDialog: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    PreviewRow(rgb: rgb, preview: preview, otherRgb: otherRgb)
+            ScrollViewReader { proxy in form(proxy) }
+        }
+    }
+
+    /// A row out of sight is not made, and takes no focus
+    private func go(to stop: Stop?, _ proxy: ScrollViewProxy) {
+        proxy.scrollTo(stop == .hue ? Row.hue : Row.picks)
+        Task {
+            try? await Task.sleep(for: .milliseconds(50))
+            self.stop = stop
+        }
+    }
+
+    private func form(_ proxy: ScrollViewProxy) -> some View {
+        Form {
+            Section {
+                PreviewRow(rgb: rgb, preview: preview, otherRgb: otherRgb)
+            }
+            Section {
+                QuickPicks(rgb: rgb, mudlets: mudlets, okTakesReturn: typedIsWhole, stop: $stop, onPick: take)
+                    .id(Row.picks)
+            } header: {
+                Text(.colourDialogQuickPicks).sectionHeading().accessibilityAddTraits(.isHeader)
+            }
+            Section {
+                SaturationBrightness(hsb: hsb, onChange: takeHsb) { back in
+                    go(to: back ? ColourDialogPicks.picks(mudlets: mudlets).first.map { .pick($0) } : .hue, proxy)
                 }
-                Section {
-                    QuickPicks(rgb: rgb, mudlets: mudlets, okTakesReturn: typedIsWhole, stop: $stop, onPick: take)
-                } header: {
-                    Text(.colourDialogQuickPicks).sectionHeading().accessibilityAddTraits(.isHeader)
-                }
-                Section {
-                    SaturationBrightness(hsb: hsb, onChange: takeHsb) { back in
-                        stop = back ? ColourDialogPicks.picks(mudlets: mudlets).first.map { .pick($0) } : .hue
+                HueBar(hsb: hsb) { takeHsb(Hsb(hue: $0, saturation: hsb.saturation, brightness: hsb.brightness)) }
+                    .focused($stop, equals: .hue)
+                    .id(Row.hue)
+                typedName
+            } header: {
+                Text(.colourDialogCustom).sectionHeading().accessibilityAddTraits(.isHeader)
+            } footer: {
+                Text(.colourDialogNameHint).sectionFooter()
+            }
+            Section {
+                DisclosureGroup(isExpanded: $fineTuning) {
+                    ForEach(Channel.allCases) { channel in
+                        ChannelSlider(channel: channel, rgb: rgb, onChange: take)
                     }
-                    HueBar(hsb: hsb) { takeHsb(Hsb(hue: $0, saturation: hsb.saturation, brightness: hsb.brightness)) }
-                        .focused($stop, equals: .hue)
-                    typedName
-                } header: {
-                    Text(.colourDialogCustom).sectionHeading().accessibilityAddTraits(.isHeader)
-                } footer: {
-                    Text(.colourDialogNameHint).sectionFooter()
-                }
-                Section {
-                    DisclosureGroup(isExpanded: $fineTuning) {
-                        ForEach(Channel.allCases) { channel in
-                            ChannelSlider(channel: channel, rgb: rgb, onChange: take)
-                        }
-                    } label: {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(.colourDialogFineTune)
-                            if !fineTuning {
-                                Text(.colourDialogFineTuneSummary)
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
-                            }
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(.colourDialogFineTune)
+                        if !fineTuning {
+                            Text(.colourDialogFineTuneSummary)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
                         }
                     }
                 }
             }
-            .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button {
-                        dismiss()
-                    } label: {
-                        Text(.colourDialogCancel)
-                    }
-                    .keyboardShortcut(.cancelAction)
+        }
+        .navigationTitle(title)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button {
+                    dismiss()
+                } label: {
+                    Text(.colourDialogCancel)
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    // OK takes only a whole colour, never the last one picked while the typed name is not one
-                    Button(action: pick) {
-                        Text(.colourDialogOk)
-                    }
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(!typedIsWhole)
+                .keyboardShortcut(.cancelAction)
+            }
+            ToolbarItem(placement: .confirmationAction) {
+                // OK takes only a whole colour, never the last one picked while the typed name is not one
+                Button(action: pick) {
+                    Text(.colourDialogOk)
                 }
+                .keyboardShortcut(.defaultAction)
+                .disabled(!typedIsWhole)
             }
         }
     }
