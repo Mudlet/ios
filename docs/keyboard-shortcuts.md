@@ -63,7 +63,7 @@ not taken; the game sheet and the map are reached from the game menu instead.
 | ⌘F | Search the settings | settings |
 | ⌘F | Search the scripts | scripts |
 | ↑, ↓ | The row above or below, and in the fonts → to the button that removes one; Return does what a tap on it does | the scripts' items and folders in the Workbench, One page and beside the library, the fonts, the command history |
-| The arrows | From one to the next; Return picks it, or changes the word. On a quick pick picked already it is OK | the colour dialog's quick picks, a room's colours, a trigger's words from a line |
+| The arrows | From one to the next; Return picks it, or changes the word. On a quick pick picked already it is OK. Tab comes to a room's colours from the fields over them | the colour dialog's quick picks, a room's colours, a trigger's words from a line |
 | ⌘N, ⇧⌘N | A new item, and a new folder (a new menu for buttons), where one kind is shown | scripts |
 | ⌘S | Apply, and on One page fold the item, which applies it | a script's editor |
 | ⌘F | Find and replace in the Lua: the system's own, while the field or its find bar has the cursor | a script's editor |
