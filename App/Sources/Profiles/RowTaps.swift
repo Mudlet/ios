@@ -8,12 +8,12 @@ import UIKit.UIGestureRecognizerSubclass
 ///   nothing typed runs the small button's action and then, some 5 to 25 ms later, that of the row's main button
 ///   (`rowButtonLabel`), as the list still takes the tap for the whole cell's.
 /// - A swipe that comes all at once, as an app too busy to follow the finger gets it, just after a start say: iOS runs
-///   the row's action too, or alone (`FingerTravel`).
+///   the row's action too, or alone (`FingerJumps`).
 @MainActor
 final class RowTaps {
     private enum Taker {
         case smallButton
-        case travel
+        case jump
     }
 
     /// Until its wait ends, the tap is not a row's
@@ -31,15 +31,15 @@ final class RowTaps {
         if taken == nil { action() }
     }
 
-    /// The finger that lifts went further than a tap's does
-    fileprivate func travelled() {
-        take(by: .travel)
+    /// The finger that lifts was a swipe's that came all at once
+    fileprivate func jumped() {
+        take(by: .jump)
     }
 
     /// A finger comes down, whose tap is a new one: a player who scrolls and taps at once means the tap. Not after a
     /// small button's, whose second tap can come before the row has had the first.
     fileprivate func touched() {
-        guard taken?.by == .travel else { return }
+        guard taken?.by == .jump else { return }
         taken?.wait.cancel()
         taken = nil
     }
@@ -68,10 +68,10 @@ private struct RowTouches: UIViewRepresentable {
     let taps: RowTaps
 
     final class Place: UIView {
-        let travel: FingerTravel
+        let jumps: FingerJumps
 
         init(taps: RowTaps) {
-            travel = FingerTravel(taps: taps)
+            jumps = FingerJumps(taps: taps)
             super.init(frame: .zero)
             isUserInteractionEnabled = false
         }
@@ -81,8 +81,8 @@ private struct RowTouches: UIViewRepresentable {
         // On the window, as a list's own recognizers are of UIKit's making, and SwiftUI may make the list anew
         override func didMoveToWindow() {
             super.didMoveToWindow()
-            travel.view?.removeGestureRecognizer(travel)
-            window?.addGestureRecognizer(travel)
+            jumps.view?.removeGestureRecognizer(jumps)
+            window?.addGestureRecognizer(jumps)
         }
     }
 
@@ -91,16 +91,17 @@ private struct RowTouches: UIViewRepresentable {
     func updateUIView(_ view: Place, context: Context) {}
 }
 
-/// Watches how far a finger goes, recognizing nothing and holding nothing up. One that went further than a tap's does
-/// is no tap: iOS takes 10 points for a scroll or a swipe, but looks only as the finger moves, and one that came down
-/// and lifted elsewhere with no move between is to a button a tap within it.
-private final class FingerTravel: UIGestureRecognizer {
-    private static let tap = 20.0
+/// Watches for a finger that is at once somewhere else, recognizing nothing and holding nothing up. iOS takes one gone
+/// 10 points for a scroll or a swipe, but looks only as it moves: one that came down and lifted elsewhere, with no move
+/// between or a single one, can be a tap to the button under both. Not how far it went in all: an unsteady finger that
+/// slides on a button, and lifts on it, presses it.
+private final class FingerJumps: UIGestureRecognizer {
+    private static let jump = 20.0
 
     private let taps: RowTaps
-    /// Where each finger on the window came down
-    private var starts: [UITouch: CGPoint] = [:]
-    private var travelled: Set<UITouch> = []
+    /// Where each finger on the window was last
+    private var places: [UITouch: CGPoint] = [:]
+    private var jumped: Set<UITouch> = []
 
     init(taps: RowTaps) {
         self.taps = taps
@@ -110,7 +111,7 @@ private final class FingerTravel: UIGestureRecognizer {
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
-        for touch in touches { starts[touch] = touch.location(in: nil) }
+        for touch in touches { places[touch] = touch.location(in: nil) }
         taps.touched()
     }
 
@@ -119,7 +120,7 @@ private final class FingerTravel: UIGestureRecognizer {
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
         follow(touches)
         // Before the list and its buttons have the lift, as a window's recognizers do
-        if !travelled.isDisjoint(with: touches) { taps.travelled() }
+        if !jumped.isDisjoint(with: touches) { taps.jumped() }
         lifted(touches)
     }
 
@@ -127,8 +128,8 @@ private final class FingerTravel: UIGestureRecognizer {
 
     override func reset() {
         super.reset()
-        starts = [:]
-        travelled = []
+        places = [:]
+        jumped = []
     }
 
     // The swipe itself would end it, before the finger lifts
@@ -138,18 +139,19 @@ private final class FingerTravel: UIGestureRecognizer {
     private func follow(_ touches: Set<UITouch>) {
         // A mouse's click that slides scrolls and swipes nothing, and is a click where it lifts
         for touch in touches where touch.type != .indirectPointer {
-            guard let start = starts[touch] else { continue }
+            guard let last = places[touch] else { continue }
             let at = touch.location(in: nil)
-            if hypot(at.x - start.x, at.y - start.y) > Self.tap { travelled.insert(touch) }
+            if hypot(at.x - last.x, at.y - last.y) > Self.jump { jumped.insert(touch) }
+            places[touch] = at
         }
     }
 
     private func lifted(_ touches: Set<UITouch>) {
         for touch in touches {
-            starts[touch] = nil
-            travelled.remove(touch)
+            places[touch] = nil
+            jumped.remove(touch)
         }
         // Only with the last, as it is given none that come before that
-        if starts.isEmpty { state = .failed }
+        if places.isEmpty { state = .failed }
     }
 }
