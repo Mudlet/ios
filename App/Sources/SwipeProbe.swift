@@ -6,6 +6,9 @@ import UIKit
 enum SwipeProbe {
     fileprivate static var lines: [String] = []
     fileprivate static var began = 0.0
+    fileprivate static var from = CGPoint.zero
+    /// How far the last touch went from where it began
+    fileprivate static var travel = 0.0
 
     static func start() {
         if let a = class_getInstanceMethod(UIWindow.self, #selector(UIWindow.sendEvent(_:))),
@@ -34,9 +37,8 @@ enum SwipeProbe {
 
     /// Whether the row's action goes on
     static func row() -> Bool {
-        let open = swiped
-        note("ROW,swiped\(open)")
-        return open == 0 || UserDefaults.standard.string(forKey: "rowStyle") != "guard"
+        note("ROW,swiped\(swiped),travel\(Int(travel))")
+        return travel < 20 || UserDefaults.standard.string(forKey: "rowStyle") != "guard"
     }
 
     static func note(_ what: String) { lines.append("\(Int((CACurrentMediaTime() - began) * 1000))ms:\(what)") }
@@ -56,6 +58,11 @@ extension UIWindow {
             }
             let late = Int((ProcessInfo.processInfo.systemUptime - touch.timestamp) * 1000)
             let at = touch.location(in: nil)
+            if touch.phase == .began {
+                SwipeProbe.from = at
+                SwipeProbe.travel = 0
+            }
+            SwipeProbe.travel = max(SwipeProbe.travel, hypot(at.x - SwipeProbe.from.x, at.y - SwipeProbe.from.y))
             SwipeProbe.note(
                 "\(touch.phase.rawValue)@\(Int(at.x)),\(Int(at.y))x\(event.coalescedTouches(for: touch)?.count ?? 0)late\(late)")
         }
