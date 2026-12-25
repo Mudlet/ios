@@ -18,6 +18,8 @@ struct MapScreen: View {
     @State private var searchText = ""
     /// Each time a hardware keyboard goes from the search to the rooms it found
     @State private var goesToFound = 0
+    /// And from one of them, picked, to the map
+    @State private var goesToMap = 0
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.displayScale) private var displayScale
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -25,7 +27,9 @@ struct MapScreen: View {
     var body: some View {
         let cardWidth: CGFloat? = sizeClass == .regular ? 420 : nil
         VStack(spacing: 0) {
-            MapSearchBar(model: model, text: $searchText, files: transfers, onDown: goToFound) {
+            MapSearchBar(
+                model: model, text: $searchText, files: transfers, onTyping: { goesToFound = 0 }, onDown: goToFound
+            ) {
                 // Return ends the typing, which leaves the focus nowhere. VoiceOver says how many were found first, which
                 // the first of them would cut off
                 if !voiceOver { goToFound() }
@@ -35,7 +39,7 @@ struct MapScreen: View {
             }
             ZStack(alignment: .topLeading) {
                 GeometryReader { geometry in
-                    MapCanvas(model: model, takesFocus: takesFocus)
+                    MapCanvas(model: model, takesFocus: takesFocus, focusRequests: goesToMap)
                         .onAppear { model.ask(size: geometry.size, scale: displayScale) }
                         .onChange(of: geometry.size) { _, size in model.ask(size: size, scale: displayScale) }
                         .onChange(of: displayScale) { _, scale in model.ask(size: geometry.size, scale: scale) }
@@ -56,9 +60,11 @@ struct MapScreen: View {
                 }
                 // Read right after the search field they show under, before the map
                 if let search = model.rooms.search {
-                    RoomResults(model: model, search: search, focusRequests: goesToFound)
-                        .frame(maxWidth: cardWidth ?? .infinity)
-                        .accessibilitySortPriority(2)
+                    RoomResults(model: model, search: search, focusRequests: goesToFound) {
+                        if PadConditions.shared.hardwareKeyboard { goesToMap += 1 }
+                    }
+                    .frame(maxWidth: cardWidth ?? .infinity)
+                    .accessibilitySortPriority(2)
                 }
             }
         }
@@ -86,6 +92,8 @@ private struct MapSearchBar: View {
     let model: AppMapModel
     @Binding var text: String
     let files: Bool
+    /// The field has the focus, which is not to go to the rooms then
+    let onTyping: () -> Void
     /// A hardware keyboard's down arrow, false where it did nothing
     let onDown: () -> Bool
     let onFound: () -> Void
@@ -107,7 +115,11 @@ private struct MapSearchBar: View {
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)
             .focused($searching)
-            .onKeyPress(.downArrow) { onDown() ? .handled : .ignored }
+            .onChange(of: searching) { if searching { onTyping() } }
+            // A held modifier leaves the key to what it makes, a selection say
+            .onKeyPress(keys: [.downArrow]) { press in
+                InputLine.unmodified(press.modifiers) && onDown() ? .handled : .ignored
+            }
             .onSubmit {
                 let wanted = text.trimmingCharacters(in: .whitespaces)
                 guard !wanted.isEmpty else { return }
@@ -194,6 +206,7 @@ struct RoomResults: View {
     let search: MapRooms.Search
     /// Each asks for a hardware keyboard's focus on the first room shown
     let focusRequests: Int
+    let onPicked: () -> Void
     // Grows with the text, so that as many rooms show at the largest sizes
     @ScaledMetric(relativeTo: .body) private var maxHeight = 360.0
     /// The area the results are filtered to, nil for all
@@ -242,6 +255,7 @@ struct RoomResults: View {
                     HStack {
                         Button {
                             model.showFound(room.id)
+                            onPicked()
                         } label: {
                             VStack(alignment: .leading) {
                                 Text(marked(room))
@@ -256,7 +270,10 @@ struct RoomResults: View {
                         .buttonStyle(.plain)
                         .focused($focused, equals: room.id)
                         Button {
-                            if model.walk(room.id, name: name) { model.rooms.closeSearch() }
+                            if model.walk(room.id, name: name) {
+                                model.rooms.closeSearch()
+                                onPicked()
+                            }
                         } label: {
                             Label {
                                 Text(.mapWalkTo(name))
