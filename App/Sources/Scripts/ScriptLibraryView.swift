@@ -322,6 +322,7 @@ struct ScriptLibraryView: View {
                             }
                         }
                     }
+                    .opensOnReturn()
                 }
             }
             ScriptLibraryExtras(errors: errors)

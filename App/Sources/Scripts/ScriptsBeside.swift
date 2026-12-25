@@ -68,6 +68,7 @@ struct ScriptLink<Label: View>: View {
             .accessibilityAddTraits(beside.shown == route ? .isSelected : [])
         } else {
             NavigationLink(value: route) { label }
+                .opensOnReturn()
         }
     }
 }

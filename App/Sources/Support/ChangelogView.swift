@@ -69,6 +69,7 @@ struct ChangelogLink: View {
                 Image(systemName: "list.bullet.rectangle")
             }
         }
+        .opensOnReturn()
     }
 }
 
