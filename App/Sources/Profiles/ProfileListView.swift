@@ -27,6 +27,8 @@ struct ProfileListView: View {
     /// The page the player chose, that of Mudlet's games or their own; nil until they have, and once a game is added
     @State private var findingPicked: Bool?
     @State private var query = ""
+    @State private var searchOpen = false
+    @FocusState private var searchFocused: Bool
     @State private var listingHidden = false
     @State private var details: ListedGame?
     /// The listed game whose details' Connect was chosen, connected once its sheet is gone
@@ -203,9 +205,10 @@ struct ProfileListView: View {
         }
         // In an iPad's column iOS hides the field until the list is pulled down, and nothing says so
         .searchable(
-            text: $query, placement: isColumn ? .navigationBarDrawer(displayMode: .always) : .automatic,
-            prompt: Text(.startSearch)
+            text: $query, isPresented: $searchOpen,
+            placement: isColumn ? .navigationBarDrawer(displayMode: .always) : .automatic, prompt: Text(.startSearch)
         )
+        .searchFocused($searchFocused)
         // A game's name is no word to correct
         .autocorrectionDisabled()
         // The list keeps its place, which would leave the better matches out of view above it
@@ -310,6 +313,8 @@ struct ProfileListView: View {
         }
         .onChange(of: finding) {
             query = ""
+            // Else the page would come back with its search open
+            searchOpen = false
             justHidden = nil
         }
         .barTitle(finding ? Text(.startFind) : Text(.startMyGames), short: true, narrow: isColumn)
@@ -417,8 +422,24 @@ struct ProfileListView: View {
         .onChange(of: editing?.id) { _, id in
             if id != nil { used() }
         }
+        .onChange(of: presents) {
+            if presents { letGoOfSearch() }
+        }
         .refusalAlert($refusal)
         .profileImporter(isPresented: $importing)
+    }
+
+    /// Whether this screen shows something over itself that the page with the search can ask for
+    private var presents: Bool {
+        editing != nil || details != nil || refusal != nil || importing || showingSettings || showingAbout
+            || showingRemote || showingSelfTest
+    }
+
+    /// A search left active under a sheet takes the first tap on the sheet's Cancel, or its first Esc, which empties
+    /// the search too. Ending it empties it as well, so one with text only gives up the keyboard, which is enough
+    /// there; with no text that is not, and the tap is still lost
+    private func letGoOfSearch() {
+        if query.isEmpty { searchOpen = false } else { searchFocused = false }
     }
 
     private func presentingRemoteAndSelfTest(_ page: some View) -> some View {

@@ -97,6 +97,47 @@ final class ProfileListUITests: UITestCase {
         XCTAssertTrue(app.navigationBars["Achaea"].waitForExistence(timeout: 10))
     }
 
+    // The search the player was in is still there under the sheet, and must take neither the tap nor the key
+    @MainActor
+    func testOneTapClosesTheSettingsOpenedFromTheSearch() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's keyboard focus")
+        let app = launch(Self.lastingKeyboard)
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        search.tap()
+        app.pressKey(",", modifierFlags: .command)
+        let settings = app.navigationBars["Settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 10))
+        app.buttons["Close"].firstMatch.tap()
+        XCTAssertTrue(settings.waitForNonExistence(timeout: 5), "one tap on Close closes the settings")
+    }
+
+    @MainActor
+    func testOneEscCancelsAGameAddedFromTheSearch() throws {
+        try oneEscCancels(typing: "")
+    }
+
+    @MainActor
+    func testOneEscCancelsAGameAddedFromTheSearch_andKeepsItsText() throws {
+        try oneEscCancels(typing: "achaea")
+    }
+
+    @MainActor
+    private func oneEscCancels(typing text: String) throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's keyboard focus")
+        let app = launch(Self.lastingKeyboard)
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        search.tap()
+        if !text.isEmpty { search.typeText(text) }
+        app.pressKey("n", modifierFlags: .command)
+        let name = app.textFields["Name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 10))
+        app.pressKey(.escape)
+        XCTAssertTrue(name.waitForNonExistence(timeout: 5), "one Esc closes the editor")
+        if !text.isEmpty { XCTAssertEqual(search.value as? String, text) }
+    }
+
     @MainActor
     func testAKeyboardAloneGoesToFindAGameAndBack() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's keyboard focus")
@@ -354,7 +395,6 @@ final class ProfileListUITests: UITestCase {
         XCTAssertTrue(profileRow(app, "Abandoned Realms").waitForExistence(timeout: 10))
     }
 
-    // Android's row of a profile has its Edit; the swipe and the menu have it still
     // The tap ends the search too, and an iPad's list then took it for the row's as well
     @MainActor
     func testATapOnDetailsWithTheSearchOpenDoesNotConnect() throws {
@@ -373,6 +413,7 @@ final class ProfileListUITests: UITestCase {
         XCTAssertFalse(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 3))
     }
 
+    // Android's row of a profile has its Edit; the swipe and the menu have it still
     @MainActor
     func testAGamesRowHasItsEdit() throws {
         let app = launch()
