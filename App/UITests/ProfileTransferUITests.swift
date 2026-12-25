@@ -115,7 +115,7 @@ final class ProfileTransferUITests: UITestCase {
         editNewGame(app)
         return Self.profileEditorsLowRows.map { row in
             let shown = element(row, in: app)
-            scrollEitherWay(to: shown, in: app)
+            scrollTo(shown, in: app)
             XCTAssertTrue(shown.label.hasPrefix(row.label + " ") || row.kind == .note, "\(row.label) in double length")
             if row.kind != .heading {
                 screenshot(app, named: "profile-editor-double-length" + suffix + "-" + row.label)
