@@ -195,11 +195,13 @@ class UITestCase: XCTestCase {
     /// - with `growing`, the starts of labels, the text size of those low on the screen, which leave it as the audit
     ///   draws the text larger and are then taken for text that does not grow: only for text that the test sees grow at
     ///   the largest size. Each one's crop is attached.
+    /// - on an iPhone, with `misread`, the one finding each names, on its own element, anywhere on the screen: only for
+    ///   what a test sees grow, or whole, at the largest size. Its crop is attached.
     /// Each finding is logged with its element, as the audit's own message does not name it.
     @MainActor
     func audit(
         _ app: XCUIApplication, waiving listRowsTextClipped: Bool = false, atTheLargest: Bool = false,
-        under notice: CGRect = .null, growing: [String] = []
+        under notice: CGRect = .null, growing: [String] = [], misread named: [Misread] = []
     ) throws {
         let bars = app.navigationBars.allElementsBoundByIndex.map(\.frame)
         let toolbars = app.toolbars.allElementsBoundByIndex.map(\.frame)
@@ -273,6 +275,9 @@ class UITestCase: XCTestCase {
             element.elementType == .staticText && Self.misreadBarTitles.contains(element.label)
                 && bars.contains { $0.contains(element.frame) } && !barButtons.contains { $0.intersects(element.frame) }
         }
+        func isMisread(_ element: XCUIElement, _ type: XCUIAccessibilityAuditType) -> Bool {
+            !onAnIPad && named.contains { $0.type == type && $0.label == element.label }
+        }
         // The game's last lines at the script library's foot, cut on purpose: a tap shows them whole on the game's screen
         let strip = app.buttons["gameStrip"]
         let stripFrame = strip.exists ? strip.frame : .null
@@ -286,6 +291,8 @@ class UITestCase: XCTestCase {
                         || partlyScrolledOut(element) || stripFrame.contains(element.frame)
                         || (listRowsTextClipped
                             && (wholeInACell(element) || wholeInABar(element) || misreadPrompt(element))
+                            && self.keepsCrop(of: element, waived: "Text clipped"))
+                        || (isMisread(element, .textClipped)
                             && self.keepsCrop(of: element, waived: "Text clipped"))
                 case .contrast:
                     ignored =
@@ -308,6 +315,8 @@ class UITestCase: XCTestCase {
                         || Self.ownSizes.contains(element.identifier)
                         || (growing.contains { element.label.hasPrefix($0) }
                             && element.frame.minY > app.frame.midY
+                            && self.keepsCrop(of: element, waived: "Dynamic Type"))
+                        || (isMisread(element, .dynamicType)
                             && self.keepsCrop(of: element, waived: "Dynamic Type"))
                 case .hitRegion:
                     ignored =
@@ -342,6 +351,22 @@ class UITestCase: XCTestCase {
     /// Text whose size is not a text style's: the main console's, which the app scales itself, a script's console's,
     /// which the player pinches, and a script's label's
     static let ownSizes: Set<String> = ["consoleLine", "windowLine", "scriptLabel"]
+
+    /// For audit's `misread`: a finding on the element of this whole label, which is not so
+    struct Misread {
+        let type: XCUIAccessibilityAuditType
+        let label: String
+    }
+
+    /// The profile editor's Copy in double length, above the half of the screen `growing` is for, in run 51721748676.
+    /// An audit that draws the text larger leaves the form scrolled some way from its foot, for good, and says so of a
+    /// row now and then, a pause before it or not (run 51745163400). ProfileTransferUITests sees it grow
+    static let misreadCopy = Misread(type: .dynamicType, label: "Copy Copy")
+
+    /// The note under an open game's Copy and Export, whole on its one line in runs 51617858430 and 51721748676.
+    /// ProfilesUITests sees it whole at the largest size
+    static let misreadOpenGameNote = Misread(
+        type: .textClipped, label: "Close this game first: it is still saving its profile.")
 
     /// A row for audit's `growing`: the start of its label, and a height it has only once its text has grown
     struct LowRow {

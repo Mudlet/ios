@@ -65,7 +65,7 @@ final class ProfileTransferUITests: UITestCase {
         scrollTo(export, in: app)
         XCTAssertTrue(export.isEnabled)
         screenshot(app, named: "profile-editor-transfer" + suffix)
-        try audit(app, growing: Self.profileEditorsLowRows.map(\.label))
+        try audit(app, growing: Self.profileEditorsLowRows.map(\.label), misread: [Self.misreadCopy])
 
         // Not Copy settings only, which begins as it does
         let copy = app.buttons.matching(NSPredicate(format: "label IN {'Copy', 'Copy Copy'}")).firstMatch
@@ -94,6 +94,17 @@ final class ProfileTransferUITests: UITestCase {
                 XCTAssertGreaterThan(shown.frame.height, row.grown, "\(row.label) grows")
             }
         }
+    }
+
+    // What the audit is not asked of it (`misreadCopy`)
+    @MainActor
+    func testTheEditorsCopyGrowsAtTheLargestTextSizeInDoubleLength() {
+        let app = launch(Self.largestText + Self.doubleLength)
+        editNewGame(app)
+        let copy = app.buttons[Self.misreadCopy.label].firstMatch
+        scrollTo(copy, in: app)
+        XCTAssertGreaterThan(copy.frame.height, 70, "52 points high at the default size")
+        screenshot(app, named: "profile-editor-copy-largest-double-length")
     }
 
     @MainActor

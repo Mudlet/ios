@@ -254,7 +254,9 @@ final class ProfilesUITests: UITestCase {
             XCTAssertLessThan(shown.frame.height, row.grown, "\(row.label), before it grows")
         }
         scrollTo(delete, in: app)
-        try audit(app, growing: (Self.profileEditorsLowRows + Self.openProfileEditorsLowRows).map(\.label))
+        try audit(
+            app, growing: (Self.profileEditorsLowRows + Self.openProfileEditorsLowRows).map(\.label),
+            misread: [Self.misreadOpenGameNote])
         scrollEitherWay(to: close, in: app)
         close.tap()
         // The fake game is connected, so its close asks first: an action sheet on an iPhone, a popover on an iPad
@@ -277,6 +279,12 @@ final class ProfilesUITests: UITestCase {
             scrollEitherWay(to: shown, in: app)
             XCTAssertGreaterThan(shown.frame.height, row.grown, "\(row.label) grows")
             screenshot(app, named: "profile-editor-open-game-largest-text")
+        }
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            // Whole on its three lines of 50 points, where fewer would cut it (`misreadOpenGameNote`)
+            let note = app.staticTexts[Self.misreadOpenGameNote.label].firstMatch
+            scrollEitherWay(to: note, in: app)
+            XCTAssertGreaterThan(note.frame.height, 120)
         }
     }
 }
