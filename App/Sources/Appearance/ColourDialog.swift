@@ -263,8 +263,10 @@ private struct QuickPicks: View {
                 }
                 .buttonStyle(ReachedByKeys())
                 .buttonStyle(.plain)
-                // Before OK's default action, which has Return too, and gets it once the colour is picked
-                .onKeyPress(.return) {
+                // Before OK's default action, which has Return too, and gets it once the colour is picked: by a press of
+                // its own, not by the one that picked it held
+                .onKeyPress(.return, phases: [.down, .repeat]) { press in
+                    if press.phase == .repeat { return .handled }
                     if selected, okTakesReturn { return .ignored }
                     onPick(pick)
                     return .handled
