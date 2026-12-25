@@ -121,6 +121,11 @@ final class KeyboardListsUITests: UITestCase {
         app.pressKey(.return)
         let card = app.buttons["Close the room"].firstMatch
         goDown(app, until: { card.waitForExistence(timeout: 2) }, "Return shows the room found")
+        // The map has the keys then: an arrow moves it, away from the player
+        let follow = app.buttons["Centre the map on you"].firstMatch
+        XCTAssertFalse(follow.exists)
+        app.pressKey(.rightArrow)
+        XCTAssertTrue(follow.waitForExistence(timeout: 5), "the map has the arrows")
     }
 
     @MainActor
