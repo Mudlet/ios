@@ -177,6 +177,35 @@ final class KeyboardListsUITests: UITestCase {
         XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))
     }
 
+    // An 11-inch iPad held upright has no room for the map beside the text
+    @MainActor
+    func testTheMapInFrontHasTheArrowsAgainAfterSelectText() throws {
+        let app = try openScreen("mapCorner")
+        let map = app.navigationBars.buttons["Map"]
+        XCTAssertTrue(map.waitForExistence(timeout: 30))
+        map.tap()
+        let search = app.textFields["Find a room"]
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        app.buttons["Game"].tap()
+        app.buttons["Select text"].tap()
+        let sheet = app.navigationBars["Select lines"]
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10))
+        let stop = app.buttons["Stop selecting"]
+        goDown(app, until: { stop.waitForExistence(timeout: 2) }, "Return selects a line")
+        app.pressKey(.escape)
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 5))
+        app.pressKey(.escape)
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))
+        let follow = app.buttons["Centre the map on you"].firstMatch
+        XCTAssertFalse(follow.exists)
+        // Pressed until it arrives, as the map has the keys back a moment after the sheet has gone
+        for _ in 0..<5 where !follow.exists {
+            app.pressKey(.rightArrow)
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        XCTAssertTrue(follow.exists, "the map has the arrows again")
+    }
+
     @MainActor
     func testTheLinesToSelect() throws {
         let app = try openSentGame()
