@@ -265,8 +265,9 @@ struct RowEnd {
     }
 }
 
-/// Lets a hardware keyboard's arrows reach a button that is not its row's main one (`rowButtonLabel`), as where a tap
-/// beside it is to do nothing; Return then presses it. The style given after it draws the button
+/// Lets a hardware keyboard's arrows reach a button in a list that has not the list's own style (`rowButtonLabel`), as
+/// where a tap beside it is to do nothing, or is another button's; Return then presses it. The style given after it
+/// draws the button
 struct ReachedByKeys: PrimitiveButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         Reached(configuration: configuration)

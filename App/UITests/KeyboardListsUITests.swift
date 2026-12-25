@@ -110,6 +110,21 @@ final class KeyboardListsUITests: UITestCase {
         screenshot(app, named: "keyboard-history")
     }
 
+    // The row's small button, beside its main one
+    @MainActor
+    func testTheHistorysSend() throws {
+        let app = try openSentGame()
+        app.buttons["History"].tap()
+        let history = app.navigationBars["Command history"]
+        XCTAssertTrue(history.waitForExistence(timeout: 10))
+        app.pressKey(.downArrow)
+        app.pressKey(.rightArrow)
+        app.pressKey(.return)
+        XCTAssertTrue(history.waitForNonExistence(timeout: 5), "Return presses a button of the row")
+        XCTAssertEqual(app.textFields["Command"].value as? String, "Command", "sent, not put on the line")
+        screenshot(app, named: "keyboard-history-send")
+    }
+
     @MainActor
     func testTheLinesToSelect() throws {
         let app = try openSentGame()
