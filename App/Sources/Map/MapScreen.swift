@@ -16,13 +16,15 @@ struct MapScreen: View {
     var transfers = true
 
     @State private var searchText = ""
+    /// The room found that has a hardware keyboard's focus
+    @FocusState private var focusedRoom: Int?
     @Environment(\.displayScale) private var displayScale
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         let cardWidth: CGFloat? = sizeClass == .regular ? 420 : nil
         VStack(spacing: 0) {
-            MapSearchBar(model: model, text: $searchText, files: transfers)
+            MapSearchBar(model: model, text: $searchText, files: transfers, onDown: focusFirstFound)
             if transfers {
                 MapTransfers(model: model)
             }
@@ -49,7 +51,7 @@ struct MapScreen: View {
                 }
                 // Read right after the search field they show under, before the map
                 if let search = model.rooms.search {
-                    RoomResults(model: model, search: search)
+                    RoomResults(model: model, search: search, focus: $focusedRoom)
                         .frame(maxWidth: cardWidth ?? .infinity)
                         .accessibilitySortPriority(2)
                 }
@@ -59,7 +61,19 @@ struct MapScreen: View {
         .onChange(of: model.frame?.viewOnly) { _, viewOnly in
             if viewOnly != false { model.rooms.pickExitRoom(nil) }
         }
+        // Return ends the typing, which leaves the focus nowhere. A turn later, once the rows are there to take it
+        .onChange(of: model.rooms.search) { _, search in
+            if search != nil { Task { focusFirstFound() } }
+        }
         .modifier(MapTransferAnnouncements(model: model))
+    }
+
+    /// False where there is none, or no hardware keyboard, whose arrows then go on from it
+    @discardableResult
+    private func focusFirstFound() -> Bool {
+        guard PadConditions.shared.hardwareKeyboard, let first = model.rooms.search?.rooms.first else { return false }
+        focusedRoom = first.id
+        return true
     }
 }
 
@@ -68,6 +82,8 @@ private struct MapSearchBar: View {
     let model: AppMapModel
     @Binding var text: String
     let files: Bool
+    /// A hardware keyboard's down arrow, false where it did nothing
+    let onDown: () -> Bool
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @FocusState private var searching: Bool
 
@@ -86,6 +102,7 @@ private struct MapSearchBar: View {
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)
             .focused($searching)
+            .onKeyPress(.downArrow) { onDown() ? .handled : .ignored }
             .onSubmit {
                 let wanted = text.trimmingCharacters(in: .whitespaces)
                 guard !wanted.isEmpty else { return }
@@ -170,6 +187,7 @@ private struct MapSearchBar: View {
 struct RoomResults: View {
     let model: AppMapModel
     let search: MapRooms.Search
+    let focus: FocusState<Int?>.Binding
     // Grows with the text, so that as many rooms show at the largest sizes
     @ScaledMetric(relativeTo: .body) private var maxHeight = 360.0
     /// The area the results are filtered to, nil for all
@@ -208,7 +226,9 @@ struct RoomResults: View {
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
+                        .buttonStyle(ReachedByKeys())
                         .buttonStyle(.plain)
+                        .focused(focus, equals: room.id)
                         Button {
                             if model.walk(room.id, name: name) { model.rooms.closeSearch() }
                         } label: {
@@ -221,6 +241,7 @@ struct RoomResults: View {
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
                         }
+                        .buttonStyle(ReachedByKeys())
                         .buttonStyle(.borderless)
                         // Nowhere to walk to: the player is there, or there is no way
                         .disabled(room.steps <= 0)
