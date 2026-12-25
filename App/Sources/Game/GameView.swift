@@ -33,8 +33,6 @@ struct GameView: View {
     @State private var sheetSelectAlls = 0
     // Not `selectingLines`, which stays set where SwiftUI drops the sheet for another presentation
     @State private var linesSheetUp = false
-    /// The sheet leaves the keys with the field under it, as the switcher's popover does
-    @State private var linesKeyboard = SwitcherKeyboard()
     @State private var padFitsOverText = true
     @State private var padOverText: PxRect?
     @State private var padUnderLine: CGFloat = 0
@@ -457,16 +455,11 @@ struct GameView: View {
         // presented over this screen either, the history say, which would drop it and leave its flag set.
         .focusedSceneValue(\.openAbout, { if !cover.covered { aboutShown = true } })
         .focusedSceneValue(\.aboutBlocked, scriptsUp || packagesUp)
-        .onChange(of: selectingLines) { _, selecting in
-            if selecting { linesKeyboard.lend(from: cover, listShown: true) }
-        }
-        .sheet(isPresented: $selectingLines) {
-            linesKeyboard.giveBack(over: cover, listShown: true, closing: { false }, gone: {})
-        } content: {
-            SelectLinesSheet(game: game, copyRequests: sheetCopies, selectAllRequests: sheetSelectAlls)
-                .onAppear { linesSheetUp = true }
-                .onDisappear { linesSheetUp = false }
-        }
+        .modifier(
+            SelectLinesPresenter(
+                shown: $selectingLines, up: $linesSheetUp, game: game, cover: cover, copyRequests: sheetCopies,
+                selectAllRequests: sheetSelectAlls)
+        )
         // The whole screen, as Android's package manager is a screen of its own
         .fullScreenCover(isPresented: $packagesShown) {
             PackagesView(
