@@ -89,13 +89,13 @@ struct RootView: View {
                     switcherKeyboard.forget()
                     showProfiles()
                 },
-                refusal: $closeRefusal, attachmentAnchor: .point(.top)
-            )
-            .onChange(of: showingGames) { _, shown in
-                if !shown { giveKeyboardBack() }
-            }
+                refusal: $closeRefusal, attachmentAnchor: .point(.top))
         }
         .navigationSplitViewStyle(.prominentDetail)
+        // Not on the detail, which goes with the last game closed where it is a screen of its own
+        .onChange(of: showingGames) { _, shown in
+            if !shown { giveKeyboardBack() }
+        }
         .background {
             // The whole window, whether the keyboard is up or not
             Color.clear
