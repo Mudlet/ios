@@ -192,16 +192,18 @@ class UITestCase: XCTestCase {
     ///   the audit measures against the notice.
     /// - on an iPad, the contrast of `misreadContrastsOnAnIPad`, each one's crop attached.
     /// - with `atTheLargest`, the contrast of `misreadContrastsAtTheLargest`, each one's crop attached.
-    /// - with `growing`, the starts of labels, the text size of those low on the screen, which leave it as the audit
-    ///   draws the text larger and are then taken for text that does not grow: only for text that the test sees grow at
-    ///   the largest size. Each one's crop is attached.
+    /// - with `growing`, the text size of those rows, which leave the screen as the audit draws the text larger and are
+    ///   then taken for text that does not grow: only for rows a test sees grow at the largest size, in double length too
+    ///   if audited in it. Anywhere on an iPhone's screen, as an audit that draws the text larger leaves the form
+    ///   scrolled some way from its foot, for good, and says so of a row now and then, a pause before it or not (run
+    ///   51745163400); on an iPad, low on it. Each one's crop is attached.
     /// - on an iPhone, with `misread`, the one finding each names, on its own element, anywhere on the screen: only for
     ///   what a test sees grow, or whole, at the largest size. Its crop is attached.
     /// Each finding is logged with its element, as the audit's own message does not name it.
     @MainActor
     func audit(
         _ app: XCUIApplication, waiving listRowsTextClipped: Bool = false, atTheLargest: Bool = false,
-        under notice: CGRect = .null, growing: [String] = [], misread named: [Misread] = []
+        under notice: CGRect = .null, growing: [LowRow] = [], misread named: [Misread] = []
     ) throws {
         let bars = app.navigationBars.allElementsBoundByIndex.map(\.frame)
         let toolbars = app.toolbars.allElementsBoundByIndex.map(\.frame)
@@ -313,8 +315,8 @@ class UITestCase: XCTestCase {
                     ignored =
                         inABar(element) || issue.compactDescription.contains("partially")
                         || Self.ownSizes.contains(element.identifier)
-                        || (growing.contains { element.label.hasPrefix($0) }
-                            && element.frame.minY > app.frame.midY
+                        || (growing.contains { $0.isLabelled(element.label) }
+                            && (!onAnIPad || element.frame.minY > app.frame.midY)
                             && self.keepsCrop(of: element, waived: "Dynamic Type"))
                         || (isMisread(element, .dynamicType)
                             && self.keepsCrop(of: element, waived: "Dynamic Type"))
@@ -358,28 +360,33 @@ class UITestCase: XCTestCase {
         let label: String
     }
 
-    /// The profile editor's Copy in double length, above the half of the screen `growing` is for, in run 51721748676.
-    /// An audit that draws the text larger leaves the form scrolled some way from its foot, for good, and says so of a
-    /// row now and then, a pause before it or not (run 51745163400). ProfileTransferUITests sees it grow
-    static let misreadCopy = Misread(type: .dynamicType, label: "Copy Copy")
-
     /// The note under an open game's Copy and Export, whole on its one line in runs 51617858430 and 51721748676.
     /// ProfilesUITests sees it whole at the largest size
     static let misreadOpenGameNote = Misread(
         type: .textClipped, label: "Close this game first: it is still saving its profile.")
 
-    /// A row for audit's `growing`: the start of its label, and a height it has only once its text has grown
+    /// A row for audit's `growing`: its label, or a note's start, and a height it has only once its text has grown, in
+    /// strings of the usual length
     struct LowRow {
         enum Kind { case heading, button, note }
         let kind: Kind
         let label: String
         let grown: CGFloat
+
+        /// Its whole label, and that in double-length strings, which repeat it after itself
+        var labels: [String] { [label, label + " " + label] }
+
+        func isLabelled(_ text: String) -> Bool {
+            kind == .note ? text.hasPrefix(label) : labels.contains(text)
+        }
     }
 
     /// The profile editor's Copy and Export and what is under them, from the top: at the default size a heading is 40
     /// points high, a button 52, and the notes two lines and five. The audit named "Delete" in run 50927054937,
     /// "Export" in 50962811072 and "Export to a file" in 50994332183, a different one as their places on the screen
-    /// change, though all are in the styles of the rows above, which pass. ProfileTransferUITests sees each grow
+    /// change, though all are in the styles of the rows above, which pass, and above the middle of an iPhone's the
+    /// double-length "Copy Copy" in 51721748676 and "Copy settings only Copy settings only" in 51809850756.
+    /// ProfileTransferUITests sees each grow, in double length too
     static let profileEditorsLowRows = [
         LowRow(kind: .heading, label: "Copy", grown: 60), LowRow(kind: .button, label: "Copy", grown: 70),
         LowRow(kind: .button, label: "Copy settings only", grown: 70),
@@ -403,9 +410,9 @@ class UITestCase: XCTestCase {
         switch row.kind {
         // By its identifier, as a button's own text is a static text of the same label
         case .heading:
-            app.staticTexts.matching(NSPredicate(format: "identifier == 'sectionHeading' AND label == %@", row.label))
+            app.staticTexts.matching(NSPredicate(format: "identifier == 'sectionHeading' AND label IN %@", row.labels))
                 .firstMatch
-        case .button: app.buttons.matching(NSPredicate(format: "label == %@", row.label)).firstMatch
+        case .button: app.buttons.matching(NSPredicate(format: "label IN %@", row.labels)).firstMatch
         case .note: app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", row.label)).firstMatch
         }
     }
