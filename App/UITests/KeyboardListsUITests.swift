@@ -173,17 +173,16 @@ final class KeyboardListsUITests: UITestCase {
         let picked = app.buttons.matching(
             NSPredicate(format: "label BEGINSWITH 'Environment' AND selected == YES")
         ).firstMatch
-        XCTAssertTrue(picked.waitForExistence(timeout: 10))
-        let before = picked.label
+        XCTAssertFalse(picked.exists, "the room's own is none of these")
         // Past the fields and the switch, each time to the second of a row
-        for _ in 0..<10 where picked.label == before {
+        for _ in 0..<10 where !picked.exists {
             app.pressKey(.downArrow)
             app.pressKey(.rightArrow)
             app.pressKey(.return)
             Thread.sleep(forTimeInterval: 0.5)
         }
         screenshot(app, named: "keyboard-room-colours")
-        XCTAssertNotEqual(picked.label, before, "Return picks another colour")
+        XCTAssertTrue(picked.exists, "Return picks a colour")
         XCTAssertTrue(app.buttons["Save"].exists)
     }
 }

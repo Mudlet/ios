@@ -261,6 +261,12 @@ private struct QuickPicks: View {
                 }
                 .buttonStyle(ReachedByKeys())
                 .buttonStyle(.plain)
+                // Before OK's default action, which has Return too, and gets it once the colour is picked
+                .onKeyPress(.return) {
+                    guard !selected else { return .ignored }
+                    onPick(pick)
+                    return .handled
+                }
                 // A plain button draws no pointer hover of its own
                 .hoverEffect(.lift)
                 .accessibilityLabel(Text(verbatim: ColourDialogPicks.description(of: pick, mudlets: mudlets)))
