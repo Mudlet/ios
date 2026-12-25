@@ -11,7 +11,10 @@ final class SwipeProbeUITests: UITestCase {
         try? Data().write(to: trace)
         let button = app.buttons["Hide"].firstMatch
         guard !button.exists else { return }
+        let stall = URL(fileURLWithPath: "/tmp/swipe-stall")
+        try? Data().write(to: stall)
         game.swipeLeft()
+        try? FileManager.default.removeItem(at: stall)
         let hide = button.waitForExistence(timeout: 3)
         let open = app.buttons.matching(NSPredicate(format: "label CONTAINS ', game 1 of 1'")).firstMatch.exists
         let seen = (try? String(contentsOf: trace, encoding: .utf8)) ?? ""
@@ -20,6 +23,8 @@ final class SwipeProbeUITests: UITestCase {
 
     @MainActor
     func testFirstSwipeListed() throws { firstSwipe("listed", []) }
+    @MainActor
+    func testFirstSwipeGuard() throws { firstSwipe("guard", ["-rowStyle", "guard"]) }
     @MainActor
     func testFirstSwipePlain() throws { firstSwipe("plain", ["-rowStyle", "plain"]) }
 }

@@ -512,7 +512,7 @@ struct ProfileListView: View {
 
     private func listedRow(_ game: ListedGame, hidden isHidden: Bool = false) -> some View {
         HStack(alignment: .top) {
-            ListedGameRow(game: game) { SwipeProbe.note("ROW"); taps.onRow { add(game) } }
+            ListedGameRow(game: game) { if SwipeProbe.row() { taps.onRow { add(game) } } }
             Button {
                 taps.onEnd { details = game }
             } label: {

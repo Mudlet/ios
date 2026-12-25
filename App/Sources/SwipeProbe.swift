@@ -13,6 +13,30 @@ enum SwipeProbe {
         {
             method_exchangeImplementations(a, b)
         }
+        stall()
+    }
+
+    /// While the test asks for it, the app is busy for 700 ms of every second, so that a swipe can come while it is
+    private static func stall() {
+        let asked = FileManager.default.fileExists(atPath: "/tmp/swipe-stall")
+        if asked { Thread.sleep(forTimeInterval: 0.7) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (asked ? 0.3 : 0.1)) { stall() }
+    }
+
+    /// The cells of the app's lists that a swipe has open
+    static var swiped: Int {
+        func cells(_ view: UIView) -> [UICollectionViewCell] {
+            ((view as? UICollectionView)?.visibleCells ?? []) + view.subviews.flatMap(cells)
+        }
+        return UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+            .flatMap(cells).filter { $0.configurationState.isSwiped }.count
+    }
+
+    /// Whether the row's action goes on
+    static func row() -> Bool {
+        let open = swiped
+        note("ROW,swiped\(open)")
+        return open == 0 || UserDefaults.standard.string(forKey: "rowStyle") != "guard"
     }
 
     static func note(_ what: String) { lines.append("\(Int((CACurrentMediaTime() - began) * 1000))ms:\(what)") }
