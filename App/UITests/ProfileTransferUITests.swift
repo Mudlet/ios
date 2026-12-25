@@ -151,6 +151,7 @@ final class ProfileTransferUITests: UITestCase {
         let usual = heightsOfTheEditorsLowRows("", ["-probeFrozen"])
         let largest = heightsOfTheEditorsLowRows("-largest-text", ["-probeFrozen"] + Self.largestText)
         for (row, (before, grown)) in zip(Self.profileEditorsLowRows, zip(usual, largest)) {
+            print("PROBE frozen \(row.kind) \(row.label) \(before) \(grown)")
             XCTAssertGreaterThan(before, 0, "\(row.label) shows")
             XCTAssertGreaterThan(grown, before * 1.3, "\(row.label) grows")
         }

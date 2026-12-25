@@ -262,7 +262,7 @@ struct ProfileEditor: View {
                                 askingDelete = true
                             }
                         } label: {
-                            Text(.profileDelete)
+                            Text(.profileDelete).probeFrozen()
                         }
                         .disabled(open != nil)
                         .accessibilityFocused($deleteFocused)
@@ -327,7 +327,7 @@ struct ProfileEditor: View {
                 Button(role: .destructive) {
                     delete()
                 } label: {
-                    Text(.profileDelete)
+                    Text(.profileDelete).probeFrozen()
                 }
             } message: {
                 Text(.profileDeleteMessage)

@@ -19,13 +19,13 @@ struct ProfileCopySection: View {
             Button {
                 asking = CopyRequest(kind: .whole)
             } label: {
-                Text(.profileCopy)
+                Text(.profileCopy).probeFrozen()
             }
             .disabled(open || transfers.copyBusy)
             Button {
                 asking = CopyRequest(kind: .settingsOnly)
             } label: {
-                Text(.profileCopySettings)
+                Text(.profileCopySettings).probeFrozen()
             }
             .disabled(open || transfers.copyBusy)
             if let status = copyStatus(transfers.copies[name]) {
@@ -35,7 +35,7 @@ struct ProfileCopySection: View {
             Text(.profileCopyTitle)
                 .sectionHeading()
         } footer: {
-            Text(open ? LocalizedStringResource.profileTransferWhileOpen : .profileCopyText).sectionFooter()
+            Text(open ? LocalizedStringResource.profileTransferWhileOpen : .profileCopyText).sectionFooter().probeFrozen()
         }
     }
 }
