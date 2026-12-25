@@ -498,7 +498,8 @@ struct ProfileListView: View {
             play: { taps.onRow { isOpen ? bringToFront(name) : connect(name) } },
             // While Mudlet retries too: its state stays once it has given up (`ConnectionState.takesConnect`). Not one
             // still online whose last connect or disconnect was refused, which reads as failed
-            reconnect: state?.takesConnect == true && engine.game(name)?.online == false ? { connect(name) } : nil,
+            reconnect: state?.takesConnect == true && engine.game(name)?.online == false
+                ? { taps.onRow { connect(name) } } : nil,
             edit: profile.map { profile in { editing = EditorTarget(profile: profile) } },
             close: { if let game { askToClose(game) } },
             focus: $gameFocus
@@ -634,7 +635,7 @@ struct ProfileListView: View {
             game: game,
             state: engine.connectionState(of: game),
             isFront: isFront(game.name),
-            bringToFront: { bringToFront(game.name) },
+            bringToFront: { taps.onRow { bringToFront(game.name) } },
             close: { askToClose(game) },
             edit: profile.map { profile in { editing = EditorTarget(profile: profile) } },
             opening: engine.awaitsLoad(game.name),

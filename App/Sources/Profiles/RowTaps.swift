@@ -11,13 +11,18 @@ import UIKit.UIGestureRecognizerSubclass
 ///   the row's action too, or alone (`FingerTravel`).
 @MainActor
 final class RowTaps {
-    /// Until it ends, the tap is not a row's
-    private var taken: Task<Void, Never>?
+    private enum Taker {
+        case smallButton
+        case travel
+    }
+
+    /// Until its wait ends, the tap is not a row's
+    private var taken: (by: Taker, wait: Task<Void, Never>)?
 
     /// Runs what the small button does, or the row's end beside it (`rowEndTarget`)
     func onEnd(_ action: () -> Void) {
         action()
-        take()
+        take(by: .smallButton)
     }
 
     /// Runs what a row does, unless its tap was none of a row's: any row's, as the eye's own row goes from under the tap
@@ -26,21 +31,29 @@ final class RowTaps {
         if taken == nil { action() }
     }
 
-    fileprivate func take() {
-        taken?.cancel()
+    /// The finger that lifts went further than a tap's does
+    fileprivate func travelled() {
+        take(by: .travel)
+    }
+
+    /// A finger comes down, whose tap is a new one: a player who scrolls and taps at once means the tap. Not after a
+    /// small button's, whose second tap can come before the row has had the first.
+    fileprivate func touched() {
+        guard taken?.by == .travel else { return }
+        taken?.wait.cancel()
+        taken = nil
+    }
+
+    private func take(by taker: Taker) {
+        taken?.wait.cancel()
         // Well after the row's action. Slept rather than read off a clock, as a main thread held up, by the sheet the
         // button opens say, holds up this as well as the row's action, which waits before it
-        taken = Task {
+        let wait = Task {
             try? await Task.sleep(for: .milliseconds(300))
             // Asked for here, as another tap may come once the sleep is over
             if !Task.isCancelled { taken = nil }
         }
-    }
-
-    /// A finger comes down: what it does is a new tap's
-    fileprivate func touched() {
-        taken?.cancel()
-        taken = nil
+        taken = (taker, wait)
     }
 }
 
@@ -85,9 +98,9 @@ private final class FingerTravel: UIGestureRecognizer {
     private static let tap = 20.0
 
     private let taps: RowTaps
-    private var finger: UITouch?
-    private var start = CGPoint.zero
-    private var travelled = false
+    /// Where each finger on the window came down
+    private var starts: [UITouch: CGPoint] = [:]
+    private var travelled: Set<UITouch> = []
 
     init(taps: RowTaps) {
         self.taps = taps
@@ -97,10 +110,7 @@ private final class FingerTravel: UIGestureRecognizer {
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
-        guard finger == nil, let touch = touches.first else { return }
-        finger = touch
-        start = touch.location(in: nil)
-        travelled = false
+        for touch in touches { starts[touch] = touch.location(in: nil) }
         taps.touched()
     }
 
@@ -108,19 +118,17 @@ private final class FingerTravel: UIGestureRecognizer {
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
         follow(touches)
-        guard let finger, touches.contains(finger) else { return }
         // Before the list and its buttons have the lift, as a window's recognizers do
-        if travelled { taps.take() }
-        state = .failed
+        if !travelled.isDisjoint(with: touches) { taps.travelled() }
+        lifted(touches)
     }
 
-    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
-        if let finger, touches.contains(finger) { state = .failed }
-    }
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) { lifted(touches) }
 
     override func reset() {
         super.reset()
-        finger = nil
+        starts = [:]
+        travelled = []
     }
 
     // The swipe itself would end it, before the finger lifts
@@ -128,8 +136,20 @@ private final class FingerTravel: UIGestureRecognizer {
     override func canBePrevented(by other: UIGestureRecognizer) -> Bool { false }
 
     private func follow(_ touches: Set<UITouch>) {
-        guard let finger, touches.contains(finger) else { return }
-        let at = finger.location(in: nil)
-        if hypot(at.x - start.x, at.y - start.y) > Self.tap { travelled = true }
+        // A mouse's click that slides scrolls and swipes nothing, and is a click where it lifts
+        for touch in touches where touch.type != .indirectPointer {
+            guard let start = starts[touch] else { continue }
+            let at = touch.location(in: nil)
+            if hypot(at.x - start.x, at.y - start.y) > Self.tap { travelled.insert(touch) }
+        }
+    }
+
+    private func lifted(_ touches: Set<UITouch>) {
+        for touch in touches {
+            starts[touch] = nil
+            travelled.remove(touch)
+        }
+        // Only with the last, as it is given none that come before that
+        if starts.isEmpty { state = .failed }
     }
 }
