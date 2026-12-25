@@ -44,6 +44,7 @@ final class PadConditions {
             typealias Attach = @convention(c) (Bool, UInt32) -> Void
             let attach = unsafeBitCast(symbol, to: Attach.self)
             guard keepsKeyboard else {
+                if UserDefaults.standard.bool(forKey: "probeLeaveKeyboard") { return }
                 attach(false, 0)
                 return
             }

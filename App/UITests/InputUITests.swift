@@ -361,6 +361,19 @@ final class InputUITests: UITestCase {
     }
 
     @MainActor
+    func testTheKeyboardComesUpAfterATestThatKeptAHardwareOneRedWithoutTheMend() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "the button is a phone's")
+        let earlier = openGame(Self.lastingKeyboard)
+        input(earlier).tap()
+        XCTAssertFalse(earlier.buttons["Hide the keyboard"].waitForExistence(timeout: 3), "a hardware keyboard is kept")
+        earlier.terminate()
+
+        let app = openGame(Self.noHardwareKeyboard + ["-probeLeaveKeyboard", "YES"])
+        input(app).tap()
+        XCTAssertTrue(app.buttons["Hide the keyboard"].waitForExistence(timeout: 5), "the on-screen keyboard is up")
+    }
+
+    @MainActor
     func testTheMovementPadWalks() throws {
         let app = openGame(Self.noHardwareKeyboard)
         logIn(app)
