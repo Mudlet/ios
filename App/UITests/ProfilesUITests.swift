@@ -280,5 +280,11 @@ final class ProfilesUITests: UITestCase {
             XCTAssertGreaterThan(shown.frame.height, row.grown, "\(row.label) grows")
             screenshot(app, named: "profile-editor-open-game-largest-text")
         }
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            // Whole on its three lines of 50 points, where fewer would cut it (`misreadOpenGameNote`)
+            let note = app.staticTexts[Self.misreadOpenGameNote.label].firstMatch
+            scrollEitherWay(to: note, in: app)
+            XCTAssertGreaterThan(note.frame.height, 120)
+        }
     }
 }
