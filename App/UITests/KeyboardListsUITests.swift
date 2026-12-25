@@ -151,7 +151,7 @@ final class KeyboardListsUITests: UITestCase {
         screenshot(app, named: "keyboard-history")
     }
 
-    // As with the arrows, where a line has the focus already
+    // As with the arrows, though the touch leaves the focus on no line
     @MainActor
     func testEscapeEndsATappedSelectionBeforeItClosesTheSheet() throws {
         let app = try openSentGame()
