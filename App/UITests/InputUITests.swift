@@ -346,15 +346,19 @@ final class InputUITests: UITestCase {
     }
 
     // The simulator keeps the hardware keyboard a test asked for after that test's app has gone. The button shows only
-    // with the keyboard up, where XCUITest finds one below the screen too.
+    // with the keyboard up, where XCUITest finds one below the screen too. An iPhone's on-screen keyboard comes up
+    // beside a hardware one until that one has typed, and then no more, in later launches too (run 51838286132).
     @MainActor
     func testTheKeyboardComesUpAfterATestThatKeptAHardwareOne() {
         let earlier = openGame(Self.lastingKeyboard)
         input(earlier).tap()
-        // An iPad's on-screen keyboard comes up all the same
+        earlier.pressKey("a")
+        XCTAssertTrue(showsLine(earlier, "a"), "the hardware keyboard types")
+        // An iPad's on-screen keyboard stays up all the same
         if UIDevice.current.userInterfaceIdiom == .phone {
-            XCTAssertFalse(
-                earlier.buttons["Hide the keyboard"].waitForExistence(timeout: 3), "a hardware keyboard is kept")
+            let hide = earlier.buttons["Hide the keyboard"]
+            XCTAssertTrue(hide.waitForNonExistence(timeout: 5), "a hardware keyboard takes the on-screen one away")
+            XCTAssertFalse(hide.waitForExistence(timeout: 3), "and is kept once the key is pressed")
         }
         earlier.terminate()
 
