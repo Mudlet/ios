@@ -137,20 +137,29 @@ final class KeyboardListsUITests: UITestCase {
         screenshot(app, named: "keyboard-history")
     }
 
+    @MainActor
+    func testTabLeavesTheColourSquare() throws { try checkTheColourSquare() }
+
+    // Where the hue and the colours are not in sight at once
+    @MainActor
+    func testTabLeavesTheColourSquareAtTheLargestTextSize() throws { try checkTheColourSquare(Self.largestText) }
+
     // The square keeps the arrows, which change the colour
     @MainActor
-    func testTabLeavesTheColourSquare() throws {
-        let app = try openScreen("colourDialog")
+    private func checkTheColourSquare(_ arguments: [String] = []) throws {
+        let app = try openScreen("colourDialog", arguments)
         XCTAssertTrue(app.buttons["OK"].waitForExistence(timeout: 30))
         let hue = app.descendants(matching: .any)["Hue"].firstMatch
-        XCTAssertTrue(hue.exists)
-        let kept = hue.value as? String
         // Two rows of colours, the square, and the bar
         for _ in 0..<3 { app.pressKey(.downArrow) }
         app.pressKey(.tab)
+        XCTAssertTrue(hue.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.5)
+        let kept = hue.value as? String
         app.pressKey(.rightArrow)
         let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value != %@", kept ?? ""), object: hue)
         XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 5), .completed, "Tab goes on to the hue")
+        screenshot(app, named: "keyboard-colour-hue")
         app.pressKey(.upArrow)
         app.pressKey(.tab, modifierFlags: .shift)
         app.pressKey(.return)
