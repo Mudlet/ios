@@ -31,7 +31,8 @@ final class PadConditions {
         private static var keepsKeyboard: Bool { UserDefaults.standard.bool(forKey: "keepHardwareKeyboard") }
 
         /// Keeps a hardware keyboard attached if asked. Any other UI test starts with none, as the simulator keeps an
-        /// earlier test's after its app has gone, and an iPhone's puts no on-screen keyboard up while it has one.
+        /// earlier test's after its app has gone, and an iPhone's puts no on-screen keyboard up while it has one that
+        /// has ever typed.
         ///
         /// By UIKit's private call, which is why no release build has it, and again and again, as a key XCTest types
         /// takes the keyboard away
