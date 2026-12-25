@@ -234,11 +234,12 @@ struct ProfileEditor: View {
                 }
                 if let original {
                     let open = engine.game(original.name)
-                    ProfileCopySection(name: original.name, asking: $askingCopy)
+                    ProfileCopySection(name: original.name, asking: $askingCopy).probeFrozen()
                     ProfileExportSection(name: original.name, saving: $savingExport, saved: exportSaved) {
                         exportSaved = nil
                         transfers.export(original.name)
                     }
+                    .probeFrozen()
                     Section {
                         if let open {
                             Button {
@@ -270,6 +271,7 @@ struct ProfileEditor: View {
                             Text(.profileDeleteWhileOpen).sectionFooter()
                         }
                     }
+                    .probeFrozen()
                 }
             }
             .barTitle(original.map { Text(verbatim: $0.name) } ?? Text(.editorNewTitle))
@@ -547,6 +549,17 @@ extension View {
             }
         } message: {
             Text(verbatim: refusal.wrappedValue ?? "")
+        }
+    }
+}
+
+extension View {
+    @ViewBuilder
+    func probeFrozen() -> some View {
+        if ProcessInfo.processInfo.arguments.contains("-probeFrozen") {
+            environment(\.dynamicTypeSize, .large)
+        } else {
+            self
         }
     }
 }

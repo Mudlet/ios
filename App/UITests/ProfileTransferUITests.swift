@@ -127,26 +127,29 @@ final class ProfileTransferUITests: UITestCase {
 
     @MainActor
     func testProbeAudits() throws {
-        let app = launch(Self.doubleLength)
-        editNewGame(app)
         defer { Self.probePartially = false; Self.probeOldRule = false }
         Self.probePartially = true
-        for old in [true, false] {
+        for (old, doubled) in [(true, true), (false, true), (true, false), (false, false)] {
+            let app = launch(["-probeFrozen"] + (doubled ? Self.doubleLength : []))
+            editNewGame(app)
             Self.probeOldRule = old
-            for foot in ["Export to a file", "Delete"] {
-                let row = element(app.buttons, foot)
-                scrollEitherWay(to: row, in: app)
-                print("PROBE audit old=\(old) at \(foot)")
-                try audit(app, growing: Self.profileEditorsLowRows)
+            for row in Self.profileEditorsLowRows { scrollTo(element(row, in: app), in: app) }
+            for row in Self.profileEditorsLowRows where element(row, in: app).exists {
+                print("PROBE at \(row.kind) \(row.label) \(element(row, in: app).frame) of \(app.frame)")
             }
+            print("PROBE audit old=\(old) doubled=\(doubled)")
+            try audit(app, growing: Self.profileEditorsLowRows)
+            print("PROBE audit over")
+            app.terminate()
         }
         XCTFail("PROBE over")
     }
 
     @MainActor
     func testProbeNothingGrows() {
-        let usual = heightsOfTheEditorsLowRows("", [])
-        let largest = heightsOfTheEditorsLowRows("", [])
+        continueAfterFailure = true
+        let usual = heightsOfTheEditorsLowRows("", ["-probeFrozen"])
+        let largest = heightsOfTheEditorsLowRows("-largest-text", ["-probeFrozen"] + Self.largestText)
         for (row, (before, grown)) in zip(Self.profileEditorsLowRows, zip(usual, largest)) {
             XCTAssertGreaterThan(before, 0, "\(row.label) shows")
             XCTAssertGreaterThan(grown, before * 1.3, "\(row.label) grows")
