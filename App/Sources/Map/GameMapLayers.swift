@@ -25,6 +25,8 @@ struct GameMapLayers<Console: View>: View {
     let scriptMapperDrawn: Bool
     @Binding var placement: MapPlacement
     let windows: [CGRect]
+    /// Each gives the map in front a hardware keyboard's focus
+    let focusRequests: Int
     let hideCorner: () -> Void
     let console: Console
 
@@ -35,7 +37,7 @@ struct GameMapLayers<Console: View>: View {
     init(
         model: AppMapModel, foreground: Int, background: Int, behindText: Bool, inCorner: Bool, besideText: Bool,
         scriptMapper: Bool, scriptMapperDrawn: Bool, placement: Binding<MapPlacement>, windows: [CGRect] = [],
-        hideCorner: @escaping () -> Void, @ViewBuilder console: () -> Console
+        focusRequests: Int = 0, hideCorner: @escaping () -> Void, @ViewBuilder console: () -> Console
     ) {
         self.model = model
         self.foreground = foreground
@@ -47,6 +49,7 @@ struct GameMapLayers<Console: View>: View {
         self.scriptMapperDrawn = scriptMapperDrawn
         _placement = placement
         self.windows = windows
+        self.focusRequests = focusRequests
         self.hideCorner = hideCorner
         self.console = console()
     }
@@ -116,7 +119,7 @@ struct GameMapLayers<Console: View>: View {
     }
 
     private func inFrontMap(_ layers: MapLayers) -> some View {
-        MapScreen(model: model, takesFocus: true)
+        MapScreen(model: model, takesFocus: true, focusRequests: focusRequests)
             // The console under it is hidden from VoiceOver, so it starts again on the map
             .onAppear { AccessibilityNotification.ScreenChanged().post() }
             .background {

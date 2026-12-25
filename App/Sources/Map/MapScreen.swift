@@ -14,6 +14,8 @@ import UIKit
 struct MapScreen: View {
     let model: AppMapModel
     var takesFocus = false
+    /// Each gives the map a hardware keyboard's focus
+    var focusRequests = 0
     var transfers = true
 
     @State private var searchText = ""
@@ -40,7 +42,7 @@ struct MapScreen: View {
             }
             ZStack(alignment: .topLeading) {
                 GeometryReader { geometry in
-                    MapCanvas(model: model, takesFocus: takesFocus, focusRequests: goesToMap)
+                    MapCanvas(model: model, takesFocus: takesFocus, focusRequests: goesToMap + focusRequests)
                         .onAppear { model.ask(size: geometry.size, scale: displayScale) }
                         .onChange(of: geometry.size) { _, size in model.ask(size: size, scale: displayScale) }
                         .onChange(of: displayScale) { _, scale in model.ask(size: geometry.size, scale: scale) }

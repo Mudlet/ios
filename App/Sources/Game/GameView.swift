@@ -26,6 +26,8 @@ struct GameView: View {
     @State private var heardConnection: ConnectionState?
     // ⌘↓ on the input line, which is outside the console's ScrollViewReader: each one scrolls to the newest
     @State private var jumpRequests = 0
+    // The keys to the map in front, once Select text has closed over it
+    @State private var mapFocusRequests = 0
     // ⌘C there, while lines of the console are selected
     @State private var copyRequests = 0
     // ⌘C and ⌘A there while the lines' sheet is up, under which it can still have the focus (`SelectLinesSheet`)
@@ -122,6 +124,7 @@ struct GameView: View {
                     scriptMapper: MapPlacement.scriptMapperShown(game.scriptWindows.state.windows),
                     scriptMapperDrawn: scriptMapperDrawn,
                     placement: $map.placement, windows: windowsOverConsole,
+                    focusRequests: mapFocusRequests,
                     hideCorner: {
                         engine.settings.set(AppSetting.mapInCorner, false)
                         cornerHidden = true
@@ -458,7 +461,7 @@ struct GameView: View {
         .modifier(
             SelectLinesPresenter(
                 shown: $selectingLines, up: $linesSheetUp, game: game, cover: cover, copyRequests: sheetCopies,
-                selectAllRequests: sheetSelectAlls, toLine: giveLineKeys)
+                selectAllRequests: sheetSelectAlls, toGame: giveKeysBack)
         )
         // The whole screen, as Android's package manager is a screen of its own
         .fullScreenCover(isPresented: $packagesShown) {
@@ -629,9 +632,13 @@ struct GameView: View {
     }
 
     /// As Select text closes. Without a hardware keyboard it would bring the on-screen one up over the text.
-    private func giveLineKeys() {
+    private func giveKeysBack() {
         guard PadConditions.shared.hardwareKeyboard else { return }
-        Task { await giveLineFocus() }
+        if mapInFront {
+            mapFocusRequests += 1
+        } else {
+            Task { await giveLineFocus() }
+        }
     }
 
     /// Asks for the input line's focus until it stays: a request made while the last game's line, or the switcher, is

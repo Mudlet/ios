@@ -84,7 +84,6 @@ struct SelectLinesSheet: View {
                         } label: {
                             Text(.selectLinesStop)
                         }
-                        .keyboardShortcut(.cancelAction)
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
@@ -93,15 +92,27 @@ struct SelectLinesSheet: View {
                     } label: {
                         Text(.selectLinesDone)
                     }
-                    .keyboardShortcut(selection == nil ? KeyboardShortcut.cancelAction : nil)
                 }
                 ToolbarItemGroup(placement: .bottomBar) {
                     actions(picked)
                 }
             }
         }
-        // With a hardware keyboard iPadOS closes a sheet by Esc itself, ahead of Stop selecting's shortcut. While lines
-        // are selected it is Done that closes this one
+        .background {
+            // Esc, for one button and then for the other: not theirs, as a bar's button given a shortcut while it shows
+            // does not take it
+            Button {
+                if selection == nil { dismiss() } else { selection = nil }
+            } label: {
+                Text(selection == nil ? .selectLinesDone : .selectLinesStop)
+            }
+            .keyboardShortcut(.cancelAction)
+            .opacity(0)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+        // With a hardware keyboard iPadOS closes a sheet by Esc itself, ahead of that button. While lines are selected it
+        // is Done that closes this one
         .interactiveDismissDisabled(selection != nil && PadConditions.shared.hardwareKeyboard)
         .onChange(of: selection) { _, now in
             guard now != nil else { return }
@@ -333,9 +344,10 @@ struct SelectLinesPresenter: ViewModifier {
     let cover: CoverProbe
     let copyRequests: Int
     let selectAllRequests: Int
-    /// Gives the keys to the line: the field they were taken from is no more, as a password is asked for in its place, or
-    /// there was none, as with the console's caret, which ends as a line of the sheet takes the focus
-    let toLine: () -> Void
+    /// Gives the keys to the line, or to the map in front of it: the field they were taken from is no more, as a password
+    /// is asked for in its place, or there was none, as with the console's caret, which ends as a line of the sheet takes
+    /// the focus
+    let toGame: () -> Void
 
     @State private var keyboard = SwitcherKeyboard()
 
@@ -343,9 +355,9 @@ struct SelectLinesPresenter: ViewModifier {
         content
             .sheet(isPresented: $shown) {
                 if keyboard.owed {
-                    keyboard.giveBack(over: cover, listShown: true, closing: { false }, gone: toLine)
+                    keyboard.giveBack(over: cover, listShown: true, closing: { false }, gone: toGame)
                 } else if cover.typingInWindow == nil {
-                    toLine()
+                    toGame()
                 }
             } content: {
                 SelectLinesSheet(game: game, copyRequests: copyRequests, selectAllRequests: selectAllRequests)
