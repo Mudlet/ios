@@ -107,6 +107,28 @@ final class KeyboardListsUITests: UITestCase {
     }
 
     @MainActor
+    func testTheRoomsFound() throws {
+        let app = try openScreen("mapDrawn")
+        let search = app.textFields["Find a room"]
+        XCTAssertTrue(search.waitForExistence(timeout: 30))
+        search.tap()
+        search.typeText("a\n")
+        let close = app.buttons["Close the rooms found"].firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 10))
+        screenshot(app, named: "keyboard-rooms-found")
+        // The same again, which changes nothing in the list
+        app.pressKey("f", modifierFlags: .command)
+        app.pressKey(.return)
+        let card = app.buttons["Close the room"].firstMatch
+        goDown(app, until: { card.waitForExistence(timeout: 2) }, "Return shows the room found")
+        // The map has the keys then: an arrow moves it, away from the player
+        let follow = app.buttons["Centre the map on you"].firstMatch
+        XCTAssertFalse(follow.exists)
+        app.pressKey(.rightArrow)
+        XCTAssertTrue(follow.waitForExistence(timeout: 5), "the map has the arrows")
+    }
+
+    @MainActor
     private func openSentGame() throws -> XCUIApplication {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's keyboard focus")
         let app = launch(Self.lastingKeyboard)
@@ -135,5 +157,75 @@ final class KeyboardListsUITests: UITestCase {
         app.pressKey(.return)
         XCTAssertTrue(answers.element(boundBy: 1).waitForExistence(timeout: 5), "sent from the line")
         screenshot(app, named: "keyboard-history")
+    }
+
+    // As with the arrows, though the touch leaves the focus on no line
+    @MainActor
+    func testEscapeEndsATappedSelectionBeforeItClosesTheSheet() throws {
+        let app = try openSentGame()
+        app.buttons["Game"].tap()
+        app.buttons["Select text"].tap()
+        let sheet = app.navigationBars["Select lines"]
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10))
+        button(app, "The Square").tap()
+        let stop = app.buttons["Stop selecting"]
+        XCTAssertTrue(stop.waitForExistence(timeout: 5))
+        app.pressKey(.escape)
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(sheet.waitForExistence(timeout: 5), "still there, with nothing selected")
+        app.pressKey(.escape)
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))
+    }
+
+    // An 11-inch iPad held upright has no room for the map beside the text
+    @MainActor
+    func testTheMapInFrontHasTheArrowsAgainAfterSelectText() throws {
+        let app = try openScreen("mapCorner")
+        let map = app.navigationBars.buttons["Map"]
+        XCTAssertTrue(map.waitForExistence(timeout: 30))
+        map.tap()
+        let search = app.textFields["Find a room"]
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        app.buttons["Game"].tap()
+        app.buttons["Select text"].tap()
+        let sheet = app.navigationBars["Select lines"]
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10))
+        let stop = app.buttons["Stop selecting"]
+        goDown(app, until: { stop.waitForExistence(timeout: 2) }, "Return selects a line")
+        app.pressKey(.escape)
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 5))
+        app.pressKey(.escape)
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))
+        let follow = app.buttons["Centre the map on you"].firstMatch
+        XCTAssertFalse(follow.exists)
+        // Pressed until it arrives, as the map has the keys back a moment after the sheet has gone
+        for _ in 0..<5 where !follow.exists {
+            app.pressKey(.rightArrow)
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        XCTAssertTrue(follow.exists, "the map has the arrows again")
+    }
+
+    @MainActor
+    func testTheLinesToSelect() throws {
+        let app = try openSentGame()
+        app.textFields["Command"].typeText("say")
+        app.buttons["Game"].tap()
+        app.buttons["Select text"].tap()
+        let sheet = app.navigationBars["Select lines"]
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10))
+        let stop = app.buttons["Stop selecting"]
+        goDown(app, until: { stop.waitForExistence(timeout: 2) }, "Return selects a line")
+        screenshot(app, named: "keyboard-select-lines")
+        // The first ends the selection, the second the sheet
+        app.pressKey(.escape)
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(sheet.waitForExistence(timeout: 5), "still there, with nothing selected")
+        app.pressKey(.escape)
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))
+        // Typed until it arrives, as the line has the keyboard back a moment after the sheet has gone
+        let line = app.textFields["Command"]
+        for _ in 0..<10 where line.value as? String == "say" { app.pressKey("x") }
+        XCTAssertTrue((line.value as? String)?.hasPrefix("sayx") == true, "the line has the keyboard back")
     }
 }
