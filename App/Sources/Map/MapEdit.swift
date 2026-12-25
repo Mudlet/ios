@@ -266,6 +266,7 @@ private struct EnvPalette: View {
                             }
                         }
                 }
+                .buttonStyle(ReachedByKeys())
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text(.roomEditEnvItem(item.env)))
                 .accessibilityAddTraits(picked ? .isSelected : [])
