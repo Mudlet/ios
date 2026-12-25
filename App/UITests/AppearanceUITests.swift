@@ -67,6 +67,26 @@ final class AppearanceUITests: XCTestCase {
         XCTAssertTrue(row(app, "Foreground", showing: "#800000").waitForExistence(timeout: 5))
     }
 
+    // Return is OK's too, but not with the focus on another colour, which it picks
+    @MainActor
+    func testTheArrowsGoThroughTheQuickPicksAndReturnPicksOne() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's keyboard focus")
+        let app = launch(arguments: UITestCase.lastingKeyboard)
+        open(app, page: "Colours")
+        tap(app, row: "Foreground")
+        XCTAssertTrue(app.buttons["OK"].waitForExistence(timeout: 10))
+        // Black, then the one beside it
+        app.pressKey(.downArrow)
+        app.pressKey(.rightArrow)
+        app.pressKey(.return)
+        let red = app.buttons.matching(NSPredicate(format: "label == 'Red' AND selected == YES")).firstMatch
+        XCTAssertTrue(red.waitForExistence(timeout: 5), "picked")
+        XCTAssertFalse(app.buttons["OK"].waitForNonExistence(timeout: 2), "the dialog is still open")
+        app.pressKey(.return)
+        XCTAssertTrue(app.buttons["OK"].waitForNonExistence(timeout: 5), "and once more is OK")
+        XCTAssertTrue(row(app, "Foreground", showing: "#800000").waitForExistence(timeout: 5))
+    }
+
     // OK waits for a whole colour; Return in the field keeps one
     @MainActor
     func testATypedColourIsKeptOnReturnOnlyWhenWhole() throws {
