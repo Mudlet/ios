@@ -341,7 +341,8 @@ struct RoomResults: View {
         ScrollView(.horizontal) {
             HStack {
                 filterButton(Text(.mapSearchAllAreas), picked: area == nil) { area = nil }
-                ForEach(areas, id: \.id) { each in
+                // Not by their numbers, which rooms have too, and the list scrolls to a room by its own
+                ForEach(areas, id: \.self) { each in
                     filterButton(Text(verbatim: each.name), picked: area == each.id) {
                         area = area == each.id ? nil : each.id
                     }
