@@ -237,8 +237,11 @@ struct RoomResults: View {
                     try? await Task.sleep(for: .milliseconds(50))
                     guard let first = shown.first else { return }
                     proxy.scrollTo(first.id, anchor: .bottom)
-                    try? await Task.sleep(for: .milliseconds(50))
-                    if !Task.isCancelled { focused = first.id }
+                    // Until one has it: a row not there yet takes none, nor any while the field gives its own up
+                    for _ in 0..<10 where focused == nil {
+                        focused = first.id
+                        guard (try? await Task.sleep(for: .milliseconds(50))) != nil else { return }
+                    }
                 }
         }
         .frame(maxHeight: maxHeight)

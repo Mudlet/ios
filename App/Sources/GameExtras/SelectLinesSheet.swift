@@ -333,15 +333,20 @@ struct SelectLinesPresenter: ViewModifier {
     let cover: CoverProbe
     let copyRequests: Int
     let selectAllRequests: Int
-    /// The field the keys were taken from is no more, as a password is asked for in the line's place
-    let onFieldGone: () -> Void
+    /// Gives the keys to the line: the field they were taken from is no more, as a password is asked for in its place, or
+    /// there was none, as with the console's caret, which ends as a line of the sheet takes the focus
+    let toLine: () -> Void
 
     @State private var keyboard = SwitcherKeyboard()
 
     func body(content: Content) -> some View {
         content
             .sheet(isPresented: $shown) {
-                keyboard.giveBack(over: cover, listShown: true, closing: { false }, gone: onFieldGone)
+                if keyboard.owed {
+                    keyboard.giveBack(over: cover, listShown: true, closing: { false }, gone: toLine)
+                } else {
+                    toLine()
+                }
             } content: {
                 SelectLinesSheet(game: game, copyRequests: copyRequests, selectAllRequests: selectAllRequests)
                     .onAppear {

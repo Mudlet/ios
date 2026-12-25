@@ -458,7 +458,7 @@ struct GameView: View {
         .modifier(
             SelectLinesPresenter(
                 shown: $selectingLines, up: $linesSheetUp, game: game, cover: cover, copyRequests: sheetCopies,
-                selectAllRequests: sheetSelectAlls, onFieldGone: giveNewLineFocus)
+                selectAllRequests: sheetSelectAlls, toLine: giveLineKeys)
         )
         // The whole screen, as Android's package manager is a screen of its own
         .fullScreenCover(isPresented: $packagesShown) {
@@ -628,9 +628,8 @@ struct GameView: View {
         }
     }
 
-    /// To the line that came in place of the one typed in, a password's say. Without a hardware keyboard it would bring
-    /// the on-screen one up over the text.
-    private func giveNewLineFocus() {
+    /// As Select text closes. Without a hardware keyboard it would bring the on-screen one up over the text.
+    private func giveLineKeys() {
         guard PadConditions.shared.hardwareKeyboard else { return }
         Task { await giveLineFocus() }
     }

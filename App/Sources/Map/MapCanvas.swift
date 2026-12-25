@@ -125,8 +125,15 @@ struct MapCanvas: View {
                 guard attached && takesFocus else { return }
                 Task { if cover.typingInWindow == nil { focused = true } }
             }
+            // Until it has it, as a request made while the row picked still gives the focus up is dropped
             .onChange(of: focusRequests) {
-                Task { if cover.typingInWindow == nil { focused = true } }
+                Task {
+                    for _ in 0..<10 where !focused {
+                        guard cover.typingInWindow == nil else { return }
+                        focused = true
+                        try? await Task.sleep(for: .milliseconds(50))
+                    }
+                }
             }
             .onKeyPress(keys: [.upArrow, .downArrow, .leftArrow, .rightArrow]) { press in
                 guard let fit else { return .ignored }
