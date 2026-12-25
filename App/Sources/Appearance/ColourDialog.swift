@@ -71,8 +71,12 @@ struct ColourDialog: View {
                 PreviewRow(rgb: rgb, preview: preview, otherRgb: otherRgb)
             }
             Section {
-                QuickPicks(rgb: rgb, mudlets: mudlets, okTakesReturn: typedIsWhole, stop: $stop, onPick: take)
-                    .id(Row.picks)
+                QuickPicks(rgb: rgb, mudlets: mudlets, okTakesReturn: typedIsWhole, stop: $stop) { picked in
+                    // One tapped takes the focus from the one that has it, whose Return would put that one back
+                    if case .pick = stop { stop = .pick(picked) }
+                    take(picked)
+                }
+                .id(Row.picks)
             } header: {
                 Text(.colourDialogQuickPicks).sectionHeading().accessibilityAddTraits(.isHeader)
             }
