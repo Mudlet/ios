@@ -47,6 +47,7 @@ struct TriggerFromLineView: View {
                                     role == .fixed ? Color.secondary.opacity(0.15) : Color.accentColor.opacity(0.25),
                                     in: .capsule)
                         }
+                        .buttonStyle(ReachedByKeys())
                         .buttonStyle(.plain)
                         .accessibilityLabel(Text(verbatim: word))
                         .accessibilityValue(Text(role.title))
