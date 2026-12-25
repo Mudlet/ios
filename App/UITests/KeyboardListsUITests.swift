@@ -136,4 +136,54 @@ final class KeyboardListsUITests: UITestCase {
         XCTAssertTrue(answers.element(boundBy: 1).waitForExistence(timeout: 5), "sent from the line")
         screenshot(app, named: "keyboard-history")
     }
+
+    @MainActor
+    func testTheWordsOfATriggerFromALine() throws {
+        let app = try openScreen("triggerFromLine")
+        let first = app.buttons["You"]
+        let second = app.buttons["see"]
+        XCTAssertTrue(second.waitForExistence(timeout: 30))
+        let kept = second.value as? String
+        XCTAssertEqual(first.value as? String, kept)
+        app.pressKey(.downArrow)
+        app.pressKey(.rightArrow)
+        app.pressKey(.return)
+        let changed = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value != %@", kept ?? ""), object: second)
+        XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 5), .completed, "Return changes the word")
+        XCTAssertEqual(first.value as? String, kept, "and no other")
+        screenshot(app, named: "keyboard-trigger-words")
+    }
+
+    @MainActor
+    func testTheColoursOfARoom() throws {
+        let app = try openScreen("mapDrawn")
+        let search = app.textFields["Find a room"]
+        XCTAssertTrue(search.waitForExistence(timeout: 30))
+        search.tap()
+        search.typeText("a\n")
+        let room = button(app, "Gatehouse")
+        XCTAssertTrue(room.waitForExistence(timeout: 10))
+        room.tap()
+        app.descendants(matching: .any)["Edit the map"].firstMatch.tap()
+        let details = app.buttons["Room details"]
+        XCTAssertTrue(details.waitForExistence(timeout: 10))
+        details.tap()
+        XCTAssertTrue(app.buttons["Save"].waitForExistence(timeout: 10))
+        let picked = app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH 'Environment' AND selected == YES")
+        ).firstMatch
+        XCTAssertTrue(picked.waitForExistence(timeout: 10))
+        let before = picked.label
+        // Past the fields and the switch, each time to the second of a row
+        for _ in 0..<10 where picked.label == before {
+            app.pressKey(.downArrow)
+            app.pressKey(.rightArrow)
+            app.pressKey(.return)
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        screenshot(app, named: "keyboard-room-colours")
+        XCTAssertNotEqual(picked.label, before, "Return picks another colour")
+        XCTAssertTrue(app.buttons["Save"].exists)
+    }
 }
