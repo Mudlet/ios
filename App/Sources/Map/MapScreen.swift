@@ -234,8 +234,8 @@ struct RoomResults: View {
                 .task(id: focusRequests) {
                     guard focusRequests > 0 else { return }
                     // Once the rows are there, and then the first of them, which a long list drops as it is scrolled
-                    try? await Task.sleep(for: .milliseconds(50))
-                    guard let first = shown.first else { return }
+                    guard (try? await Task.sleep(for: .milliseconds(50))) != nil, let first = shown.first
+                    else { return }
                     proxy.scrollTo(first.id, anchor: .bottom)
                     // Until one has it: a row not there yet takes none, nor any while the field gives its own up
                     for _ in 0..<10 where focused == nil {

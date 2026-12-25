@@ -344,7 +344,7 @@ struct SelectLinesPresenter: ViewModifier {
             .sheet(isPresented: $shown) {
                 if keyboard.owed {
                     keyboard.giveBack(over: cover, listShown: true, closing: { false }, gone: toLine)
-                } else {
+                } else if cover.typingInWindow == nil {
                     toLine()
                 }
             } content: {
