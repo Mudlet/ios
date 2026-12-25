@@ -1,57 +1,63 @@
 import XCTest
 
-/// The lists whose rows are links to pages, on an iPad with a hardware keyboard: the arrows go from row to row, and
-/// Return alone opens one (`opensOnReturn`)
+/// The lists whose rows are links to pages, on an iPad with a hardware keyboard: the arrows go from row to row, Return
+/// alone opens one (`opensOnReturn`), and Command-[ comes back to it
 final class LinkRowsUITests: UITestCase {
     @MainActor
     private func bars(_ app: XCUIApplication) -> [String] {
         app.navigationBars.allElementsBoundByIndex.map(\.identifier)
     }
 
-    /// Goes down as many rows, which opens none, opens the one there, comes back and opens it again
+    /// Whether the row with this text has the keyboard's focus, which a list's cell tells, unlike a button in it
     @MainActor
-    private func check(_ screen: String, ready: String, down: Int) throws {
+    private func focused(_ app: XCUIApplication, _ row: String) -> Bool {
+        app.cells.matching(NSPredicate(format: "hasFocus == true"))
+            .containing(NSPredicate(format: "label BEGINSWITH %@", row)).firstMatch.exists
+    }
+
+    /// Goes down to the row, which opens none on the way, opens it, and comes back to it
+    @MainActor
+    private func check(_ screen: String, row: String) throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's keyboard focus")
         let app = launch(["-uiTestScreen", screen] + Self.lastingKeyboard)
-        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", ready)).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 30))
+        XCTAssertTrue(
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", row)).firstMatch
+                .waitForExistence(timeout: 30))
         let start = bars(app)
-        func becomes(_ done: ([String]) -> Bool) -> Bool {
-            for _ in 0..<15 where !done(bars(app)) { Thread.sleep(forTimeInterval: 0.3) }
-            return done(bars(app))
+        func becomes(_ done: () -> Bool) -> Bool {
+            for _ in 0..<15 where !done() { Thread.sleep(forTimeInterval: 0.3) }
+            return done()
         }
-        for step in 1...down {
+        for step in 1...10 where !focused(app, row) {
             app.pressKey(.downArrow)
-            Thread.sleep(forTimeInterval: 1)
+            Thread.sleep(forTimeInterval: 0.7)
             XCTAssertEqual(bars(app), start, "\(screen), down \(step)")
         }
+        XCTAssertTrue(focused(app, row), "\(screen), the arrows come to \(row)")
         screenshot(app, named: "links-\(screen)")
         app.pressKey(.return)
-        XCTAssertTrue(becomes { $0 != start }, "\(screen), Return opens the row")
-        let page = bars(app)
+        XCTAssertTrue(becomes { bars(app) != start }, "\(screen), Return opens it")
         app.pressKey("[", modifierFlags: .command)
-        XCTAssertTrue(becomes { $0 == start }, "\(screen), back")
-        Thread.sleep(forTimeInterval: 1)
+        XCTAssertTrue(becomes { bars(app) == start }, "\(screen), Command-[ comes back")
+        XCTAssertTrue(becomes { focused(app, row) }, "\(screen), to \(row)")
         screenshot(app, named: "links-\(screen)-back")
-        app.pressKey(.return)
-        XCTAssertTrue(becomes { $0 == page }, "\(screen), the focus is on the same row after coming back")
     }
 
     @MainActor
-    func testTheScriptLibrary() throws { try check("scripts", ready: "Triggers", down: 3) }
+    func testTheScriptLibrary() throws { try check("scripts", row: "Aliases") }
 
     @MainActor
-    func testOnePage() throws { try check("scriptsOnePage", ready: "Variables", down: 1) }
+    func testOnePage() throws { try check("scriptsOnePage", row: "Error Console") }
 
     @MainActor
-    func testRecipes() throws { try check("scriptsRecipes", ready: "Combat", down: 4) }
+    func testRecipes() throws { try check("scriptsRecipes", row: "Combat") }
 
     @MainActor
-    func testAnItemsPartsInRecipes() throws { try check("scriptsRecipesItem", ready: "When", down: 3) }
+    func testAnItemsPartsInRecipes() throws { try check("scriptsRecipesItem", row: "Then") }
 
     @MainActor
-    func testHelpAndAbout() throws { try check("about", ready: "Report a problem", down: 2) }
+    func testHelpAndAbout() throws { try check("about", row: "Changelog") }
 
     @MainActor
-    func testThePackages() throws { try check("packages", ready: "Delete old profiles", down: 1) }
+    func testThePackages() throws { try check("packages", row: "Delete old profiles") }
 }

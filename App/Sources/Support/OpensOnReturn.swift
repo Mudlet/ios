@@ -48,6 +48,7 @@ private final class ListFocusKeeper: NSObject {
     private var row: IndexPath?
     /// The list has gone from the window, under a page, and not only a row out of its sight
     private var covered = false
+    private var givingBack: Task<Void, Never>?
 
     static func of(_ list: UICollectionView) -> ListFocusKeeper {
         if let kept = objc_getAssociatedObject(list, &key) as? ListFocusKeeper { return kept }
@@ -81,14 +82,17 @@ private final class ListFocusKeeper: NSObject {
         guard covered else { return }
         covered = false
         guard let row, PadConditions.shared.hardwareKeyboard else { return }
-        // Asked for until it is there: a request as the page still slides away is refused
-        Task {
+        // Asked for until it is there: a request as the page still slides away is refused, and the list may be in no
+        // window for a moment
+        givingBack?.cancel()
+        givingBack = Task {
             for _ in 0..<15 {
-                guard let list, list.window != nil, let system = UIFocusSystem.focusSystem(for: list) else { return }
-                // Or in a field the player has gone to meanwhile
-                if let at = system.focusedItem as? UIView, at.isDescendant(of: list) || at is UITextInput { return }
-                if let cell = list.cellForItem(at: row) { system.requestFocusUpdate(to: cell) }
                 try? await Task.sleep(for: .milliseconds(100))
+                if Task.isCancelled { return }
+                guard let list, list.window != nil, let system = UIFocusSystem.focusSystem(for: list) else { continue }
+                // Or in a field the player has gone to meanwhile
+                if let at = system.focusedItem as? UIView, at.isDescendant(of: list) || at.isFirstResponder { return }
+                if let cell = list.cellForItem(at: row) { system.requestFocusUpdate(to: cell) }
             }
         }
     }
