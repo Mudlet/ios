@@ -184,4 +184,19 @@ final class KeyboardListsUITests: UITestCase {
         XCTAssertTrue(picked.exists, "Return picks a colour")
         XCTAssertTrue(app.buttons["Save"].exists)
     }
+
+    @MainActor
+    func testProbeTabOutOfTheSquare() throws {
+        let app = try openScreen("colourDialog")
+        XCTAssertTrue(app.buttons["OK"].waitForExistence(timeout: 30))
+        for (step, (what, key)) in [
+            ("down", XCUIKeyboardKey.downArrow), ("down", .downArrow), ("down", .downArrow), ("tab", .tab),
+            ("tab", .tab), ("tab", .tab), ("tab", .tab),
+        ].enumerated() {
+            app.pressKey(key)
+            Thread.sleep(forTimeInterval: 0.8)
+            screenshot(app, named: String(format: "square-%02d-\(what)", step))
+        }
+        XCTFail("PROBE is over")
+    }
 }
