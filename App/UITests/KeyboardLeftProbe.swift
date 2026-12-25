@@ -50,15 +50,38 @@ final class ZKeyboardLeftProbe: UITestCase {
         app.terminate()
     }
 
+    /// The switcher test that expects a hardware keyboard and asks for none
     @MainActor
-    func testLeft() {
-        look("start, let go", [])
-        look("none before, left alone", Self.leave)
-        for round in 1...4 {
+    private func pick(_ name: String, _ arguments: [String]) {
+        let app = launch(arguments)
+        let games = ["Abandoned Realms", "Achaea"]
+        for (i, game) in games.enumerated() {
+            if i > 0 { backToList(app) }
+            app.tapUncovered(listedGame(app, game))
+            XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
+        }
+        app.buttons.matching(NSPredicate(format: "label CONTAINS ', game '")).firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Open games"].waitForExistence(timeout: 10))
+        app.collectionViews["gameSwitcher"].buttons.matching(
+            NSPredicate(
+                format: "label BEGINSWITH 'Abandoned Realms, Connected' AND NOT label CONTAINS ', game '")
+        ).firstMatch.tap()
+        XCTAssertTrue(app.buttons["Abandoned Realms, Connected, game 1 of 2"].waitForExistence(timeout: 10))
+        let focused = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: app.textFields["Command"])
+        print("PROBE \(name) | focus \(XCTWaiter.wait(for: [focused], timeout: 6) == .completed), \(state(app))")
+        app.terminate()
+    }
+
+    @MainActor
+    func testFocus() {
+        pick("start, left alone", Self.leave)
+        pick("start, let go", [])
+        for round in 1...3 {
             keep()
-            look("\(round) after lasting, left alone", Self.leave)
+            pick("\(round) after lasting, left alone", Self.leave)
             keep()
-            look("\(round) after lasting, let go", [])
+            pick("\(round) after lasting, let go", [])
         }
         XCTFail("PROBE done")
     }
