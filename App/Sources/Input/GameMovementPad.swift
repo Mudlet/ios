@@ -76,6 +76,7 @@ final class PadConditions {
                 }
             }
             guard keepsKeyboard else {
+                if UserDefaults.standard.bool(forKey: "probeLeaveKeyboard") { return }
                 attach(false, 0)
                 return
             }

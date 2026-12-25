@@ -346,19 +346,40 @@ final class InputUITests: UITestCase {
     }
 
     // The simulator keeps the hardware keyboard a test asked for after that test's app has gone. The button shows only
-    // with the keyboard up, where XCUITest finds one below the screen too.
+    // with the keyboard up, where XCUITest finds one below the screen too. An iPhone's on-screen keyboard comes up beside
+    // a hardware one until that one has typed (run 51820840792), and then no more, in later launches too.
     @MainActor
     func testTheKeyboardComesUpAfterATestThatKeptAHardwareOne() {
         let earlier = openGame(Self.lastingKeyboard)
         input(earlier).tap()
-        // An iPad's on-screen keyboard comes up all the same
+        earlier.pressKey("a")
+        XCTAssertTrue(showsLine(earlier, "a"), "the hardware keyboard types")
+        // An iPad's on-screen keyboard stays up all the same
         if UIDevice.current.userInterfaceIdiom == .phone {
-            XCTAssertFalse(
-                earlier.buttons["Hide the keyboard"].waitForExistence(timeout: 3), "a hardware keyboard is kept")
+            XCTAssertTrue(
+                earlier.buttons["Hide the keyboard"].waitForNonExistence(timeout: 5), "a hardware keyboard is kept")
         }
         earlier.terminate()
 
         let app = openGame(Self.noHardwareKeyboard)
+        input(app).tap()
+        XCTAssertTrue(app.buttons["Hide the keyboard"].waitForExistence(timeout: 5), "the on-screen keyboard is up")
+    }
+
+    @MainActor
+    func testTheKeyboardComesUpAfterATestThatKeptAHardwareOneRedWithoutTheMend() {
+        let earlier = openGame(Self.lastingKeyboard)
+        input(earlier).tap()
+        earlier.pressKey("a")
+        XCTAssertTrue(showsLine(earlier, "a"), "the hardware keyboard types")
+        // An iPad's on-screen keyboard stays up all the same
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            XCTAssertTrue(
+                earlier.buttons["Hide the keyboard"].waitForNonExistence(timeout: 5), "a hardware keyboard is kept")
+        }
+        earlier.terminate()
+
+        let app = openGame(Self.noHardwareKeyboard + ["-probeLeaveKeyboard", "YES"])
         input(app).tap()
         XCTAssertTrue(app.buttons["Hide the keyboard"].waitForExistence(timeout: 5), "the on-screen keyboard is up")
     }

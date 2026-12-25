@@ -1,45 +1,44 @@
 import XCTest
 
-final class KeyboardProbeUITests: UITestCase {
-    // The on-screen keyboard's top, seen for two seconds after a tap on the start screen's search field
+/// First on a fresh simulator, as its name starts with A
+final class AKeyboardProbeUITests: UITestCase {
     @MainActor
-    private func up(_ app: XCUIApplication) -> Bool {
+    private func up(_ app: XCUIApplication, tap: Bool = true) -> String {
         let field = app.searchFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 10))
-        field.tap()
-        Thread.sleep(forTimeInterval: 1.5)
+        if tap { field.tap() }
+        Thread.sleep(forTimeInterval: 2)
         let keyboard = app.keyboards.firstMatch
-        return keyboard.exists && keyboard.frame.minY < app.frame.maxY - 150
+        return keyboard.exists && keyboard.frame.minY < app.frame.maxY - 150 ? "UP" : "down"
     }
 
     @MainActor
-    private func rounds(_ name: String, _ count: Int, before: (XCUIApplication) -> Void) {
-        var results: [String] = []
-        for i in 0..<count {
-            let earlier = launch()
-            before(earlier)
-            earlier.terminate()
+    func testKeys() {
+        var log: [String] = []
+        func note(_ s: String) { log.append(s); print("KBDPROBE \(Date()) \(s)") }
+        for i in 0..<2 {
             let app = launch(Self.lastingKeyboard)
-            let isUp = up(app)
-            results.append(isUp ? "UP" : "down")
-            print("KBDPROBE \(name) \(i) \(Date()) \(results.last!)")
+            note("\(i) lasting, tapped: \(up(app))")
             app.terminate()
         }
-        XCTFail("KBDPROBE \(name): \(results.joined(separator: " "))")
-    }
-
-    @MainActor
-    func testATyped() {
-        rounds("typed", 14) { app in
-            let field = app.searchFields.firstMatch
-            field.tap()
-            field.typeText("aard")
+        var app = launch()
+        note("let go, tapped: \(up(app))")
+        app.searchFields.firstMatch.typeText("aard")
+        note("let go, typed by XCTest: \(up(app, tap: false))")
+        app.terminate()
+        app = launch(Self.lastingKeyboard)
+        note("lasting after XCTest typed: \(up(app))")
+        app.pressKey("a")
+        note("lasting, a key pressed: \(up(app, tap: false)) '\(app.searchFields.firstMatch.value ?? "")'")
+        app.terminate()
+        for i in 0..<3 {
+            app = launch(Self.lastingKeyboard)
+            note("\(i) lasting after that: \(up(app))")
+            app.terminate()
+            app = launch()
+            note("\(i) let go after that: \(up(app))")
+            app.terminate()
         }
+        XCTFail("KBDPROBE " + log.joined(separator: "; "))
     }
-
-    @MainActor
-    func testBPlain() { rounds("plain", 14) { app in _ = self.up(app) } }
-
-    @MainActor
-    func testCKey() { rounds("key", 12) { app in app.pressKey(.escape) } }
 }
