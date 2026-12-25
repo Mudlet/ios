@@ -37,8 +37,8 @@ final class SearchProbeUITests: UITestCase {
     }
 
     @MainActor
-    func testScriptsName() throws {
-        probe("scripts", "scripts name") {
+    private func scripts(_ design: String) {
+        probe(design, design) {
             $0.pressKey("n", modifierFlags: .command)
             return $0.alerts.firstMatch
         } close: {
@@ -47,26 +47,9 @@ final class SearchProbeUITests: UITestCase {
     }
 
     @MainActor
-    func testPackagesAddress() throws {
-        probe("packages", "packages address") {
-            let menu = $0.navigationBars.buttons["Install"].firstMatch
-            guard menu.waitForExistence(timeout: 5) else { return $0.alerts.firstMatch }
-            menu.tap()
-            let item = $0.buttons["Install from a Web Address"].firstMatch
-            if item.waitForExistence(timeout: 5) { item.tap() }
-            return $0.alerts.firstMatch
-        } close: {
-            $0.alerts.buttons["Cancel"].firstMatch
-        }
-    }
-
+    func testOnePage() throws { scripts("scriptsOnePage") }
     @MainActor
-    func testPackagesFile() throws {
-        probe("packages", "packages file") {
-            $0.pressKey("o", modifierFlags: .command)
-            return $0.navigationBars["FullDocumentManagerViewControllerNavigationBar"]
-        } close: {
-            $0.navigationBars["FullDocumentManagerViewControllerNavigationBar"].buttons["Cancel"].firstMatch
-        }
-    }
+    func testWorkbench() throws { scripts("scriptsWorkbench") }
+    @MainActor
+    func testRecipes() throws { scripts("scriptsRecipes") }
 }
