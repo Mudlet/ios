@@ -117,8 +117,11 @@
                         .sheet(isPresented: .constant(true)) { AppLanguageSheet() })
             },
             "fontList": { context in
-                // One added too, with its button to remove it and what came of adding it
-                if let vera = Bundle.main.url(forResource: "VeraMono", withExtension: "ttf") {
+                // One added too, with its button to remove it and what came of adding it. Once: the closure runs again as
+                // the host's view does, and an added font is the one picked
+                if context.engine.fonts.outcome == nil,
+                    let vera = Bundle.main.url(forResource: "VeraMono", withExtension: "ttf")
+                {
                     context.engine.fonts.add(vera)
                 }
                 // Not in the sheet Settings shows it in: in the window ScreenHost makes on an iPad, a sheet asked for as

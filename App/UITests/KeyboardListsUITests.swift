@@ -37,8 +37,7 @@ final class KeyboardListsUITests: UITestCase {
         screenshot(app, named: "keyboard-workbench")
     }
 
-    // Its headings are buttons too, and above them are links to other pages, so Return is undone where it did
-    // something else
+    // Above the items are links to other pages, which the test comes back from
     @MainActor
     func testOnePagesRows() throws {
         let app = try openScreen("scriptsOnePage")
@@ -46,23 +45,25 @@ final class KeyboardListsUITests: UITestCase {
         XCTAssertTrue(item.waitForExistence(timeout: 30))
         let name = app.textFields["Name"]
         let page = app.navigationBars["Scripts"]
-        var folded = false
-        for _ in 0..<12 where !name.exists {
-            app.pressKey(.downArrow)
-            app.pressKey(.return)
-            if name.waitForExistence(timeout: 2) { break }
-            if !page.exists {
-                app.navigationBars.buttons.element(boundBy: 0).tap()
-                XCTAssertTrue(page.waitForExistence(timeout: 5))
-            } else if !item.exists {
-                folded = true
+        func press(_ arrow: XCUIKeyboardKey, until done: () -> Bool, _ what: String) {
+            for _ in 0..<8 {
+                app.pressKey(arrow)
                 app.pressKey(.return)
-                XCTAssertTrue(item.waitForExistence(timeout: 5), "Return shows a heading's items again")
+                if done() { return }
+                if !page.exists {
+                    app.navigationBars.buttons.element(boundBy: 0).tap()
+                    XCTAssertTrue(page.waitForExistence(timeout: 5))
+                }
             }
+            XCTFail(what)
         }
-        XCTAssertTrue(folded, "Return hides a heading's items")
-        XCTAssertTrue(name.exists, "Return unfolds an item")
+        press(.downArrow, until: { name.waitForExistence(timeout: 2) }, "Return unfolds an item")
         screenshot(app, named: "keyboard-one-page")
+        // Its folder's heading, just above it
+        press(
+            .upArrow, until: { page.exists && item.waitForNonExistence(timeout: 2) && !name.exists },
+            "Return hides a heading's items")
+        screenshot(app, named: "keyboard-one-page-heading")
     }
 
     // Beside the library, where a row is no link that the list would walk by itself
@@ -114,7 +115,8 @@ final class KeyboardListsUITests: UITestCase {
         let history = app.navigationBars["Command history"]
         XCTAssertTrue(history.waitForExistence(timeout: 10))
         goDown(app, until: { history.waitForNonExistence(timeout: 2) }, "Return puts a command on the line")
-        XCTAssertNotEqual(app.textFields["Command"].value as? String, "Command", "the line has it")
+        XCTAssertEqual(app.textFields["Command"].value as? String, "look", "on the line, the last command sent")
+        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label == 'The Square'")).count, 1, "not sent")
         screenshot(app, named: "keyboard-history")
     }
 
@@ -129,7 +131,8 @@ final class KeyboardListsUITests: UITestCase {
         app.pressKey(.rightArrow)
         app.pressKey(.return)
         XCTAssertTrue(history.waitForNonExistence(timeout: 5), "Return presses a button of the row")
-        XCTAssertEqual(app.textFields["Command"].value as? String, "Command", "sent, not put on the line")
+        let answers = app.staticTexts.matching(NSPredicate(format: "label == 'The Square'"))
+        XCTAssertTrue(answers.element(boundBy: 1).waitForExistence(timeout: 5), "sent, the last command")
         screenshot(app, named: "keyboard-history-send")
     }
 }
