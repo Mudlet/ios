@@ -40,6 +40,12 @@ struct SelectLinesSheet: View {
                     row(line, selected: selection?.contains(Int64(line.id)) == true)
                 }
                 .listStyle(.plain)
+                // With the focus on a line, before iPadOS closes the sheet by it, which it does ahead of Stop selecting's
+                .onKeyPress(.escape) {
+                    guard selection != nil else { return .ignored }
+                    selection = nil
+                    return .handled
+                }
                 .onScrollPhaseChange { _, phase in
                     // VoiceOver's and a keyboard's scrolls are `.animating`; `scrollTo` below is in no phase, and a
                     // finger only resting on the list, `.tracking`, has not scrolled it
@@ -84,6 +90,7 @@ struct SelectLinesSheet: View {
                         } label: {
                             Text(.selectLinesStop)
                         }
+                        .keyboardShortcut(.cancelAction)
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
@@ -92,29 +99,12 @@ struct SelectLinesSheet: View {
                     } label: {
                         Text(.selectLinesDone)
                     }
+                    .keyboardShortcut(selection == nil ? KeyboardShortcut.cancelAction : nil)
                 }
                 ToolbarItemGroup(placement: .bottomBar) {
                     actions(picked)
                 }
             }
-        }
-        .background {
-            // Esc ends the selection, then closes the sheet: one button's, as it stays with Done where that and Stop
-            // selecting pass it between them. Unseen, as Command-F's in the map
-            Button {
-                if selection == nil { dismiss() } else { selection = nil }
-            } label: {
-                Label {
-                    Text(selection == nil ? LocalizedStringResource.selectLinesDone : .selectLinesStop)
-                } icon: {
-                    Image(systemName: "xmark")
-                }
-                .labelStyle(.iconOnly)
-            }
-            .keyboardShortcut(.cancelAction)
-            .frame(width: 0, height: 0)
-            .opacity(0)
-            .accessibilityHidden(true)
         }
         .onChange(of: selection) { _, now in
             guard now != nil else { return }

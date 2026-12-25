@@ -146,6 +146,24 @@ final class KeyboardListsUITests: UITestCase {
         screenshot(app, named: "keyboard-history")
     }
 
+    // With the focus on no line, as a tap gives it to none
+    @MainActor
+    func testEscapeEndsATappedSelectionBeforeItClosesTheSheet() throws {
+        let app = try openSentGame()
+        app.buttons["Game"].tap()
+        app.buttons["Select text"].tap()
+        let sheet = app.navigationBars["Select lines"]
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10))
+        button(app, "The Square").tap()
+        let stop = app.buttons["Stop selecting"]
+        XCTAssertTrue(stop.waitForExistence(timeout: 5))
+        app.pressKey(.escape)
+        XCTAssertTrue(stop.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(sheet.waitForExistence(timeout: 5), "still there, with nothing selected")
+        app.pressKey(.escape)
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))
+    }
+
     @MainActor
     func testTheLinesToSelect() throws {
         let app = try openSentGame()
