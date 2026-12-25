@@ -54,14 +54,28 @@ extension XCUIApplication {
         send(Self.usage(key), file: file, line: line)
     }
 
-    /// Command-[, iPadOS's Back, for a test that looks at the focus after it: `typeKey` takes away the keyboard
-    /// `UITestCase.lastingKeyboard` keeps attached, and iPadOS then drops the focus. It returns late, some 10 s
+    /// Command-[, iPadOS's Back, for a test that looks at the focus after it, as `pressKeyKeepingFocus`
     @MainActor
     func goBackKeepingFocus(file: StaticString = #filePath, line: UInt = #line) {
-        XCUIElement.perform(withKeyModifiers: .command) {
+        hold(.command) { self.send(0x2F, file: file, line: line) }
+    }
+
+    /// Presses a key with modifiers held, for a test that looks at the focus after it: `typeKey` takes away the keyboard
+    /// `UITestCase.lastingKeyboard` keeps attached, and iPadOS then drops the focus. It returns late, some 10 s
+    @MainActor
+    func pressKeyKeepingFocus(
+        _ key: XCUIKeyboardKey, modifierFlags: XCUIElement.KeyModifierFlags, file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        hold(modifierFlags) { self.send(Self.usage(key), file: file, line: line) }
+    }
+
+    @MainActor
+    private func hold(_ flags: XCUIElement.KeyModifierFlags, _ press: () -> Void) {
+        XCUIElement.perform(withKeyModifiers: flags) {
             Thread.sleep(forTimeInterval: 0.5)
-            self.send(0x2F, file: file, line: line)
-            // Taken before Command is let go
+            press()
+            // Taken before the modifiers are let go
             Thread.sleep(forTimeInterval: 0.5)
         }
     }
