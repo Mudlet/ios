@@ -34,6 +34,20 @@ final class ScriptDesignsUITests: UITestCase {
         XCTAssertTrue(name.waitForNonExistence(timeout: 5), "from another field, the library's search")
     }
 
+    // The search the player was in is still there under the question, and must not take the tap
+    @MainActor
+    func testOneTapCancelsANewItemAskedForFromTheSearch() throws {
+        let app = launch(["-uiTestScreen", "scriptsWorkbench"] + Self.lastingKeyboard)
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 30))
+        search.tap()
+        app.pressKey("n", modifierFlags: .command)
+        let question = app.alerts.firstMatch
+        XCTAssertTrue(question.waitForExistence(timeout: 10))
+        question.buttons["Cancel"].tap()
+        XCTAssertTrue(question.waitForNonExistence(timeout: 5), "one tap on Cancel closes the question")
+    }
+
     @MainActor
     func testWorkbenchOpensAFolderInPlaceAndItsLastRowGoesBackToTheCurrentDesign() throws {
         let app = launch(["-uiTestScreen", "scriptsWorkbench"])

@@ -587,6 +587,7 @@ private struct ScriptAddAlert: ViewModifier {
     let library: ScriptLibrary
     let added: (ScriptItemKey, ScriptAddRequest) -> Void
     @State private var name = ""
+    @Environment(\.dismissSearch) private var dismissSearch
 
     func body(content: Content) -> some View {
         content
@@ -608,9 +609,15 @@ private struct ScriptAddAlert: ViewModifier {
                     Text(.scriptsCancel)
                 }
             }
-            // Cleared as it closes, so the next opens empty: one cleared as it opens can show the last name
             .onChange(of: request) {
-                if request == nil { name = "" }
+                if request == nil {
+                    // Cleared as it closes, so the next opens empty: one cleared as it opens can show the last name
+                    name = ""
+                } else {
+                    // Left active, a search takes the first tap on Cancel. It has no text to lose: with one its results
+                    // are in the library's place, and nothing is added from there
+                    dismissSearch()
+                }
             }
     }
 
