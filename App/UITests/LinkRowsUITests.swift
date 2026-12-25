@@ -15,9 +15,10 @@ final class LinkRowsUITests: UITestCase {
             .containing(NSPredicate(format: "label BEGINSWITH %@", row)).firstMatch.exists
     }
 
-    /// Goes down to the row, which opens none on the way, opens it, and comes back to it
+    /// Goes to the row, down and then up, as the first arrow may come in anywhere, and in a second column by the right
+    /// arrow; that opens none on the way. Then opens it, and comes back to it
     @MainActor
-    private func check(_ screen: String, row: String) throws {
+    private func check(_ screen: String, row: String, beside: Bool = false) throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's keyboard focus")
         let app = launch(["-uiTestScreen", screen] + Self.lastingKeyboard)
         XCTAssertTrue(
@@ -28,10 +29,10 @@ final class LinkRowsUITests: UITestCase {
             for _ in 0..<15 where !done() { Thread.sleep(forTimeInterval: 0.3) }
             return done()
         }
-        for step in 1...10 where !focused(app, row) {
-            app.pressKey(.downArrow)
+        for step in 0..<18 where !focused(app, row) {
+            app.pressKey(beside && step == 1 ? .rightArrow : step < 6 ? .downArrow : .upArrow)
             Thread.sleep(forTimeInterval: 0.7)
-            XCTAssertEqual(bars(app), start, "\(screen), down \(step)")
+            XCTAssertEqual(bars(app), start, "\(screen), arrow \(step)")
         }
         XCTAssertTrue(focused(app, row), "\(screen), the arrows come to \(row)")
         screenshot(app, named: "links-\(screen)")
@@ -53,10 +54,10 @@ final class LinkRowsUITests: UITestCase {
     func testRecipes() throws { try check("scriptsRecipes", row: "Combat") }
 
     @MainActor
-    func testAnItemsPartsInRecipes() throws { try check("scriptsRecipesItem", row: "Then") }
+    func testAnItemsPartsInRecipes() throws { try check("scriptsRecipesItem", row: "Then", beside: true) }
 
     @MainActor
-    func testHelpAndAbout() throws { try check("about", row: "Changelog") }
+    func testHelpAndAbout() throws { try check("about", row: "Report a problem") }
 
     @MainActor
     func testThePackages() throws { try check("packages", row: "Delete old profiles") }
