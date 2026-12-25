@@ -10,7 +10,7 @@ final class LinkRowsUITests: UITestCase {
 
     /// Goes down as many rows, which opens none, opens the one there, comes back and opens it again
     @MainActor
-    private func check(_ screen: String, ready: String, down: Int, backByKey: Bool = true) throws {
+    private func check(_ screen: String, ready: String, down: Int) throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's keyboard focus")
         let app = launch(["-uiTestScreen", screen] + Self.lastingKeyboard)
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", ready)).firstMatch
@@ -29,11 +29,7 @@ final class LinkRowsUITests: UITestCase {
         app.pressKey(.return)
         XCTAssertTrue(becomes { $0 != start }, "\(screen), Return opens the row")
         let page = bars(app)
-        if backByKey {
-            app.pressKey("[", modifierFlags: .command)
-        } else {
-            app.navigationBars.buttons.matching(identifier: "BackButton").firstMatch.tap()
-        }
+        app.pressKey("[", modifierFlags: .command)
         XCTAssertTrue(becomes { $0 == start }, "\(screen), back")
         Thread.sleep(forTimeInterval: 1)
         screenshot(app, named: "links-\(screen)-back")
@@ -42,7 +38,7 @@ final class LinkRowsUITests: UITestCase {
     }
 
     @MainActor
-    func testTheScriptLibrary() throws { try check("scripts", ready: "Triggers", down: 3, backByKey: false) }
+    func testTheScriptLibrary() throws { try check("scripts", ready: "Triggers", down: 3) }
 
     @MainActor
     func testOnePage() throws { try check("scriptsOnePage", ready: "Variables", down: 1) }
