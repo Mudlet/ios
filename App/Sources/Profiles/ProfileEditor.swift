@@ -262,7 +262,7 @@ struct ProfileEditor: View {
                                 askingDelete = true
                             }
                         } label: {
-                            Text(.profileDelete).probeFrozen()
+                            Text(.profileDelete).probeFixed()
                         }
                         .disabled(open != nil)
                         .accessibilityFocused($deleteFocused)
@@ -327,7 +327,7 @@ struct ProfileEditor: View {
                 Button(role: .destructive) {
                     delete()
                 } label: {
-                    Text(.profileDelete).probeFrozen()
+                    Text(.profileDelete).probeFixed()
                 }
             } message: {
                 Text(.profileDeleteMessage)
@@ -558,6 +558,17 @@ extension View {
     func probeFrozen() -> some View {
         if ProcessInfo.processInfo.arguments.contains("-probeFrozen") {
             environment(\.dynamicTypeSize, .large)
+        } else {
+            self
+        }
+    }
+}
+
+extension View {
+    @ViewBuilder
+    func probeFixed() -> some View {
+        if ProcessInfo.processInfo.arguments.contains("-probeFrozen") {
+            font(.system(size: 17))
         } else {
             self
         }

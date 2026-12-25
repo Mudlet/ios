@@ -20,7 +20,7 @@ struct ProfileExportSection: View {
         let state = transfers.exports[name]
         Section {
             Button(action: onExport) {
-                Text(.profileExport).probeFrozen()
+                Text(.profileExport).probeFixed()
             }
             .disabled(open || transfers.exportBusy)
             if case .done(let archive) = state, saved == nil {
@@ -48,7 +48,7 @@ struct ProfileExportSection: View {
             Text(.profileExportTitle)
                 .sectionHeading()
         } footer: {
-            Text(open ? LocalizedStringResource.profileTransferWhileOpen : .profileExportText).sectionFooter().probeFrozen()
+            Text(open ? LocalizedStringResource.profileTransferWhileOpen : .profileExportText).sectionFooter().probeFixed()
         }
     }
 }
