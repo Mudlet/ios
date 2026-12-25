@@ -67,7 +67,7 @@ final class AppearanceUITests: XCTestCase {
         XCTAssertTrue(row(app, "Foreground", showing: "#800000").waitForExistence(timeout: 5))
     }
 
-    // Return is OK's too, but not with the focus on a colour, which it picks
+    // Return is OK's too, but not with the focus on another colour, which it picks
     @MainActor
     func testTheArrowsGoThroughTheQuickPicksAndReturnPicksOne() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's keyboard focus")
@@ -79,9 +79,11 @@ final class AppearanceUITests: XCTestCase {
         app.pressKey(.downArrow)
         app.pressKey(.rightArrow)
         app.pressKey(.return)
-        XCTAssertTrue(app.buttons["Red"].wait(for: \.isSelected, toEqual: true, timeout: 5))
+        let red = app.buttons.matching(NSPredicate(format: "label == 'Red' AND selected == YES")).firstMatch
+        XCTAssertTrue(red.waitForExistence(timeout: 5), "picked")
         XCTAssertFalse(app.buttons["OK"].waitForNonExistence(timeout: 2), "the dialog is still open")
-        app.buttons["OK"].tap()
+        app.pressKey(.return)
+        XCTAssertTrue(app.buttons["OK"].waitForNonExistence(timeout: 5), "and once more is OK")
         XCTAssertTrue(row(app, "Foreground", showing: "#800000").waitForExistence(timeout: 5))
     }
 
