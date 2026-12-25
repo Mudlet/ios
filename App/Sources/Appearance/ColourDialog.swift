@@ -23,6 +23,7 @@ struct ColourDialog: View {
     @FocusState private var typing: Bool
     /// Where a hardware keyboard's Tab goes from the square, which keeps the arrows
     @FocusState private var stop: Stop?
+    @State private var going: Task<Void, Never>?
 
     fileprivate enum Stop: Hashable { case pick(Int), hue }
     private enum Row { case picks, hue }
@@ -50,13 +51,18 @@ struct ColourDialog: View {
     /// A row out of sight is not made, and takes no focus: it is asked for until it is there
     private func go(to stop: Stop?, _ proxy: ScrollViewProxy) {
         proxy.scrollTo(stop == .hue ? Row.hue : Row.picks)
-        Task {
-            for _ in 0..<10 {
+        going?.cancel()
+        going = Task {
+            for _ in 0..<10 where !typing {
                 self.stop = stop
-                try? await Task.sleep(for: .milliseconds(50))
-                if self.stop != nil { return }
+                guard (try? await Task.sleep(for: .milliseconds(50))) != nil, self.stop != stop else { return }
             }
         }
+    }
+
+    /// A colour of the player's own takes the focus from the quick pick it was on, whose Return would put that one back
+    private func leavePicks() {
+        if case .pick = stop { stop = nil }
     }
 
     private func form(_ proxy: ScrollViewProxy) -> some View {
@@ -86,7 +92,10 @@ struct ColourDialog: View {
             Section {
                 DisclosureGroup(isExpanded: $fineTuning) {
                     ForEach(Channel.allCases) { channel in
-                        ChannelSlider(channel: channel, rgb: rgb, onChange: take)
+                        ChannelSlider(channel: channel, rgb: rgb) {
+                            leavePicks()
+                            take($0)
+                        }
                     }
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
@@ -178,6 +187,7 @@ struct ColourDialog: View {
     }
 
     private func takeHsb(_ colour: Hsb) {
+        leavePicks()
         hsb = colour
         rgb = colour.toRgb()
         typed = colourName(rgb)
