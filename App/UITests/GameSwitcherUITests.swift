@@ -249,6 +249,29 @@ final class GameSwitcherUITests: UITestCase {
     }
 
     @MainActor
+    func testProbeFromTheMap() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's keyboard focus")
+        for i in 1...2 {
+            let app = openGames(Array(Self.games.prefix(2)), Self.lastingKeyboard)
+            app.navigationBars.buttons["Map"].tap()
+            Thread.sleep(forTimeInterval: 3)
+            screenshot(app, named: "map \(i)")
+            let focused = { app.descendants(matching: .any).matching(NSPredicate(format: "hasFocus == true")).allElementsBoundByIndex.prefix(4).map { "\($0.elementType.rawValue) \($0.label.prefix(30))" } }
+            print("FOUND map \(i) before: \(focused())")
+            app.pressKey("c", modifierFlags: [.command, .option])
+            print("FOUND map \(i) shown: \(switcher(app).waitForExistence(timeout: 8))")
+            for key in 1...2 {
+                app.pressKey(.downArrow)
+                print("FOUND map \(i) key \(key): \(switcher(app).cells.allElementsBoundByIndex.map { $0.hasFocus })")
+            }
+            app.pressKey(.escape)
+            print("FOUND map \(i) Esc closed it: \(switcher(app).waitForNonExistence(timeout: 5))")
+            Thread.sleep(forTimeInterval: 3)
+            print("FOUND map \(i) after: \(focused())")
+        }
+    }
+
+    @MainActor
     func testNoMoreThanFourOpen() throws {
         let app = openGames(Self.games + ["3Scapes"])
         app.buttons.matching(NSPredicate(format: "label CONTAINS ', game '")).firstMatch.tap()
