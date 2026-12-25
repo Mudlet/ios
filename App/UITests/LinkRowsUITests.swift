@@ -1,7 +1,7 @@
 import XCTest
 
 /// The lists whose rows are links to pages, on an iPad with a hardware keyboard: the arrows go from row to row, Return
-/// alone opens one (`opensOnReturn`), and Command-[ comes back to it
+/// alone opens one (`opensOnReturn`), and Command-[ comes back
 final class LinkRowsUITests: UITestCase {
     @MainActor
     private func bars(_ app: XCUIApplication) -> [String] {
@@ -40,12 +40,14 @@ final class LinkRowsUITests: UITestCase {
         XCTAssertTrue(becomes { bars(app) != start }, "\(screen), Return opens it")
         app.goBackKeepingFocus()
         XCTAssertTrue(becomes { bars(app) == start }, "\(screen), Command-[ comes back")
-        XCTAssertTrue(becomes { focused(app, row) }, "\(screen), to the row it opened")
-        for step in 0..<3 {
+        // At once where the page had a focus of its own. Else iPadOS shows none until the next arrow, which goes to the
+        // row, or in the script library to the search over it
+        for step in 0..<3 where !becomes({ focused(app, row) }) {
             app.pressKey(.downArrow)
             Thread.sleep(forTimeInterval: 0.7)
             XCTAssertEqual(bars(app), start, "\(screen), arrow \(step) after coming back")
         }
+        XCTAssertTrue(focused(app, row), "\(screen), the focus comes back to \(row)")
     }
 
     @MainActor
