@@ -13814,7 +13814,7 @@
       }
     },
     "scriptsBack" : {
-      "comment" : "Leaves a script item's page that has changes not applied, asking first",
+      "comment" : "Leaves a script item's page that has changes not applied, asking first; and the name of Command-[ in the list of keyboard shortcuts, which goes back from a folder of scripts",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {

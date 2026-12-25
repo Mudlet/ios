@@ -233,6 +233,22 @@ struct ScriptLibraryView: View {
                     ofLibrary(withNotices(page(route), shown: !beside, strip: route.isFolder ? .foot : nil))
                 }
         }
+        .background {
+            // Command-[, iPadOS's own Back, which of two stacks side by side it gives to the other alone. Unseen, as
+            // Command-F's
+            if beside, !path.inLibrary.isEmpty, path.besideLibrary.isEmpty {
+                Button {
+                    // Again, as the key held or pressed twice may come before this button has gone
+                    if !path.inLibrary.isEmpty, path.besideLibrary.isEmpty { path.removeLast() }
+                } label: {
+                    Text(.scriptsBack)
+                }
+                .keyboardShortcut("[", modifiers: .command)
+                .opacity(0)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
+        }
     }
 
     @ViewBuilder private var top: some View {
@@ -322,6 +338,7 @@ struct ScriptLibraryView: View {
                             }
                         }
                     }
+                    .opensOnReturn()
                 }
             }
             ScriptLibraryExtras(errors: errors)

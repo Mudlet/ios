@@ -34,6 +34,7 @@ struct AboutView: View {
                         Image(systemName: "exclamationmark.bubble")
                     }
                 }
+                .opensOnReturn()
             }
             Section {
                 // The tour between the reference and the community, as on Android
@@ -85,6 +86,7 @@ struct AboutView: View {
                                     LicenceRow(component: component)
                                 }
                                 .accessibilityHint(Text(.aboutOpenLicence))
+                                .opensOnReturn()
                             }
                         } header: {
                             Text(group.heading).sectionHeading()

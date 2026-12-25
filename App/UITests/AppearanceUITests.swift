@@ -81,8 +81,11 @@ final class AppearanceUITests: XCTestCase {
         // A tap at the field's trailing end puts the caret after "#c0c0c0", which seven deletes then clear
         field.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 7) + "#12")
+        // The keys can still be arriving as `typeText` returns
+        let typed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '#12'"), object: field)
+        XCTAssertEqual(XCTWaiter.wait(for: [typed], timeout: 30), .completed)
+        XCTAssertTrue(app.staticTexts["Not a colour yet"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["OK"].isEnabled)
-        XCTAssertTrue(app.staticTexts["Not a colour yet"].exists)
         field.typeText("\n")
         XCTAssertFalse(
             app.buttons["OK"].waitForNonExistence(timeout: 2), "Return on a partial colour leaves the dialog open")

@@ -54,6 +54,18 @@ extension XCUIApplication {
         send(Self.usage(key), file: file, line: line)
     }
 
+    /// Command-[, iPadOS's Back, for a test that looks at the focus after it: `typeKey` takes away the keyboard
+    /// `UITestCase.lastingKeyboard` keeps attached, and iPadOS then drops the focus. It returns late, some 10 s
+    @MainActor
+    func goBackKeepingFocus(file: StaticString = #filePath, line: UInt = #line) {
+        XCUIElement.perform(withKeyModifiers: .command) {
+            Thread.sleep(forTimeInterval: 0.5)
+            self.send(0x2F, file: file, line: line)
+            // Taken before Command is let go
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+    }
+
     @MainActor
     private func send(_ usage: UInt32?, file: StaticString, line: UInt) {
         guard let usage else {

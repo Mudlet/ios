@@ -220,6 +220,7 @@ struct PackagesView: View {
                         title: title(package), name: package.name, version: package.version, author: package.author,
                         description: package.description, icon: nil)
                 }
+                .opensOnReturn()
                 .swipeActions { removeButton(package) }
                 .contextMenu { removeButton(package) }
                 if let windows, windows.offersShowAnyway(package) {

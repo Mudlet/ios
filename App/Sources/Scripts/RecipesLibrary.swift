@@ -156,6 +156,7 @@ struct RecipeOverview: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityHint(Text(.recipesChange))
             }
+            .opensOnReturn()
         }
     }
 }

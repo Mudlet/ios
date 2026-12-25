@@ -17,6 +17,7 @@ struct ErrorConsoleView: View {
                     NavigationLink(value: ScriptRoute.item(key)) {
                         EntryView(entry: entry)
                     }
+                    .opensOnReturn()
                 } else {
                     EntryView(entry: entry)
                 }
