@@ -112,6 +112,9 @@ struct ColourDialog: View {
                 }
             }
         }
+        // For its reading `stop`: a row made since the dialog opened, as the hue is where it was out of sight, takes no
+        // focus asked for by a state the dialog does not read
+        .onChange(of: stop) {}
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
