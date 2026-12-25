@@ -346,6 +346,7 @@ struct ScriptLibraryExtras: View {
                 }
             }
             .markedBeside(.variables)
+            .background(ArrowsProbe())
             ScriptLink(route: .errors) {
                 ErrorConsoleRowLabel(errors: errors)
             }
