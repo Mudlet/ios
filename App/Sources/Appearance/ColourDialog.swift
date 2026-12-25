@@ -43,7 +43,7 @@ struct ColourDialog: View {
                     PreviewRow(rgb: rgb, preview: preview, otherRgb: otherRgb)
                 }
                 Section {
-                    QuickPicks(rgb: rgb, mudlets: mudlets, onPick: take)
+                    QuickPicks(rgb: rgb, mudlets: mudlets, okTakesReturn: typedIsWhole, onPick: take)
                 } header: {
                     Text(.colourDialogQuickPicks).sectionHeading().accessibilityAddTraits(.isHeader)
                 }
@@ -239,6 +239,8 @@ struct ColourSwatch: View {
 private struct QuickPicks: View {
     let rgb: Int
     let mudlets: Int
+    /// OK is disabled else
+    let okTakesReturn: Bool
     let onPick: (Int) -> Void
 
     var body: some View {
@@ -263,7 +265,7 @@ private struct QuickPicks: View {
                 .buttonStyle(.plain)
                 // Before OK's default action, which has Return too, and gets it once the colour is picked
                 .onKeyPress(.return) {
-                    guard !selected else { return .ignored }
+                    if selected, okTakesReturn { return .ignored }
                     onPick(pick)
                     return .handled
                 }
