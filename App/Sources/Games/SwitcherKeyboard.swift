@@ -50,7 +50,7 @@ final class SwitcherKeyboard {
     /// Once nothing covers the screen, as a field asked for before is refused, and until the field keeps the focus, as
     /// `GameView.giveLineFocus` does. Calls `gone` where the field has gone: with its game closed in the switcher, as a
     /// password is asked for in the line's place, or with the start screen's list. Waits while a game the player closed
-    /// there is `closing`, as it would take the focus along as it goes, but not for long: the engine can refuse.
+    /// there is `closing`, as it would take the focus along as it goes.
     func giveBack(
         over cover: CoverProbe, listShown: Bool, closing: @escaping () -> Bool, gone: @escaping () -> Void
     ) {
@@ -58,17 +58,16 @@ final class SwitcherKeyboard {
         givingBack = Task {
             var held = 0
             var asked = 0
-            var waited = 0
             while held < 2, asked < 20 {
                 guard let field = loan.field, field.window != nil, listShown || !loan.inList else {
                     gone()
                     break
                 }
-                if closing(), waited < 20 {
-                    waited += 1
-                } else if field.isFirstResponder {
+                // Detached meanwhile: the on-screen keyboard would come up over the text
+                guard PadConditions.shared.hardwareKeyboard else { break }
+                if field.isFirstResponder {
                     held += 1
-                } else if !cover.covered {
+                } else if !cover.covered, !closing() {
                     // Had and lost, or another typed in: the player has gone elsewhere
                     guard held == 0, cover.typingInWindow == nil else { break }
                     asked += 1
