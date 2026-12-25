@@ -69,6 +69,18 @@ final class KeyboardListsUITests: UITestCase {
         screenshot(app, named: "keyboard-one-page-heading")
     }
 
+    @MainActor
+    func testProbeOnePagesWalk() throws {
+        let app = try openScreen("scriptsOnePage")
+        XCTAssertTrue(button(app, "You hit").waitForExistence(timeout: 30))
+        for step in 1...8 {
+            app.pressKey(.downArrow)
+            Thread.sleep(forTimeInterval: 0.6)
+            screenshot(app, named: "probe-one-page-\(step)")
+        }
+        XCTFail("PROBE is over")
+    }
+
     // Beside the library, where a row is no link that the list would walk by itself
     @MainActor
     func testAnItemsRowBesideItsPage() throws {
