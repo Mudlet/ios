@@ -245,7 +245,8 @@ struct RootView: View {
 
     /// To the field typed in as the switcher opened, or the shown game's line where that has gone
     private func giveKeyboardBack() {
-        switcherKeyboard.giveBack(over: cover, listShown: listShown) {
+        let closing = { closingShown.map { engine.openGames.game($0) != nil } ?? false }
+        switcherKeyboard.giveBack(over: cover, listShown: listShown, closing: closing) {
             guard let front, let game = engine.game(front) else { return }
             screens.state(for: game).takesKeyboard = true
         }
