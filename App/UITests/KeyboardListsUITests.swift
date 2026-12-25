@@ -151,7 +151,7 @@ final class KeyboardListsUITests: UITestCase {
         screenshot(app, named: "keyboard-history")
     }
 
-    // With the focus on no line, as a tap gives it to none
+    // As with the arrows, where a line has the focus already
     @MainActor
     func testEscapeEndsATappedSelectionBeforeItClosesTheSheet() throws {
         let app = try openSentGame()

@@ -30,6 +30,9 @@ struct SelectLinesSheet: View {
     @State private var listHeight: CGFloat = 0
     /// The line the list was taken to as it opened, the newest then, which a later height keeps at the bottom
     @State private var openedAt: ConsoleLine.ID?
+    /// The line with a hardware keyboard's focus: the newest as the sheet opens, and one tapped. With it on none iPadOS
+    /// takes Esc to close the sheet, whatever is selected
+    @FocusState private var focused: ConsoleLine.ID?
 
     var body: some View {
         let rows = shown
@@ -40,7 +43,7 @@ struct SelectLinesSheet: View {
                     row(line, selected: selection?.contains(Int64(line.id)) == true)
                 }
                 .listStyle(.plain)
-                // With the focus on a line, before iPadOS closes the sheet by it, which it does ahead of Stop selecting's
+                // Before iPadOS closes the sheet by it, which it does ahead of Stop selecting's
                 .onKeyPress(.escape) {
                     guard selection != nil else { return .ignored }
                     selection = nil
@@ -67,6 +70,7 @@ struct SelectLinesSheet: View {
                         guard !placeKept, let last else { return }
                         if openedAt == nil { openedAt = last.id }
                         proxy.scrollTo(last.id, anchor: .bottom)
+                        if focused == nil { focus(last.id) }
                         guard (try? await Task.sleep(for: .milliseconds(50))) != nil else { return }
                     }
                 }
@@ -141,10 +145,15 @@ struct SelectLinesSheet: View {
         SelectedLines.shown(game.lines, tail: game.tailLine, linesAdded: game.linesAdded)
     }
 
+    private func focus(_ line: ConsoleLine.ID) {
+        if PadConditions.shared.hardwareKeyboard { focused = line }
+    }
+
     private func row(_ line: ConsoleLine, selected: Bool) -> some View {
         let number = Int64(line.id)
         return Button {
             selection = selection?.extendTo(number) ?? LineSelection(number, number)
+            focus(line.id)
         } label: {
             HStack(alignment: .firstTextBaseline) {
                 Image(systemName: selected ? "checkmark.circle.fill" : "circle")
@@ -159,6 +168,7 @@ struct SelectLinesSheet: View {
         }
         .buttonStyle(ReachedByKeys())
         .buttonStyle(.plain)
+        .focused($focused, equals: line.id)
         .listRowBackground(selected ? Color.accentColor.opacity(0.15) : Color.clear)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityHint(selection == nil ? Text(.selectLinesFromHint) : Text(.selectLinesToHint))
