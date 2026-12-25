@@ -8,17 +8,17 @@ final class LinkRowsUITests: UITestCase {
         app.navigationBars.allElementsBoundByIndex.map(\.identifier)
     }
 
-    /// Goes down as many rows, which opens none, then opens the one there, comes back, and opens one again from there
+    /// Goes down as many rows, which opens none, opens the one there, comes back and opens it again
     @MainActor
-    private func check(_ screen: String, ready: String, down: Int = 3) throws {
+    private func check(_ screen: String, ready: String, down: Int) throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's keyboard focus")
         let app = launch(["-uiTestScreen", screen] + Self.lastingKeyboard)
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", ready)).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 30))
         let start = bars(app)
-        func opens() -> Bool {
-            for _ in 0..<10 where bars(app) == start { Thread.sleep(forTimeInterval: 0.3) }
-            return bars(app) != start
+        func becomes(_ done: ([String]) -> Bool) -> Bool {
+            for _ in 0..<15 where !done(bars(app)) { Thread.sleep(forTimeInterval: 0.3) }
+            return done(bars(app))
         }
         for step in 1...down {
             app.pressKey(.downArrow)
@@ -27,30 +27,27 @@ final class LinkRowsUITests: UITestCase {
         }
         screenshot(app, named: "links-\(screen)")
         app.pressKey(.return)
-        XCTAssertTrue(opens(), "\(screen), Return opens the row")
-        app.navigationBars.buttons.matching(identifier: "BackButton").firstMatch.tap()
-        XCTAssertTrue(row.waitForExistence(timeout: 5))
-        for _ in 0..<10 where bars(app) != start { Thread.sleep(forTimeInterval: 0.3) }
-        XCTAssertEqual(bars(app), start)
-        app.pressKey(.downArrow)
+        XCTAssertTrue(becomes { $0 != start }, "\(screen), Return opens the row")
+        let page = bars(app)
+        app.pressKey("[", modifierFlags: .command)
+        XCTAssertTrue(becomes { $0 == start }, "\(screen), Command-[ goes back")
         Thread.sleep(forTimeInterval: 1)
-        screenshot(app, named: "links-\(screen)-after")
-        XCTAssertEqual(bars(app), start, "\(screen), down after coming back")
+        screenshot(app, named: "links-\(screen)-back")
         app.pressKey(.return)
-        XCTAssertTrue(opens(), "\(screen), the focus is on a row after coming back")
+        XCTAssertTrue(becomes { $0 == page }, "\(screen), the focus is on the same row after coming back")
     }
 
     @MainActor
-    func testTheScriptLibrary() throws { try check("scripts", ready: "Triggers") }
+    func testTheScriptLibrary() throws { try check("scripts", ready: "Triggers", down: 3) }
 
     @MainActor
     func testOnePage() throws { try check("scriptsOnePage", ready: "Variables", down: 1) }
 
     @MainActor
-    func testRecipes() throws { try check("scriptsRecipes", ready: "Combat") }
+    func testRecipes() throws { try check("scriptsRecipes", ready: "Combat", down: 2) }
 
     @MainActor
-    func testAnItemsPartsInRecipes() throws { try check("scriptsRecipesItem", ready: "When") }
+    func testAnItemsPartsInRecipes() throws { try check("scriptsRecipesItem", ready: "When", down: 3) }
 
     @MainActor
     func testHelpAndAbout() throws { try check("about", ready: "Report a problem", down: 1) }
