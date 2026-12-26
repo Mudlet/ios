@@ -193,6 +193,10 @@ final class ScriptDesignsUITests: UITestCase {
         let renamed = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'You hits'")).firstMatch
         XCTAssertTrue(renamed.waitForNonExistence(timeout: 5), "undone")
         XCTAssertTrue(hit.exists)
+        let problem = app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH 'You hit' AND label CONTAINS 'Line 1 does not compile'")
+        ).firstMatch
+        XCTAssertTrue(problem.waitForNonExistence(timeout: 5), "and nothing is wrong with its Lua")
 
         let search = app.searchFields.firstMatch
         search.tap()
@@ -212,9 +216,6 @@ final class ScriptDesignsUITests: UITestCase {
         lua.tap()
         lua.typeText("(")
         app.pressKey("s", modifierFlags: .command)
-        let problem = app.buttons.matching(
-            NSPredicate(format: "label BEGINSWITH 'You hit' AND label CONTAINS 'Line 1 does not compile'")
-        ).firstMatch
         XCTAssertTrue(problem.waitForExistence(timeout: 30), "its row says what is wrong with its Lua")
         screenshot(app, named: "one-page-folded")
     }
