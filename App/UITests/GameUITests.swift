@@ -183,6 +183,36 @@ final class GameUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["This takes effect the next time you connect."].waitForExistence(timeout: 5))
     }
 
+    // A field keeps what is typed in it until it is left, and then wrote it over what the button had set
+    @MainActor
+    func testNoBordersIsNotUndoneByTheFieldStillTypedIn() throws {
+        // A hardware keyboard, as the on-screen one would cover the button, and a scroll to it can have the field left
+        let app = launch(["-uiTestScreen", "settingsHub"] + Self.lastingKeyboard)
+        let search = app.searchFields["Search settings"]
+        XCTAssertTrue(search.waitForExistence(timeout: 30))
+        search.tap()
+        search.typeText("Right border")
+        let found = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Right border width'")).firstMatch
+        XCTAssertTrue(found.waitForExistence(timeout: 5))
+        found.tap()
+        let field = app.textFields["Right border width"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        let clear = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'No borders'")).firstMatch
+        scrollTo(clear, in: app)
+        XCTAssertTrue(field.isHittable, "over the button")
+        tapOnceStill(field)
+        field.typeText("2")
+        let typed = field.value as? String
+        XCTAssertNotEqual(typed, "0")
+        XCTAssertTrue(clear.isHittable, "in view with the field")
+        clear.tap()
+        // As the field keeps the focus. Return leaves it
+        field.typeText("\n")
+        let cleared = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value == '0'"), object: field)
+        XCTAssertEqual(XCTWaiter().wait(for: [cleared], timeout: 5), .completed, "not \(typed ?? "") again")
+    }
+
     @MainActor
     func testTheGameMenuOpensTheGamesPackages() throws {
         let app = openGame()
