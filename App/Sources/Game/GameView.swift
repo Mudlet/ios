@@ -539,6 +539,16 @@ struct GameView: View {
             opening: settingsOpening
         )
         .onChange(of: settingsShown) { if !settingsShown { settingsOpening = nil } }
+        // The scripts keep what is changed in them and not applied. What the game asks stays: it is for the player to
+        // answer
+        .putAwayForAGame {
+            scriptsShown = false
+            packagesShown = false
+            extrasShown = false
+            selectingLines = false
+            settingsShown = false
+            aboutShown = false
+        }
         .refusalAlert($refusal)
     }
 

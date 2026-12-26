@@ -32,6 +32,7 @@ struct RootView: View {
     @State private var lateRefusal: String?
     /// Those still to be told, in turn: more than one game may not come back as the app starts
     @State private var refusalsWaiting: [String] = []
+    @State private var brought = BroughtForward()
     @State private var cover = CoverProbe()
     @State private var windowSize = CGSize.zero
     @Environment(\.dynamicTypeSize) private var dynamicType
@@ -176,13 +177,15 @@ struct RootView: View {
         .onAppear {
             // Another game's screen reads from the engine as it appears
             GameNotifications.shared.opened = { name in
-                if engine.control.isFree { return show(name, fromRight: nil, fromGame: false) }
+                if engine.control.isFree { return bringForward(name) }
                 guard engine.game(name) != nil else { return false }
-                engine.control.whenFree("notification") { _ = show(name, fromRight: nil, fromGame: false) }
+                engine.control.whenFree("notification") { _ = bringForward(name) }
                 return true
             }
         }
         .onChange(of: engine.openGames.names) { GameNotifications.shared.gamesChanged() }
+        .onChange(of: transfers.linkShown) { brought.again() }
+        .environment(brought)
         // Shown as the app starts, as Android's MainActivity does before Android asks, once this window's notice of how
         // the last run ended is out of the way: asked again then, as another window may have had the answer meanwhile
         .task(id: noticeUp) {
@@ -232,6 +235,14 @@ struct RootView: View {
         guard engine.setFront(name) else { return false }
         arrival = fromRight.map { GameArrival(name: name, fromRight: $0) }
         showGame(name, switching: true, fromGame: fromGame)
+        return true
+    }
+
+    /// Switches to the open game a notification was tapped for, out from behind what this window has up
+    private func bringForward(_ name: String) -> Bool {
+        guard show(name, fromRight: nil, fromGame: false) else { return false }
+        showingGames = false
+        brought.again()
         return true
     }
 

@@ -104,7 +104,8 @@ final class NotificationTapUITests: UITestCase {
         press("Triggers")
         app.buttons["Add"].tap()
         // The menu's, with its symbol, and not the button that is there for Command-N alone
-        tapOnceStill(app.buttons.matching(NSPredicate(format: "label == 'New Item' AND identifier == 'bolt'")).firstMatch)
+        tapOnceStill(
+            app.buttons.matching(NSPredicate(format: "label == 'New Item' AND identifier == 'bolt'")).firstMatch)
         let asked = app.alerts.textFields.firstMatch
         XCTAssertTrue(asked.waitForExistence(timeout: 5))
         asked.typeText("Dodge")

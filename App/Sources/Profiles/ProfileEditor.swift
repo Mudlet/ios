@@ -126,6 +126,12 @@ struct ProfileEditor: View {
             || proxyEdited || diagonals != diagonalsHeld
     }
 
+    /// A new game's, with nothing filled in yet
+    private var untouched: Bool {
+        !fromLink && savedAs == nil && profile == Profile() && portText == String(Profile().port) && password.isEmpty
+            && diagonals == diagonalsHeld
+    }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -331,9 +337,8 @@ struct ProfileEditor: View {
                 Text(.profileDeleteMessage)
             }
             .closeGameQuestion($closing, close: close)
-            .onChange(of: transfers.linkShown) {
-                // A game a link opened from another app would be behind it
-                if !unsaved { dismiss() }
+            .putAwayForAGame {
+                if original == nil ? untouched : !unsaved { dismiss() }
             }
         }
     }
