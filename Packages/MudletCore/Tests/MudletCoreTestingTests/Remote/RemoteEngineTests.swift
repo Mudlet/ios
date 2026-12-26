@@ -13,6 +13,9 @@ struct RemoteEngineTests {
     init() {
         var timing = RemoteLink.Timing()
         timing.retry = { _ in .milliseconds(1) }
+        // None of the link's own: on a slow machine one comes between the engine's, and after more a quiet PC is
+        // taken for gone
+        timing.ping = .seconds(3600)
         engine = RemoteEngine(link: RemoteLink(wayIn: wayIn, timing: timing))
         engine.frontend = frontend
     }
