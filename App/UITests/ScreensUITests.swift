@@ -205,6 +205,23 @@ final class ScreensUITests: UITestCase {
 
     // With an error a second, the newest is followed until the player scrolls back to read, and again from the end
     @MainActor
+    func testLook() throws {
+        for variant in 0...1 {
+            let app = launch(["-uiTestScreen", "errorConsoleFilling", "-errVariant", String(variant)])
+            XCTAssertTrue(app.navigationBars["Error Console"].waitForExistence(timeout: 30))
+            Thread.sleep(forTimeInterval: 3)
+            app.swipeDown()
+            screenshot(app, named: "look-\(variant)-1")
+            app.swipeDown()
+            Thread.sleep(forTimeInterval: 1)
+            screenshot(app, named: "look-\(variant)-2")
+            app.buttons["look"].tap()
+            Thread.sleep(forTimeInterval: 1)
+            print("LOOK \(variant)", (app.buttons["look"].value as? String ?? "").replacingOccurrences(of: "|", with: "\nLOOK "))
+        }
+    }
+
+    @MainActor
     func testTheErrorConsoleStaysWhereThePlayerReads() throws {
         let app = launch(["-uiTestScreen", "errorConsoleFilling"])
         XCTAssertTrue(app.navigationBars["Error Console"].waitForExistence(timeout: 30))

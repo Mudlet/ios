@@ -6,6 +6,23 @@ import UIKit
 /// raised since it loaded or was cleared, the newest at the foot, with what raised it. An entry whose item the library
 /// has opens that item's page. The list goes to each new one while its end is in view. Scrolled back, it stays as it is
 /// until the player is at its end again. VoiceOver says each new error once while it shows, and of several how many came.
+@MainActor @Observable final class ErrLook {
+    static let shared = ErrLook()
+    var lines: [String] = []
+    static func say(_ s: String) {
+        shared.lines.append(String(format: "%.2f ", Date().timeIntervalSince1970.truncatingRemainder(dividingBy: 100)) + s)
+        if shared.lines.count > 120 { shared.lines.removeFirst() }
+    }
+    static let variant = UserDefaults.standard.integer(forKey: "errVariant")
+}
+
+struct WheelIf: ViewModifier {
+    let turned: () -> Void
+    func body(content: Content) -> some View {
+        if ErrLook.variant == 1 { content } else { content.gesture(WheelTurn { turned() }) }
+    }
+}
+
 struct ErrorConsoleView: View {
     let errors: ErrorConsole
     let library: ScriptLibrary
@@ -79,6 +96,7 @@ struct ErrorConsoleView: View {
             }
             // A scroll of the player's is a touch's, VoiceOver's or a keyboard's, which animate, as the app's own does not
             .onScrollPhaseChange { _, phase, context in
+                ErrLook.say("phase \(phase) below \(Int(Extent(context.geometry, newest: nil).below))")
                 playerScrolls = [.interacting, .decelerating, .animating].contains(phase)
                 if playerScrolls { hold() }
                 if phase == .idle, Extent(context.geometry, newest: nil).atEnd { held = nil }
@@ -86,6 +104,7 @@ struct ErrorConsoleView: View {
             .onScrollGeometryChange(for: Extent.self) {
                 Extent($0, newest: shown.last?.n)
             } action: { was, now in
+                ErrLook.say("geo above \(Int(now.above)) below \(Int(now.below)) h \(Int(now.height)) n \(now.newest ?? 0)")
                 atEnd = now.atEnd
                 if playerScrolls || notch != nil { return }
                 if atEnd {
@@ -102,8 +121,9 @@ struct ErrorConsoleView: View {
                 }
             }
             // Whose notches may move the list without a phase, or not at all where it is at its end
-            .gesture(
-                WheelTurn {
+            .modifier(
+                WheelIf {
+                    ErrLook.say("wheel")
                     hold()
                     let this = UUID()
                     notch = this
@@ -147,6 +167,7 @@ struct ErrorConsoleView: View {
             }
         }
         .navigationTitle(Text(.errorsTitle))
+        .safeAreaInset(edge: .bottom) { LookText(held: held != nil) }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
@@ -180,8 +201,18 @@ struct ErrorConsoleView: View {
         }
     }
 
+    private struct LookText: View {
+        let held: Bool
+        @State private var text = ""
+        var body: some View {
+            Button("look") { text = "HELD \(held)|" + ErrLook.shared.lines.joined(separator: "|") }
+                .accessibilityValue(Text(verbatim: text)).accessibilityIdentifier("look")
+        }
+    }
+
     /// Keeps the list as it is; an empty one has nothing to be read
     private func hold() {
+        ErrLook.say("hold was \(held != nil)")
         if held == nil, !errors.entries.isEmpty { held = errors.entries }
     }
 
@@ -197,6 +228,7 @@ struct ErrorConsoleView: View {
 
     private func scrollToNewest(_ reader: ScrollViewProxy) {
         guard let last = errors.entries.last else { return }
+        ErrLook.say("scrollTo \(last.n)")
         // Animated, as within a rotation's change, it would look like the player's
         var still = Transaction()
         still.disablesAnimations = true
