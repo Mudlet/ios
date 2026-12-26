@@ -35,6 +35,37 @@ final class ScriptDesignsUITests: UITestCase {
         XCTAssertTrue(name.waitForNonExistence(timeout: 5), "from another field, the library's search")
     }
 
+    // Else the foot stands where the keyboard was, over nothing
+    @MainActor
+    func testTheLibrarysFootIsAtTheBottomAfterTypingInAnItem() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "an iPad has the item beside the library")
+        // Workbench's is over the search field, and that of the current design's folder at the very bottom
+        for screen in ["scriptsWorkbench", "scripts"] {
+            let app = launch(["-uiTestScreen", screen])
+            for name in (screen == "scripts" ? ["Triggers"] : []) + ["Combat"] {
+                let folder = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+                XCTAssertTrue(folder.waitForExistence(timeout: 30), name)
+                tapOnceStill(folder)
+            }
+            let item = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'You hit'")).firstMatch
+            XCTAssertTrue(item.waitForExistence(timeout: 10))
+            let strip = app.buttons["gameStrip"]
+            XCTAssertTrue(strip.waitForExistence(timeout: 10))
+            let stood = strip.frame
+            tapOnceStill(item)
+            let field = screen == "scripts" ? app.textFields["Name"] : app.textViews["Lua"]
+            XCTAssertTrue(field.waitForExistence(timeout: 10))
+            field.tap()
+            XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10))
+            app.navigationBars.buttons.firstMatch.tap()
+            XCTAssertTrue(item.waitForExistence(timeout: 10))
+            XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10))
+            Thread.sleep(forTimeInterval: 1)
+            screenshot(app, named: "\(screen)-after-typing")
+            XCTAssertEqual(strip.frame, stood, screen)
+        }
+    }
+
     // As on Android: from the question Back asks, and from the page's menu, here a part's in Recipes
     @MainActor
     func testALookAtTheGameKeepsWhatWasChangedInAnItem() throws {
