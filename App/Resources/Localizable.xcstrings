@@ -22819,6 +22819,30 @@
         }
       }
     },
+    "settingsSearchAll" : {
+      "comment" : "In the menu Search in, over the results of the settings' search: every game's settings and the app's",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All"
+          }
+        }
+      }
+    },
+    "settingsSearchIn" : {
+      "comment" : "The label of a menu over the results of the settings' search, set to All or to where it looks alone: a game, New games or the app",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search in"
+          }
+        }
+      }
+    },
     "settingsSearchNone" : {
       "comment" : "%@ is what the player searched the settings for",
       "extractionState" : "manual",

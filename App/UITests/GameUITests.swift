@@ -211,6 +211,28 @@ final class GameUITests: UITestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [cleared], timeout: 5), .completed, "not \(typed ?? "") again")
     }
 
+    // A game's setting is found for the game and for the games to come
+    @MainActor
+    func testTheSettingsSearchLooksInOneGameAlone() throws {
+        let app = launch(["-uiTestScreen", "settingsHub"])
+        let search = app.searchFields["Search settings"]
+        XCTAssertTrue(search.waitForExistence(timeout: 30))
+        search.tap()
+        search.typeText("GMCP")
+        let found = app.switches.matching(NSPredicate(format: "label ENDSWITH ', GMCP'"))
+        XCTAssertTrue(found.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(found.count, 2)
+        let place = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Search in'")).firstMatch
+        XCTAssertTrue(place.exists)
+        place.tap()
+        tapOnceStill(app.buttons["Fake"].firstMatch)
+        let one = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == 1"), object: found)
+        XCTAssertEqual(XCTWaiter().wait(for: [one], timeout: 5), .completed)
+        XCTAssertTrue(found.firstMatch.label.hasPrefix("Fake"), found.firstMatch.label)
+        screenshot(app, named: "settings-search-in-game")
+        try audit(app)
+    }
+
     @MainActor
     func testTheGameMenuOpensTheGamesPackages() throws {
         let app = openGame()

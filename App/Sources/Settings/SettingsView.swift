@@ -3,12 +3,13 @@ import SwiftUI
 
 /// The settings: each open game's pages, then those of what games added in the app start with ("New games"), then the
 /// app's own. A search lists every row it finds with where it lives: a switch turns where it is found, any other opens
-/// its page at it. Command-F goes to the search. At compact width the pages are pushed on a stack of its own; at
-/// regular width they are a sidebar beside the page chosen. The page chosen and the search outlive a change of width.
-/// `close`, in a toolbar whatever the width, and Escape put it away. `settingsScreen` presents it: from the profile
-/// list with every open game's pages; opened from a game, it has that game's pages and the app's own, without "New
-/// games", as Android's opened from a game, and may open at a page's row. A change to one of `games` that Mudlet reads
-/// as it connects, while it is connected, is said in a toast (`nextConnectionNotice`).
+/// its page at it. It looks in every section, or the one picked over the results. Command-F goes to the search. At
+/// compact width the pages are pushed on a stack of its own; at regular width they are a sidebar beside the page
+/// chosen. The page chosen and the search outlive a change of width. `close`, in a toolbar whatever the width, and
+/// Escape put it away. `settingsScreen` presents it: from the profile list with every open game's pages; opened from a
+/// game, it has that game's pages and the app's own, without "New games", as Android's opened from a game, and may open
+/// at a page's row. A change to one of `games` that Mudlet reads as it connects, while it is connected, is said in a
+/// toast (`nextConnectionNotice`).
 struct SettingsView: View {
     let settings: AppSettings
     /// Those open as the settings were: one that opens or closes under them neither moves the page shown to another
@@ -19,6 +20,8 @@ struct SettingsView: View {
 
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var query = ""
+    /// The section the search looks in, nil for all
+    @State private var searched: String?
     @State private var navigation: SettingsNavigation
     @FocusState private var searchFocused: Bool
 
@@ -105,7 +108,8 @@ struct SettingsView: View {
                     }
                 }
             } else {
-                SearchResults(query: query, sections: sections, pushes: selection == nil, reread: reread)
+                SearchResults(
+                    query: query, sections: sections, section: $searched, pushes: selection == nil, reread: reread)
             }
         }
         .navigationTitle(Text(.settingsTitle))
@@ -242,12 +246,15 @@ private struct PageLink: View {
 private struct SearchResults: View {
     let query: String
     let sections: [HubSection]
+    /// The one looked in, nil for all
+    @Binding var section: String?
     /// As `PageLink`'s
     let pushes: Bool
     let reread: () -> Void
 
     var body: some View {
-        let found: [SearchResult] = sections.flatMap { section in
+        let searched = sections.filter { section == nil || $0.id == section }
+        let found: [SearchResult] = searched.flatMap { section in
             section.pages.flatMap { page in
                 page.rows(inGame: section.gameName != nil)
                     .filter { row in
@@ -259,6 +266,17 @@ private struct SearchResults: View {
             }
         }
         Group {
+            // A menu, as Android's chips would be out of sight past the first games
+            Picker(selection: $section) {
+                Text(.settingsSearchAll).tag(String?.none)
+                ForEach(sections) { section in
+                    Text(verbatim: section.place).tag(String?.some(section.id))
+                }
+            } label: {
+                Text(.settingsSearchIn)
+            }
+            // The system's grey for what a menu is set to falls short of the contrast the audit asks
+            .tint(.primary)
             if found.isEmpty {
                 Text(.settingsSearchNone(query.trimmingCharacters(in: .whitespaces)))
                     .foregroundStyle(.secondary)
