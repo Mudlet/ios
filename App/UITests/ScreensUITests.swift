@@ -428,6 +428,27 @@ final class ScreensUITests: UITestCase {
     }
 
     @MainActor
+    func testTrim() throws {
+        let app = launch(["-uiTestScreen", "errorConsoleStorm"])
+        XCTAssertTrue(app.navigationBars["Error Console"].waitForExistence(timeout: 60))
+        var last = 0
+        for round in 0..<30 {
+            Thread.sleep(forTimeInterval: 5)
+            let now = try errorsShown(in: app).max() ?? 0
+            print("LOOK trim", round, now)
+            XCTAssertGreaterThan(now, last, "followed")
+            last = now
+            if now > 3200 { break }
+        }
+        XCTAssertGreaterThan(last, 2100, "past the trim")
+        app.swipeDown()
+        Thread.sleep(forTimeInterval: 1)
+        let read = try errorsShown(in: app)
+        Thread.sleep(forTimeInterval: 3)
+        XCTAssertEqual(try errorsShown(in: app), read)
+    }
+
+    @MainActor
     func testStorm() throws {
         let app = launch(["-uiTestScreen", "errorConsoleStorm"])
         XCTAssertTrue(app.navigationBars["Error Console"].waitForExistence(timeout: 60))
