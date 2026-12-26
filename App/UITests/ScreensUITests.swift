@@ -288,6 +288,17 @@ final class ScreensUITests: UITestCase {
         XCTAssertTrue(log.exists)
         screenshot(app, named: "settings-logging")
         try audit(app)
+        // The list's last text, which was not audited
+        var heights: [CGFloat] = []
+        for size in [[], Self.largestText] {
+            let app = launch(["-uiTestScreen", "settingsLogging"] + size)
+            let footer = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'The logs of this'")).firstMatch
+            XCTAssertTrue(app.navigationBars["Logging"].waitForExistence(timeout: 30))
+            for _ in 0..<30 where !footer.exists { app.swipeUp() }
+            XCTAssertTrue(footer.exists)
+            heights.append(footer.frame.height)
+        }
+        XCTAssertGreaterThan(heights[1], heights[0] * 1.5, "it grows")
     }
 
     @MainActor

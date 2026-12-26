@@ -86,7 +86,15 @@
             "settingsLogging": { context in
                 let folder = context.game.logFolder
                 try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                try? Data("<p>Welcome</p>".utf8).write(to: folder.appending(path: "2026-12-26#10-00-00.html"))
+                // Enough that the page is not at its foot where the newest is in view, as the audit takes a list's last
+                // text there for one that does not grow
+                for day in 15...26 {
+                    let file = folder.appending(path: "2026-12-\(day)#10-00-00.html")
+                    try? Data("<p>Welcome</p>".utf8).write(to: file)
+                    try? FileManager.default.setAttributes(
+                        [.modificationDate: Date(timeIntervalSince1970: 1_796_000_000 + Double(day) * 86_400)],
+                        ofItemAtPath: file.path)
+                }
                 return AnyView(
                     NavigationStack { SettingsPageView(page: .logging, owner: context.game.settings) }
                         .environment(context.engine))
