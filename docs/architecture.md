@@ -1948,7 +1948,8 @@ sits at the other end of the screen from the control, which is lit through the d
 neither touches nor keys, and VoiceOver reads the card alone, moving to each step's title. It shows once
 (`GameTourShown`), the first time a game's screen is up, and again after Help and about's Take a UI tour calls
 `GameTourShown.takeAgain()` and closes, as Android's does: the host reads the key through `@AppStorage`, so it starts
-once the game screen is uncovered, or at the next one opened. The UI tests hold it back with `-gameTourShown YES`
+once the game screen is uncovered, or at the next one opened. From the start screen that brings the game in front up,
+or says that the tour waits for a game. The UI tests hold it back with `-gameTourShown YES`
 (`UITestCase.noGameTour`), but for its own; the notices gallery (`-noticesGallery tour`) keeps a stand-in screen for
 the steps' UI tests.
 

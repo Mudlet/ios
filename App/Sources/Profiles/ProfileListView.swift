@@ -48,6 +48,7 @@ struct ProfileListView: View {
     @State private var showingRemote = false
     @State private var showingSettings = false
     @State private var showingAbout = false
+    @State private var tourWaits: ToastMessage?
     @State private var cover = CoverProbe()
     @State private var taps = RowTaps()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -382,7 +383,8 @@ struct ProfileListView: View {
             // Mudlet answers for no other's
             games: engine.games.filter { engine.isLoaded($0.name) }.map(\.settings)
         )
-        .aboutScreen(isPresented: $showingAbout, engine: engine)
+        .aboutScreen(isPresented: $showingAbout, engine: engine, showTour: showTour)
+        .toastNotice($tourWaits)
         // Not under what is presented over this screen, an editor say, which would drop it and leave its flag set
         .focusedSceneValue(\.openAbout, { if !cover.covered { showingAbout = true } })
         .focusedSceneValue(\.startScreen, inView ? actions : nil)
@@ -612,6 +614,18 @@ struct ProfileListView: View {
             }
         }
         .tint(.accentColor)
+    }
+
+    /// The tour is of the game screen: over the game in front, as on Android, or else over the next one opened, where
+    /// Android shows a game screen with no game
+    private func showTour() {
+        // Beside the list already
+        if isColumn, front != nil { return }
+        if let game = engine.openGames.front {
+            bringToFront(game)
+        } else {
+            tourWaits = ToastMessage(String(localized: .helpTourWaits))
+        }
     }
 
     private func bringToFront(_ name: String) {

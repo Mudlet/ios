@@ -3925,6 +3925,18 @@
         }
       }
     },
+    "helpTourWaits" : {
+      "comment" : "A notice on the start screen after \"Take a UI tour\", as no game is open: the tour is of the game screen",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The tour starts when you open a game."
+          }
+        }
+      }
+    },
     "helpVideos" : {
       "comment" : "Help and about > Help: a link to Mudlet's video tutorials on its website; desktop Mudlet's Help menu says the same",
       "extractionState" : "manual",
