@@ -55,6 +55,11 @@ struct GameView: View {
         aboutShown || settingsShown || scriptsShown || extrasShown || selectingLines || filesPicking
             || game.secureOffered || game.refusedCertificate != nil
     }
+    /// The same of what does not give the map in front its keys back itself, as Select text does
+    private var presentingOverMap: Bool {
+        aboutShown || settingsShown || scriptsShown || packagesShown || extrasShown || filesPicking
+            || game.secureOffered || game.refusedCertificate != nil
+    }
     @State private var settingsShown = false
     /// Whether the console's caret has the keyboard (the game's caret key)
     @State private var caret = false
@@ -539,7 +544,7 @@ struct GameView: View {
             opening: settingsOpening
         )
         .onChange(of: settingsShown) { if !settingsShown { settingsOpening = nil } }
-        .onChange(of: presenting || packagesShown) { _, up in
+        .onChange(of: presentingOverMap) { _, up in
             if !up { Task { await giveMapKeysBack() } }
         }
         .refusalAlert($refusal)
@@ -645,12 +650,15 @@ struct GameView: View {
         }
     }
 
-    /// Once what this screen presented has gone, which iPadOS gives the focus back to a field after, but not to the map
+    /// Once what this screen presented has gone: iPadOS then gives the focus back to a field or a list's row that had
+    /// it, but not to the map, which takes it only where nothing has a moment later
     private func giveMapKeysBack() async {
-        for _ in 0..<20 where cover.covered {
+        var clear = 0
+        for _ in 0..<30 where clear < 4 {
             guard (try? await Task.sleep(for: .milliseconds(100))) != nil else { return }
+            clear = cover.covered ? 0 : clear + 1
         }
-        guard mapInFront, !cover.covered, PadConditions.shared.hardwareKeyboard, !voiceOver else { return }
+        guard clear == 4, mapInFront, PadConditions.shared.hardwareKeyboard, !voiceOver, !cover.hasFocus else { return }
         mapFocusRequests += 1
     }
 

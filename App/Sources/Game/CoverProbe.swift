@@ -40,6 +40,9 @@ final class CoverProbe {
         view?.window?.windowScene?.focusSystem?.focusedItem as? UICollectionViewCell
     }
 
+    /// Whether anything in the probe's window has the keyboard: a field typed in, or a row or button the arrows came to
+    var hasFocus: Bool { typingInWindow != nil || view?.window?.windowScene?.focusSystem?.focusedItem != nil }
+
     /// Looked for in the views, as an action with no target finds only the first responder of the window with the keys,
     /// not that of an iPad's other one
     private static func typing(in view: UIView) -> UIView? {

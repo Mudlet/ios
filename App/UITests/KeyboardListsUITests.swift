@@ -318,6 +318,28 @@ final class KeyboardListsUITests: UITestCase {
         try checkTheMapsArrows(after: "Help and about")
     }
 
+    @MainActor
+    func testTheRoomSearchKeepsTheKeysAfterTheSettings() throws {
+        let app = try openScreen("mapCorner")
+        let map = app.navigationBars.buttons["Map"]
+        XCTAssertTrue(map.waitForExistence(timeout: 30))
+        map.tap()
+        let search = app.textFields["Find a room"]
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        search.tap()
+        search.typeText("ga")
+        app.buttons["Game"].tap()
+        tapOnceStill(app.buttons["gameMenuSettings"])
+        let close = app.buttons["Close"].firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 10))
+        app.pressKey(.escape)
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5))
+        // Longer than the map takes to ask for them
+        Thread.sleep(forTimeInterval: 2)
+        app.pressKey("t")
+        XCTAssertEqual(search.value as? String, "gat", "still typed in")
+    }
+
     /// Opens what the game menu's item names over the map in front, goes down in it, and closes it with Escape. `bar` is
     /// its title where it covers the whole screen, under which XCTest does not tell whether the menu can be tapped
     @MainActor

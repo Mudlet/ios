@@ -116,6 +116,11 @@
                     Color(uiColor: .systemBackground).ignoresSafeArea()
                         .sheet(isPresented: .constant(true)) { AppLanguageSheet() })
             },
+            "settingsHub": { context in
+                AnyView(
+                    SettingsView(settings: context.engine.settings, games: [context.game.settings], close: {})
+                        .environment(context.engine))
+            },
             // As in an iPad's window too narrow for two columns, which XCTest cannot make
             "settingsNarrow": { context in
                 AnyView(

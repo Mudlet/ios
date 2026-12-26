@@ -98,14 +98,14 @@ struct SettingsView: View {
                 ForEach(sections) { section in
                     Section {
                         ForEach(section.pages) { page in
-                            PageLink(page: page, section: section)
+                            PageLink(page: page, section: section, pushes: selection == nil)
                         }
                     } header: {
                         section.title
                     }
                 }
             } else {
-                SearchResults(query: query, sections: sections, reread: reread)
+                SearchResults(query: query, sections: sections, pushes: selection == nil, reread: reread)
             }
         }
         .navigationTitle(Text(.settingsTitle))
@@ -216,7 +216,8 @@ private struct HubSection: Identifiable {
 private struct PageLink: View {
     let page: SettingsPage
     let section: HubSection
-    @Environment(\.horizontalSizeClass) private var sizeClass
+    /// Over the list rather than beside it. Not by the size class here, which is the sidebar's
+    let pushes: Bool
 
     var body: some View {
         NavigationLink(value: SettingsDestination(section: section.id, page: page)) {
@@ -232,7 +233,7 @@ private struct PageLink: View {
             }
         }
         // A page beside the list may change as the arrows go down it; one pushed over it takes the list away
-        .opensOnReturn(sizeClass != .regular)
+        .opensOnReturn(pushes)
         .accessibilityElement(children: .combine)
     }
 }
@@ -241,6 +242,8 @@ private struct PageLink: View {
 private struct SearchResults: View {
     let query: String
     let sections: [HubSection]
+    /// As `PageLink`'s
+    let pushes: Bool
     let reread: () -> Void
 
     var body: some View {
@@ -262,6 +265,7 @@ private struct SearchResults: View {
             } else {
                 ForEach(found) { result in
                     ResultRow(result: result, reread: reread)
+                        .opensOnReturn(pushes)
                 }
             }
         }
