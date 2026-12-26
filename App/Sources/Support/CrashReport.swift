@@ -33,6 +33,7 @@ private struct CrashReport: ViewModifier {
             }
             .onAppear { appeared = true }
         }
+        .putAwayForAGame { if wanted { close() } }
         // SwiftUI drops a sheet asked for while something else is up, and never says so: asked for afresh until it shows,
         // as the player asked for it and what else is up goes in the end
         .task(id: wanted) {
