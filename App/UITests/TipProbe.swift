@@ -76,18 +76,22 @@ final class TipProbe: UITestCase {
             turn += 1
             Self.setTip(shown: !tip)
             let app = launch(["-uiTestScreen", "game", "-keyProbe", "YES"])
-            let line = app.textFields["Command"]
+            // As GameExtrasUITests.testTheSearchStepsWithCommandGAndClosesWithEscape, which lost one
+            app.buttons["Game"].tap()
+            app.buttons["Search the text"].tap()
+            let line = app.textFields["Search the game's text"]
             guard line.waitForExistence(timeout: 30) else {
                 Self.say("no line")
                 continue
             }
-            line.tap()
-            _ = app.keyboards.firstMatch.waitForExistence(timeout: 5)
             line.typeText("welcome")
             press(way, in: app)
             // Whatever comes late too
             Thread.sleep(forTimeInterval: 2.5)
-            let seen = app.buttons["Continue"].exists
+            let seen = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "label CONTAINS 'Speed up your typing' OR label == 'Continue'"))
+                .firstMatch.exists
+            Self.say("found \(app.staticTexts["Found"].exists)")
             if seen || !tip { Thread.sleep(forTimeInterval: seen ? 6 : 0) }
             Self.say("KEY \(way.rawValue)\(tip ? "Tip" : "")\(seen ? "Seen" : ""): done")
             for line in Self.log() { print("ATTACH     \(line)") }
