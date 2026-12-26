@@ -36,7 +36,7 @@ struct SettingsRowView: View {
                 choiceRow(setting)
                     .listRowBackground(found ? Color.accentColor.opacity(0.15) : nil)
             } header: {
-                SettingsRowLabel(row: row)
+                SettingsRowLabel(row: row).sectionHeading()
             } footer: {
                 SettingsHint(row: row).sectionFooter()
             }
