@@ -66,7 +66,7 @@ struct AboutView: View {
             }
             Section {
                 Text(.aboutFreeSoftware)
-                Link(destination: HelpLink.appSource) { Text(.aboutSourceApp) }
+                Link(destination: HelpLink.appSource(commit: Self.commit)) { Text(.aboutSourceApp) }
                 Link(destination: HelpLink.mudletSource(commit: engineInfo.commit)) { Text(.aboutSourceMudlet) }
                 Text(.aboutQtNotice)
                 Link(destination: HelpLink.qtSource) { Text(.aboutQtSource(HelpLink.qtVersion)) }
@@ -118,6 +118,11 @@ struct AboutView: View {
     static var build: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
     }
+
+    /// The commit build-ipa.sh built, with "-dirty" after it where the checkout had changes; empty for Xcode's builds
+    static var commit: String {
+        Bundle.main.object(forInfoDictionaryKey: "MudletCommit") as? String ?? ""
+    }
 }
 
 /// A component of the licence list: its name, and its version and licence under it.
@@ -168,6 +173,13 @@ struct HelpLink: Identifiable {
     static let mudletSource = page("https://github.com/Mudlet/Mudlet")
     /// LGPL-3.0's requirement that the player can relink the app with another Qt: CONTRIBUTING.md's steps
     static let qtRelink = page("https://github.com/Mudlet/ios/blob/main/CONTRIBUTING.md#relinking-with-your-own-qt")
+
+    /// The source this app was built from, its commit's tree, or the repository where no commit has just that. This
+    /// repository's commits have 64 digits, and GitHub has no page of one cut short
+    static func appSource(commit: String) -> URL {
+        guard commit.count == 64, commit.allSatisfy(\.isHexDigit) else { return appSource }
+        return URL(string: "https://github.com/Mudlet/ios/tree/\(commit)") ?? appSource
+    }
 
     /// The exact Mudlet the engine was built from, its commit's tree, or the repository where the commit is not known
     static func mudletSource(commit: String) -> URL {
