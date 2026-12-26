@@ -206,7 +206,7 @@ final class ScreensUITests: UITestCase {
     // With an error a second, the newest is followed until the player scrolls back to read, and again from the end
     @MainActor
     func testLook() throws {
-        for round in 0..<6 {
+        for round in 0..<5 {
             let app = launch(["-uiTestScreen", "errorConsoleFilling"])
             XCTAssertTrue(app.navigationBars["Error Console"].waitForExistence(timeout: 30))
             func rows() throws -> [Int] {

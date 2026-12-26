@@ -11,7 +11,7 @@ import UIKit
     var lines: [String] = []
     static func say(_ s: String) {
         shared.lines.append(String(format: "%.2f ", Date().timeIntervalSince1970.truncatingRemainder(dividingBy: 100)) + s)
-        if shared.lines.count > 120 { shared.lines.removeFirst() }
+        if shared.lines.count > 220 { shared.lines.removeFirst() }
     }
     static let variant = UserDefaults.standard.integer(forKey: "errVariant")
 }
@@ -99,12 +99,14 @@ struct ErrorConsoleView: View {
                 ErrLook.say("phase \(phase) below \(Int(Extent(context.geometry, newest: nil).below))")
                 playerScrolls = [.interacting, .decelerating, .animating].contains(phase)
                 if playerScrolls { hold() }
-                if phase == .idle, Extent(context.geometry, newest: nil).atEnd { held = nil }
+                if phase == .idle, Extent(context.geometry, newest: nil).atEnd { ErrLook.say("idle at end"); held = nil }
             }
             .onScrollGeometryChange(for: Extent.self) {
                 Extent($0, newest: shown.last?.n)
             } action: { was, now in
-                ErrLook.say("geo above \(Int(now.above)) below \(Int(now.below)) h \(Int(now.height)) n \(now.newest ?? 0)")
+                if abs(now.below - was.below) > 25 || now.newest != was.newest {
+                    ErrLook.say("geo above \(Int(now.above)) below \(Int(now.below)) h \(Int(now.height)) n \(now.newest ?? 0) scrolls \(playerScrolls) held \(held != nil)")
+                }
                 atEnd = now.atEnd
                 if playerScrolls || notch != nil { return }
                 if atEnd {
@@ -167,7 +169,7 @@ struct ErrorConsoleView: View {
             }
         }
         .navigationTitle(Text(.errorsTitle))
-        .safeAreaInset(edge: .bottom) { LookText(held: held != nil) }
+        .overlay(alignment: .topLeading) { LookText(held: held != nil) }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
