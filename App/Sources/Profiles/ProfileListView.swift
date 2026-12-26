@@ -620,12 +620,10 @@ struct ProfileListView: View {
     /// The tour is of the game screen: over the game in front, as on Android, or else over the next one opened, where
     /// Android shows a game screen with no game
     private func showTour() {
-        // Beside the list already
-        if isColumn, front != nil { return }
         used()
-        // The front one, unless it closes; and none while one loads, which is to be shown once it has
+        // The front one, unless it closes; and none in the place of one still to be shown
         let open = [engine.openGames.front].compactMap { $0 } + engine.openGames.names
-        if engine.loadingGames.isEmpty, let game = open.first(where: engine.isOpen) {
+        if !engine.showsAnother, let game = open.first(where: engine.isOpen) {
             bringToFront(game)
         } else {
             tourWaits = ToastMessage(String(localized: .helpTourWaits))
