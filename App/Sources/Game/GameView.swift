@@ -26,7 +26,7 @@ struct GameView: View {
     @State private var heardConnection: ConnectionState?
     // ⌘↓ on the input line, which is outside the console's ScrollViewReader: each one scrolls to the newest
     @State private var jumpRequests = 0
-    // The keys to the map in front, once Select text has closed over it
+    // The keys to the map in front, once what was over it has closed
     @State private var mapFocusRequests = 0
     // ⌘C there, while lines of the console are selected
     @State private var copyRequests = 0
@@ -54,6 +54,14 @@ struct GameView: View {
     private var presenting: Bool {
         aboutShown || settingsShown || scriptsShown || extrasShown || selectingLines || filesPicking
             || game.secureOffered || game.refusedCertificate != nil
+    }
+    /// What may be over the map in front, each by itself, as one may wait under another. Select text gives the map its
+    /// keys back itself
+    private var overMap: [Bool] {
+        [
+            aboutShown, settingsShown, scriptsShown, packagesShown, extrasShown, filesPicking, refusal != nil,
+            game.secureOffered, game.refusedCertificate != nil,
+        ]
     }
     @State private var settingsShown = false
     /// Whether the console's caret has the keyboard (the game's caret key)
@@ -93,6 +101,27 @@ struct GameView: View {
     }
 
     var body: some View {
+        everything
+            // The scripts close as by their Done, which keeps what was changed on an item's page and not applied. What
+            // the game asks stays: it is for the player to answer
+            .environment(\.inAGame, true)
+            .putAwayForAGame {
+                filesPicking = false
+                scriptsShown = false
+                packagesShown = false
+                extrasShown = false
+                selectingLines = false
+                settingsShown = false
+                aboutShown = false
+            }
+            .onChange(of: overMap) { before, now in
+                // One of them closes
+                if zip(before, now).contains(where: { $0 && !$1 }) { Task { await giveMapKeysBack() } }
+            }
+    }
+
+    /// Apart from the rest of the body, as the two in one are more than the compiler takes
+    private var everything: some View {
         BoundKeys(
             game: game, caret: caret, caretReachable: !mapInFront,
             onCaretKey: { if caret { leaveCaret("") } else { caret = true } },
@@ -539,18 +568,6 @@ struct GameView: View {
             opening: settingsOpening
         )
         .onChange(of: settingsShown) { if !settingsShown { settingsOpening = nil } }
-        // The scripts close as by their Done, which keeps what was changed on an item's page and not applied. What the
-        // game asks stays: it is for the player to answer
-        .environment(\.inAGame, true)
-        .putAwayForAGame {
-            filesPicking = false
-            scriptsShown = false
-            packagesShown = false
-            extrasShown = false
-            selectingLines = false
-            settingsShown = false
-            aboutShown = false
-        }
         .refusalAlert($refusal)
     }
 
@@ -652,6 +669,22 @@ struct GameView: View {
         } else {
             Task { await giveLineFocus() }
         }
+    }
+
+    /// Once nothing is over this screen: iPadOS then gives the focus back to a field or a list's row that had
+    /// it, but not to the map, which takes it only where nothing has a moment later
+    private func giveMapKeysBack() async {
+        // A keyboard connected meanwhile, or the map come to the front, has the map take the focus itself (`MapCanvas`)
+        guard mapInFront, PadConditions.shared.hardwareKeyboard, !voiceOver else { return }
+        var clear = 0
+        // What closes is gone well within that. What comes up in its place, a question say, asks again as it closes
+        for _ in 0..<50 where clear < 4 {
+            guard (try? await Task.sleep(for: .milliseconds(100))) != nil else { return }
+            // Under what covers the whole screen this is in no window
+            clear = cover.covered || !cover.inWindow ? 0 : clear + 1
+        }
+        guard clear == 4, mapInFront, !cover.hasFocus else { return }
+        mapFocusRequests += 1
     }
 
     /// Asks for the input line's focus until it stays: a request made while the last game's line, or the switcher, is

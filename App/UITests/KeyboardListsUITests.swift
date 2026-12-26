@@ -294,6 +294,93 @@ final class KeyboardListsUITests: UITestCase {
     }
 
     @MainActor
+    func testTheMapInFrontHasTheArrowsAgainAfterGameOptions() throws {
+        try checkTheMapsArrows(after: "Game options")
+    }
+
+    @MainActor
+    func testTheMapInFrontHasTheArrowsAgainAfterThePackages() throws {
+        try checkTheMapsArrows(after: "Packages of", bar: "Packages")
+    }
+
+    @MainActor
+    func testTheMapInFrontHasTheArrowsAgainAfterTheScripts() throws {
+        try checkTheMapsArrows(after: "Scripts of", bar: "Scripts")
+    }
+
+    @MainActor
+    func testTheMapInFrontHasTheArrowsAgainAfterTheSettings() throws {
+        try checkTheMapsArrows(after: "Settings")
+    }
+
+    @MainActor
+    func testTheMapInFrontHasTheArrowsAgainAfterHelp() throws {
+        try checkTheMapsArrows(after: "Help and about")
+    }
+
+    @MainActor
+    func testTheRoomSearchKeepsTheKeysAfterTheSettings() throws {
+        let app = try openScreen("mapCorner")
+        let map = app.navigationBars.buttons["Map"]
+        XCTAssertTrue(map.waitForExistence(timeout: 30))
+        map.tap()
+        let search = app.textFields["Find a room"]
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        search.tap()
+        search.typeText("ga")
+        app.buttons["Game"].tap()
+        tapOnceStill(app.buttons["gameMenuSettings"])
+        let close = app.buttons["Close"].firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 10))
+        app.pressKey(.escape)
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5))
+        // Longer than the map takes to ask for them
+        Thread.sleep(forTimeInterval: 2)
+        app.pressKey("t")
+        XCTAssertEqual(search.value as? String, "gat", "still typed in")
+    }
+
+    /// Opens what the game menu's item names over the map in front, goes down in it, and closes it with Escape. `bar` is
+    /// its title where it covers the whole screen, under which XCTest does not tell whether the menu can be tapped
+    @MainActor
+    private func checkTheMapsArrows(after item: String, bar: String? = nil) throws {
+        let app = try openScreen("mapCorner")
+        let map = app.navigationBars.buttons["Map"]
+        XCTAssertTrue(map.waitForExistence(timeout: 30))
+        map.tap()
+        XCTAssertTrue(app.textFields["Find a room"].waitForExistence(timeout: 10))
+        let choice = button(app, item)
+        // The scripts' is in the bar itself, where there is room
+        if !choice.exists { app.buttons["Game"].tap() }
+        XCTAssertTrue(choice.waitForExistence(timeout: 5))
+        choice.tap()
+        let menu = app.navigationBars.buttons["Game"]
+        func isUp(_ up: Bool) -> Bool {
+            guard let bar else { return menu.wait(for: \.isHittable, toEqual: !up, timeout: 10) }
+            let title = app.navigationBars[bar]
+            return up ? title.waitForExistence(timeout: 10) : title.waitForNonExistence(timeout: 10)
+        }
+        XCTAssertTrue(isUp(true))
+        Thread.sleep(forTimeInterval: 1)
+        app.pressKey(.downArrow)
+        app.pressKey(.downArrow)
+        screenshot(app, named: "keyboard-map-under-\(item)")
+        app.pressKey(.escape)
+        // Out of its search first, where the arrows came to that
+        if let bar, !app.navigationBars[bar].waitForNonExistence(timeout: 3) { app.pressKey(.escape) }
+        XCTAssertTrue(isUp(false), "Escape closes it")
+        let follow = app.buttons["Centre the map on you"].firstMatch
+        XCTAssertFalse(follow.exists)
+        // Pressed until it arrives, as the map has the keys back a moment after the sheet has gone
+        for _ in 0..<6 where !follow.exists {
+            app.pressKey(.rightArrow)
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        screenshot(app, named: "keyboard-map-after-\(item)")
+        XCTAssertTrue(follow.exists, "the map has the arrows again")
+    }
+
+    @MainActor
     func testTheLinesToSelect() throws {
         let app = try openSentGame()
         app.textFields["Command"].typeText("say")

@@ -1382,7 +1382,8 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   the colour dialog's quick picks, a room's colours and the words of a trigger made from a line. Select text's sheet
   takes the keys from the field under it while it shows (`SelectLinesPresenter`), and a search for rooms gives the first
   it shows the focus (`MapScreen`). A row that is a link to a page opens as the arrows come to it, as iPadOS has the list
-  select what has the focus: `opensOnReturn` leaves that to Return. The settings' sidebar changes its page so.
+  select what has the focus: `opensOnReturn` leaves that to Return. The settings' sidebar changes its page so, but not
+  their list in a window too narrow for both.
 - The first run with VoiceOver on asks over the start screen, once, whether to tell games a screen reader is in use
   (`ScreenReaderOffer`), as Android's `OfferScreenReaderSetting`: the answer is `advertiseScreenReader` for the games to
   come and each open now (`setForEveryGame`), and an answer or putting it away sets `screenReaderOffered`. The start

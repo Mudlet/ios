@@ -18,7 +18,7 @@ final class LinkRowsUITests: UITestCase {
     /// Goes to the row, down and then up, as the first arrow may come in anywhere, which opens none on the way. Then opens
     /// it, comes back, and goes on
     @MainActor
-    private func check(_ screen: String, row: String) throws {
+    private func check(_ screen: String, row: String, stepsAfter: Int = 3) throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's keyboard focus")
         let app = launch(["-uiTestScreen", screen] + Self.lastingKeyboard)
         XCTAssertTrue(
@@ -42,7 +42,7 @@ final class LinkRowsUITests: UITestCase {
         XCTAssertTrue(becomes { bars(app) == start }, "\(screen), Command-[ comes back")
         // At once where the page had a focus of its own. Else iPadOS shows none until the next arrow, which goes to the
         // row, or in the script library to the search over it
-        for step in 0..<3 where !becomes({ focused(app, row) }) {
+        for step in 0..<stepsAfter where !becomes({ focused(app, row) }) {
             app.pressKey(.downArrow)
             Thread.sleep(forTimeInterval: 0.7)
             XCTAssertEqual(bars(app), start, "\(screen), arrow \(step) after coming back")
@@ -77,6 +77,26 @@ final class LinkRowsUITests: UITestCase {
 
     @MainActor
     func testHelpAndAbout() throws { try check("about", row: "Report a problem") }
+
+    @MainActor
+    func testTheSettingsInANarrowWindow() throws {
+        // From the search over the list iPadOS goes on to the first row, and Sound is the seventh
+        try check("settingsNarrow", row: "Sound", stepsAfter: 9)
+    }
+
+    // Beside its page, the list changes it on the way, as iPadOS's own settings
+    @MainActor
+    func testTheSettingsSidebarChangesItsPageWithTheArrows() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's keyboard focus")
+        let app = launch(["-uiTestScreen", "settingsHub"] + Self.lastingKeyboard)
+        let first = app.navigationBars["Display & text"]
+        XCTAssertTrue(first.waitForExistence(timeout: 30))
+        for _ in 0..<4 where first.exists {
+            app.pressKey(.downArrow)
+            Thread.sleep(forTimeInterval: 0.7)
+        }
+        XCTAssertFalse(first.exists)
+    }
 
     @MainActor
     func testThePackages() throws { try check("packages", row: "Delete old profiles") }
