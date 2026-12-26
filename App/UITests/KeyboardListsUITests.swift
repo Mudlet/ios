@@ -104,6 +104,11 @@ final class KeyboardListsUITests: UITestCase {
         screenshot(app, named: "keyboard-fonts-last")
         app.pressKey(.return)
         XCTAssertTrue(added.wait(for: \.isSelected, toEqual: true, timeout: 5), "and coming back up to it")
+        // To the button beside it
+        app.pressKey(.rightArrow)
+        app.pressKey(.return)
+        XCTAssertTrue(added.waitForNonExistence(timeout: 5), "Return on the button removes the font")
+        screenshot(app, named: "keyboard-fonts-removed")
     }
 
     @MainActor
