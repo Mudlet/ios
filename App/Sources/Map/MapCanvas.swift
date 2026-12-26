@@ -16,6 +16,8 @@ import UIKit
 struct MapCanvas: View {
     let model: AppMapModel
     var takesFocus = false
+    /// Each asks for the hardware keyboard's focus, as of the room found that was picked, whose row has gone
+    var focusRequests = 0
 
     // A room within this many points of a touch is the one touched, as a room is smaller than a finger at a low zoom
     private static let tapReach = 24.0
@@ -121,6 +123,9 @@ struct MapCanvas: View {
             // One connected while the map shows, or back from its sleep: a turn later, once the map can take the focus
             .onChange(of: PadConditions.shared.hardwareKeyboard) { _, attached in
                 guard attached && takesFocus else { return }
+                Task { if cover.typingInWindow == nil { focused = true } }
+            }
+            .onChange(of: focusRequests) {
                 Task { if cover.typingInWindow == nil { focused = true } }
             }
             .onKeyPress(keys: [.upArrow, .downArrow, .leftArrow, .rightArrow]) { press in

@@ -14,7 +14,7 @@ import UIKit
 /// changes. Lines numbered by their `ConsoleLine.id`, so the selection stays on its lines as new ones come.
 struct SelectLinesSheet: View {
     let game: GameSession
-    /// Each of the input line's ⌘C and ⌘A, which has the keyboard's focus under the sheet
+    /// Each of the input line's ⌘C and ⌘A, which has the focus under the sheet where a keyboard came since it opened
     var copyRequests = 0
     var selectAllRequests = 0
 
@@ -84,7 +84,6 @@ struct SelectLinesSheet: View {
                         } label: {
                             Text(.selectLinesStop)
                         }
-                        .keyboardShortcut(.cancelAction)
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
@@ -93,13 +92,15 @@ struct SelectLinesSheet: View {
                     } label: {
                         Text(.selectLinesDone)
                     }
-                    .keyboardShortcut(selection == nil ? KeyboardShortcut.cancelAction : nil)
                 }
                 ToolbarItemGroup(placement: .bottomBar) {
                     actions(picked)
                 }
             }
         }
+        // With a hardware keyboard iPadOS closes a sheet by Esc itself, ahead of that button. While lines are selected it
+        // is Done that closes this one
+        .interactiveDismissDisabled(selection != nil && PadConditions.shared.hardwareKeyboard)
         .onChange(of: selection) { _, now in
             guard now != nil else { return }
             placeKept = true
@@ -125,6 +126,19 @@ struct SelectLinesSheet: View {
             }
         }
         .accessibilityIdentifier("selectLines")
+        .background {
+            // Esc, for one button and then for the other: not theirs, as a bar's button given a shortcut while it shows
+            // does not take it. Nor by their names, as a UI test finds it too, though VoiceOver does not
+            Button {
+                if selection == nil { dismiss() } else { selection = nil }
+            } label: {
+                Text(.selectLinesTitle)
+            }
+            .keyboardShortcut(.cancelAction)
+            .opacity(0)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
     }
 
     private func title(_ picked: SelectedLines) -> Text {
@@ -151,6 +165,7 @@ struct SelectLinesSheet: View {
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
+        .buttonStyle(ReachedByKeys())
         .buttonStyle(.plain)
         .listRowBackground(selected ? Color.accentColor.opacity(0.15) : Color.clear)
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -315,5 +330,46 @@ struct SelectedLines {
     func items(_ selection: LineSelection?) -> [SelectionItem] {
         guard let selection else { return count > 0 ? [.selectAll] : [] }
         return LineSelection.selectionItems(selection, firstLine: firstLine, count: count, oneTriggerLine: false)
+    }
+}
+
+/// The sheet over the game screen, and a hardware keyboard's keys while it shows: iPadOS leaves them with the field typed
+/// in under it, as under the switcher's popover
+struct SelectLinesPresenter: ViewModifier {
+    @Binding var shown: Bool
+    /// Not `shown`, which stays set where SwiftUI drops the sheet for another presentation
+    @Binding var up: Bool
+    let game: GameSession
+    /// The game screen's
+    let cover: CoverProbe
+    let copyRequests: Int
+    let selectAllRequests: Int
+    /// Gives the keys to the line, or to the map in front of it: the field they were taken from is no more, as a password
+    /// is asked for in its place, or there was none, as with the console's caret, which ends as a line of the sheet takes
+    /// the focus
+    let toGame: () -> Void
+
+    @State private var keyboard = SwitcherKeyboard()
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(isPresented: $shown) {
+                if keyboard.owed {
+                    keyboard.giveBack(over: cover, listShown: true, closing: { false }, gone: toGame)
+                } else if cover.typingInWindow == nil {
+                    toGame()
+                }
+            } content: {
+                SelectLinesSheet(game: game, copyRequests: copyRequests, selectAllRequests: selectAllRequests)
+                    .onAppear {
+                        up = true
+                        // Not as it is asked for: one dropped is not dismissed either, and would keep the keys
+                        // And not with VoiceOver, which goes over the lines by its own keys: the field's focus coming
+                        // back would cut off what it says of the lines copied
+                        if !voiceOver { keyboard.lend(from: cover, listShown: true) }
+                    }
+                    .onDisappear { up = false }
+            }
     }
 }
