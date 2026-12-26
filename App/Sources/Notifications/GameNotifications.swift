@@ -50,6 +50,24 @@ final class GameNotifications: NSObject, GameNotificationPosting {
         Self.log.notice("A tapped notification waits for its game to open: \(game, privacy: .private)")
     }
 
+    #if DEBUG
+        /// The name of the Darwin notification by which a UI test taps a notification about the game that the launch
+        /// argument `-notifiedGame` names: a real one needs iOS to have been asked first, once for every test
+        nonisolated static let tapForUITests = "org.mudlet.mudlet.uitests.tap"
+
+        func takeTapsForUITests() {
+            guard UserDefaults.standard.string(forKey: "notifiedGame") != nil else { return }
+            CFNotificationCenterAddObserver(
+                CFNotificationCenterGetDarwinNotifyCenter(), nil,
+                { _, _, _, _, _ in
+                    Task { @MainActor in
+                        guard let game = UserDefaults.standard.string(forKey: "notifiedGame") else { return }
+                        GameNotifications.shared.tapped(game)
+                    }
+                }, Self.tapForUITests as CFString, nil, .deliverImmediately)
+        }
+    #endif
+
     private var center: UNUserNotificationCenter { .current() }
     private nonisolated static let log = Logger(subsystem: "org.mudlet.mudlet", category: "Notifications")
 
