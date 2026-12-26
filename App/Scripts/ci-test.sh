@@ -52,6 +52,9 @@ for runtime, devices in listed["devices"].items():
 ' "$destination")
 if [ -n "$simulator" ]; then
   xcrun simctl bootstatus "$simulator" -b > /dev/null
+  xcrun simctl spawn "$simulator" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true
+  xcrun simctl shutdown "$simulator"
+  xcrun simctl bootstatus "$simulator" -b > /dev/null
   # Streamed during the tests, as `log show` after them reads the simulator's whole log: two minutes for ten of tests
   xcrun simctl spawn "$simulator" log stream --style compact --predicate \
     '(subsystem == "com.apple.BackBoard" AND category == "TouchEvents")
