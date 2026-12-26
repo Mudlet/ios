@@ -385,6 +385,10 @@ struct ProfileListView: View {
         )
         .aboutScreen(isPresented: $showingAbout, engine: engine, showTour: showTour)
         .toastNotice($tourWaits)
+        // Its game has come
+        .onChange(of: engine.openGames.front) { _, front in
+            if front != nil { tourWaits = nil }
+        }
         // Not under what is presented over this screen, an editor say, which would drop it and leave its flag set
         .focusedSceneValue(\.openAbout, { if !cover.covered { showingAbout = true } })
         .focusedSceneValue(\.startScreen, inView ? actions : nil)
@@ -621,9 +625,12 @@ struct ProfileListView: View {
     private func showTour() {
         // Beside the list already
         if isColumn, front != nil { return }
-        if let game = engine.openGames.front {
+        // One closing would open again
+        if let game = engine.openGames.front, !engine.closes(game) {
             bringToFront(game)
         } else {
+            // The Undo of a hide is where the notice shows
+            used()
             tourWaits = ToastMessage(String(localized: .helpTourWaits))
         }
     }
