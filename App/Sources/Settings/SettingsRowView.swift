@@ -12,16 +12,19 @@ struct SettingsRowView: View {
     /// last one did.
     let refusals: Int
     let found: Bool
+    /// Said over the label of a switch
+    let note: LocalizedStringResource?
     let focus: AccessibilityFocusState<String?>.Binding
 
     init(
-        row: SettingsRow, owner: any SettingsOwner, refusals: Int, found: Bool,
+        row: SettingsRow, owner: any SettingsOwner, refusals: Int, found: Bool, note: LocalizedStringResource? = nil,
         focus: AccessibilityFocusState<String?>.Binding, refused: @escaping @MainActor (EngineRefusal) -> Void
     ) {
         self.row = row
         self.owner = owner
         self.refusals = refusals
         self.found = found
+        self.note = note
         self.focus = focus
         self.refused = refused
     }
@@ -60,7 +63,10 @@ struct SettingsRowView: View {
         switch row.kind {
         case .toggle(let setting):
             Toggle(isOn: SettingsBinding.value(setting, of: owner, refused: refused)) {
-                SettingsRowLabel(row: row)
+                VStack(alignment: .leading, spacing: 2) {
+                    if let note { Text(note).font(.caption) }
+                    SettingsRowLabel(row: row)
+                }
             }
             .accessibilityFocused(focus, equals: row.id)
         case .choice(let setting):

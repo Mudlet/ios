@@ -86,6 +86,9 @@ final class GameSession: IFrontend {
     private(set) var secureOffered = false
     /// The certificate a secure connection was refused for, while the player has not answered for it
     private(set) var refusedCertificate: RefusedCertificate?
+    /// The certificate the last secure connection was refused for, answered for or not, which the game's Security
+    /// settings say; nil once one was let through
+    private(set) var lastRefusedCertificate: RefusedCertificate?
     /// The one the player put away unanswered: not asked again until another refusal, as on Android
     private var dismissedCertificate: RefusedCertificate?
 
@@ -689,6 +692,7 @@ final class GameSession: IFrontend {
 
     func certificateRefused(_ certificate: RefusedCertificate?) {
         if certificate == nil { dismissedCertificate = nil }
+        lastRefusedCertificate = certificate
         refusedCertificate = certificate == dismissedCertificate ? nil : certificate
     }
     func scriptsStopped(_ stopped: Bool) { scriptsStopped = stopped }

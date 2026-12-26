@@ -16963,6 +16963,18 @@
         }
       }
     },
+    "settingsCertificateLetsThrough" : {
+      "comment" : "A game's Security settings: over the name of a switch that would let the refused certificate through",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lets the refused certificate through"
+          }
+        }
+      }
+    },
     "settingsCharset" : {
       "comment" : "A switch on a game's Connection page, named after the protocol: whether Mudlet speaks CHARSET (the telnet option for agreeing on a text encoding) with the game. Keep \"CHARSET\".",
       "extractionState" : "manual",
@@ -22191,6 +22203,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "speech, speak, announce, voice, blind, screen reader"
+          }
+        }
+      }
+    },
+    "settingsRefusedCertificateText" : {
+      "comment" : "A game's Security settings: over the reasons the certificate was refused for",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This game's last secure connection was closed because its certificate did not pass the check:"
+          }
+        }
+      }
+    },
+    "settingsRefusedCertificateTitle" : {
+      "comment" : "A game's Security settings: the heading over the certificate its last secure connection was refused for",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certificate refused"
           }
         }
       }

@@ -8,6 +8,7 @@ struct SettingsPageView: View {
     let owner: any SettingsOwner
     let highlight: String?
 
+    @Environment(AppEngine.self) private var appEngine: AppEngine?
     @State private var refusal: EngineRefusal?
     @State private var refusals = 0
     @AccessibilityFocusState private var focusedRow: String?
@@ -33,12 +34,19 @@ struct SettingsPageView: View {
                             .foregroundStyle(.red)
                     }
                 }
+                if let refusedCertificate {
+                    refusedSection(refusedCertificate)
+                }
                 ForEach(rows) { row in
                     SettingsRowView(
-                        row: row, owner: owner, refusals: refusals, found: row.id == highlight, focus: $focusedRow,
+                        row: row, owner: owner, refusals: refusals, found: row.id == highlight,
+                        note: letsThrough.contains(row.id) ? .settingsCertificateLetsThrough : nil, focus: $focusedRow,
                         refused: refuse
                     )
                     .id(row.id)
+                }
+                if page == .logging, let game {
+                    LogList(folder: game.logFolder)
                 }
                 if let reset = reset {
                     Section {
@@ -66,6 +74,26 @@ struct SettingsPageView: View {
         .onAppear { owner.reread() }
         .navigationTitle(Text(SettingsText.title(page)))
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// The open game whose settings these are
+    private var game: GameSession? { owner.gameName.flatMap { appEngine?.game($0) } }
+
+    private var refusedCertificate: RefusedCertificate? { page == .security ? game?.lastRefusedCertificate : nil }
+
+    /// The switches that would let it through, marked as desktop highlights them
+    private var letsThrough: Set<String> { Set(refusedCertificate?.switches.map(\.key) ?? []) }
+
+    /// Over the switches, as desktop's "TLS/SSL secure connection" group has the certificate and its errors
+    private func refusedSection(_ certificate: RefusedCertificate) -> some View {
+        Section {
+            Text(.settingsRefusedCertificateText)
+            CertificateErrors(certificate: certificate)
+            CertificateFacts(certificate: certificate)
+            if certificate.others { Text(.certificateOnlyIgnoreAll) }
+        } header: {
+            Text(.settingsRefusedCertificateTitle).sectionHeading()
+        }
     }
 
     private var rows: [SettingsRow] {
