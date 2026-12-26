@@ -36,7 +36,7 @@ struct AppLanguageRow: View {
             SettingsRowLayout {
                 SettingsRowLabel(row: row)
                 if let current = AppLanguageList.current {
-                    Text(current.inItself).foregroundStyle(.secondary)
+                    Text(current.inItself).foregroundStyle(Color.primary)
                 }
             }
             .foregroundStyle(.primary)

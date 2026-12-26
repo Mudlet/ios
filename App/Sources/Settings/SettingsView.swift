@@ -104,7 +104,7 @@ struct SettingsView: View {
                             PageLink(page: page, section: section, pushes: selection == nil)
                         }
                     } header: {
-                        section.title
+                        section.title.sectionHeading()
                     }
                 }
             } else {
@@ -112,6 +112,7 @@ struct SettingsView: View {
                     query: query, sections: sections, section: $searched, pushes: selection == nil, reread: reread)
             }
         }
+        .accessibilityIdentifier(AccessibilityIDs.settingsPages)
         .navigationTitle(Text(.settingsTitle))
         // In a sidebar the system's own choice hides the field until the list is pulled down, with nothing to say so
         .searchable(
@@ -234,7 +235,6 @@ private struct PageLink: View {
                     Text(SettingsText.title(page))
                     Text(SettingsText.summary(page))
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
                 }
             } icon: {
                 Image(systemName: SettingsText.symbol(page))
@@ -283,7 +283,6 @@ private struct SearchResults: View {
             .tint(.primary)
             if found.isEmpty {
                 Text(.settingsSearchNone(query.trimmingCharacters(in: .whitespaces)))
-                    .foregroundStyle(.secondary)
             } else {
                 ForEach(found) { result in
                     ResultRow(result: result, reread: reread)
