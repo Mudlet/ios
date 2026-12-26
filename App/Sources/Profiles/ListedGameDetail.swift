@@ -102,4 +102,7 @@ enum AccessibilityIDs {
     static let gameMenuAbout = "gameMenuAbout"
     /// The game switcher's list, so a test tells its rows from the start screen's Open games, which read the same
     static let gameSwitcher = "gameSwitcher"
+    /// A button of the script library's that no one sees, there for its keyboard shortcut alone, and its words, which an
+    /// iPad's accessibility audit takes for text
+    static let unseenKey = "unseenKey"
 }

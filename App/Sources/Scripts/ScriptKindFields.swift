@@ -179,11 +179,14 @@ struct TriggerOptions: View {
                 }
             }
         }
+        // Color.primary: in a switch's second line, .primary is grey and fails the audit's contrast
         Toggle(isOn: $trigger.matchAll) {
             Text(.scriptsEveryOccurrence)
+            Text(.scriptsEveryOccurrenceHint).foregroundStyle(Color.primary)
         }
         Toggle(isOn: $trigger.filter) {
             Text(.scriptsOnlyPassMatches)
+            Text(.scriptsOnlyPassMatchesHint).foregroundStyle(Color.primary)
         }
         Stepper(value: $trigger.fireLength, in: 0...ScriptItemDetails.Trigger.maxFireLines) {
             Text(.scriptsKeepFiring(trigger.fireLength))
@@ -193,6 +196,7 @@ struct TriggerOptions: View {
     @ViewBuilder private var effects: some View {
         Toggle(isOn: $trigger.highlight) {
             Text(.scriptsHighlight)
+            Text(.scriptsHighlightHint).foregroundStyle(Color.primary)
         }
         if trigger.highlight {
             RGBPicker(title: .scriptsHighlightText, color: $trigger.highlightFg)
@@ -218,14 +222,7 @@ private struct PatternRow: View {
 
     var body: some View {
         VStack(alignment: .leading) {
-            Picker(selection: Binding(get: { pattern.type }, set: { pattern = pattern.with(type: $0) })) {
-                ForEach(TriggerPatternType.allCases, id: \.self) { type in
-                    Text(type.title).tag(type)
-                }
-            } label: {
-                Text(.scriptsPatternNumber(number))
-            }
-            .darkMenuValue()
+            typeMenu
             switch pattern.type {
             case .spacer:
                 Stepper(
@@ -237,8 +234,11 @@ private struct PatternRow: View {
             case .color:
                 AnsiColorPicker(title: .scriptsColorText, side: colorSide(\.foreground))
                 AnsiColorPicker(title: .scriptsColorBackground, side: colorSide(\.background))
+                if ColorPattern.parse(pattern.text).matchesNothing {
+                    Text(.scriptsColorNone).font(.footnote).foregroundStyle(Color.errorText)
+                }
             case .prompt:
-                EmptyView()
+                Text(pattern.type.hint).font(.footnote)
             default:
                 CommandField(title: .scriptsPatternText, text: $pattern.text)
             }
@@ -272,6 +272,36 @@ private struct PatternRow: View {
         }
     }
 
+    // Not a picker, whose choices have a name alone
+    private var typeMenu: some View {
+        Menu {
+            ForEach(TriggerPatternType.allCases, id: \.self) { type in
+                Toggle(
+                    isOn: Binding(
+                        get: { type == pattern.type }, set: { if $0 { pattern = pattern.with(type: type) } })
+                ) {
+                    Text(type.title)
+                    Text(type.hint)
+                }
+            }
+        } label: {
+            LabeledContent {
+                HStack(spacing: 4) {
+                    Text(pattern.type.title)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .imageScale(.small)
+                        .accessibilityHidden(true)
+                }
+                .foregroundStyle(Color.primary)
+            } label: {
+                Text(.scriptsPatternNumber(number))
+            }
+            .frame(minHeight: 44)
+            .contentShape(.rect)
+        }
+        .tint(.primary)
+    }
+
     private func colorSide(_ side: WritableKeyPath<ColorPattern, Int>) -> Binding<Int> {
         Binding(
             get: { ColorPattern.parse(pattern.text)[keyPath: side] },
@@ -300,6 +330,20 @@ extension TriggerPatternType {
         case .spacer: .scriptsPatternSpacer
         case .color: .scriptsPatternColor
         case .prompt: .scriptsPatternPrompt
+        }
+    }
+
+    /// What it matches
+    var hint: LocalizedStringResource {
+        switch self {
+        case .substring: .scriptsPatternSubstringHint
+        case .regex: .scriptsPatternRegexHint
+        case .startOfLine: .scriptsPatternStartOfLineHint
+        case .exact: .scriptsPatternExactHint
+        case .lua: .scriptsPatternLuaHint
+        case .spacer: .scriptsPatternSpacerHint
+        case .color: .scriptsPatternColorHint
+        case .prompt: .scriptsPatternPromptHint
         }
     }
 }
@@ -385,6 +429,8 @@ private struct AliasFields: View {
                 CommandField(title: .scriptsPatternRegex, text: $alias.pattern)
             } header: {
                 Text(.scriptsAliasPattern).sectionHeading()
+            } footer: {
+                Text(.scriptsAliasPatternHint).sectionFooter()
             }
         }
         if only == nil || only == .then { CommandSection(command: $alias.command) }
@@ -441,6 +487,8 @@ private struct TimerFields: View {
                 }
             } header: {
                 Text(.scriptsTimerTime).sectionHeading()
+            } footer: {
+                if timer.offset { Text(.scriptsTimerOffset).sectionFooter() }
             }
         }
         if only == nil || only == .then { CommandSection(command: $timer.command) }
@@ -575,7 +623,7 @@ private struct ButtonFields: View {
     var body: some View {
         switch part {
         case .package:
-            EmptyView()
+            Section { Text(.scriptsButtonPackage) }
         case .toolbar:
             Section {
                 Picker(selection: $button.location) {
@@ -624,6 +672,7 @@ private struct ButtonFields: View {
     private var pushDown: some View {
         Toggle(isOn: $button.pushDown) {
             Text(.scriptsButtonPushDown)
+            Text(.scriptsButtonPushDownHint).foregroundStyle(Color.primary)
         }
     }
 
@@ -637,6 +686,8 @@ private struct ButtonFields: View {
                 .accessibilityLabel(Text(.scriptsStyleSheet))
         } header: {
             Text(.scriptsStyleSheet).sectionHeading()
+        } footer: {
+            Text(.scriptsStyleSheetHint).sectionFooter()
         }
     }
 }
