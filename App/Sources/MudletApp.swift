@@ -16,7 +16,9 @@ struct MudletApp: App {
             PadConditions.setKeyboardForUITests()
             GameNotifications.shared.takeTapsForUITests()
             // XCTest waits for the app to be still before each step, which every sheet's and push's animation delays
-            if UserDefaults.standard.bool(forKey: "resetForUITests") {
+            if UserDefaults.standard.bool(forKey: "resetForUITests"),
+                !UserDefaults.standard.bool(forKey: "keepsAnimations")
+            {
                 UIView.setAnimationsEnabled(false)
             }
         #else
