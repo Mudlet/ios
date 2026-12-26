@@ -1573,7 +1573,7 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   while the game hides input, and makes a trigger from the one line selected, as the line's own menu does. Copy, Put on
   command line and Make a trigger close the sheet, as they end Android's selection, and too much text for one copy says
   so and keeps the selection. The apps that take text in Android's toolbar are the share sheet's on iOS.
-  - A drag with a mouse's or a trackpad's button held selects whole lines of the main console, as Android's
+- A drag with a mouse's or a trackpad's button held selects whole lines of the main console, as Android's
   `mouseSelect` does (`ConsoleMouseDrag`, whose pan the scroll view's own waits for), and scrolls at the console's top
   and bottom (`edgeScroll`) once it is moved towards them. The lines say where they are only while the mouse is dragged,
   as places that change with each scroll would cost every scroll. `ConsolePlace` keeps the selection, so a game switched

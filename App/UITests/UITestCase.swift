@@ -186,8 +186,8 @@ class UITestCase: XCTestCase {
     ///   an address ("Avalon.de", "here."), and findings that name no element, which leave nothing to fix;
     /// - the hit region of the game's own lines, whose links sit inline in its text, of a script's label, as large as
     ///   the script made it, which takes the taps about a smaller one where nothing else does (`LabelTouchArea`), and on
-    ///   an iPad of a search field's own buttons, such as its clear button, which UIKit draws at 20 points and the app
-    ///   cannot size;
+    ///   an iPad of a search field's own buttons, on an iPhone of its "Clear text" alone, each one's crop attached, which
+    ///   UIKit draws at 20 points and the app cannot size;
     /// - with `listRowsTextClipped`, "Text clipped" on a row's text the audit was seen to misread, its frame inside its
     ///   list's cell and the window, or on a bar title it was, inside its bar and clear of its buttons, each one's crop
     ///   attached to the result for a person to check (`keepsCrop`).
@@ -328,6 +328,10 @@ class UITestCase: XCTestCase {
                         Self.gameText.contains(element.identifier) || element.identifier == "scriptLabel"
                         || (onAnIPad && element.elementType == .button
                             && searchFields.contains { $0.contains(element.frame) })
+                        // iOS's own, 20 by 20 on an iPhone
+                        || (element.elementType == .button && element.label == "Clear text"
+                            && searchFields.contains { $0.contains(element.frame) }
+                            && self.keepsCrop(of: element, waived: "Hit area"))
                 case .sufficientElementDescription:
                     ignored =
                         Self.gameNames.contains(element.label) || underACover(element)
