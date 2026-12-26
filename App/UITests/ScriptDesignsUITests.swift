@@ -138,6 +138,35 @@ final class ScriptDesignsUITests: UITestCase {
         scrollTo(app.switches["Only pass matches"], in: app)
     }
 
+    @MainActor
+    func testASearchSaysWhereTheTextIsAndGoesIntoAFolderItFound() throws {
+        let app = launch(["-uiTestScreen", "scripts"])
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 30))
+        search.tap()
+        search.typeText("hit")
+        let hit = app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH 'You hit' AND label CONTAINS 'Lua, line 1'")
+        ).firstMatch
+        XCTAssertTrue(hit.waitForExistence(timeout: 5), "where in the trigger the text is")
+        XCTAssertTrue(app.switches["You hit"].exists, "with its switch")
+        screenshot(app, named: "scripts-search")
+        try audit(app, waiving: true)
+
+        search.tap()
+        search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3) + "Combat")
+        let combat = app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH 'Combat' AND label CONTAINS 'Triggers'")
+        ).firstMatch
+        XCTAssertTrue(combat.waitForExistence(timeout: 5))
+        combat.tap()
+        XCTAssertTrue(app.navigationBars["Combat"].waitForExistence(timeout: 5), "the folder's items")
+        XCTAssertTrue(
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'You hit'")).firstMatch
+                .waitForExistence(timeout: 5))
+        XCTAssertFalse(app.textFields["Name"].exists, "not its page")
+    }
+
     // The search the player was in is still there under the question, and must not take the tap
     @MainActor
     func testOneTapCancelsANewItemAskedForFromTheSearch() throws {
