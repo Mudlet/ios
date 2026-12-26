@@ -4,43 +4,107 @@ import UIKit
 
 /// The profile's error console (Android's ErrorConsoleScreen): each Lua error, printError() and debugc() its scripts
 /// raised since it loaded or was cleared, the newest at the foot, with what raised it. An entry whose item the library
-/// has opens that item's page. VoiceOver says each new error once while it shows.
+/// has opens that item's page. The list goes to each new one while its end is in view. Scrolled back, it stays where it
+/// is, and what comes is next to be read at its end. VoiceOver says each new error once while it shows, and of several
+/// how many came.
 struct ErrorConsoleView: View {
     let errors: ErrorConsole
     let library: ScriptLibrary
     @Binding var path: [ScriptRoute]
+    /// What the list shows: the console's entries and, while the player reads, those it has dropped since. Past what it
+    /// keeps, it drops its oldest for each new one, which would move the rows below
+    @State private var rows: [ErrorConsoleEntry]
+    @State private var follower = ListFollower()
+    /// How many rows there were as the player left the list's end, or as a full list was given what it had left out
+    @State private var readFrom = 0
+    /// The n of the newest entry when the console came up, or that VoiceOver was last told of
+    @State private var told: Int64 = 0
+    @State private var appeared = false
+
+    init(errors: ErrorConsole, library: ScriptLibrary, path: Binding<[ScriptRoute]>) {
+        self.errors = errors
+        self.library = library
+        _path = path
+        _rows = State(initialValue: errors.entries)
+    }
+
+    /// The newest entry and whose it is: another run of the game's numbers its own from 1, and may be at the same n. And
+    /// how many there are: those from before it was read come in front of what came since
+    private struct Newest: Equatable {
+        let console: ObjectIdentifier
+        let clears: Int
+        let count: Int
+        let n: Int64?
+    }
+
+    private var newest: Newest {
+        Newest(
+            console: ObjectIdentifier(errors), clears: errors.clears, count: errors.entries.count,
+            n: errors.entries.last?.n)
+    }
 
     var body: some View {
         ScrollViewReader { reader in
-            List(errors.entries, id: \.n) { entry in
-                if let key = ErrorConsole.item(entry) {
-                    NavigationLink(value: ScriptRoute.item(key)) {
+            List(rows, id: \.n) { entry in
+                Group {
+                    if let key = ErrorConsole.item(entry) {
+                        NavigationLink(value: ScriptRoute.item(key)) {
+                            EntryView(entry: entry)
+                        }
+                        .opensOnReturn()
+                    } else {
                         EntryView(entry: entry)
                     }
-                    .opensOnReturn()
-                } else {
-                    EntryView(entry: entry)
                 }
+                .followed(by: follower)
             }
             .overlay {
-                if errors.entries.isEmpty {
+                if rows.isEmpty {
                     ContentUnavailableView {
                         Text(.errorsEmpty)
                     }
                 }
             }
-            .onAppear {
-                if let last = errors.entries.last { reader.scrollTo(last.n, anchor: .bottom) }
-                errors.markSeen()
+            .onGeometryChange(for: CGSize.self) {
+                $0.size
+            } action: { _ in
+                follower.roomChanged()
             }
-            .onChange(of: errors.entries.last?.n) { _, last in
-                guard let last else { return }
-                withAnimation { reader.scrollTo(last, anchor: .bottom) }
-                let fresh = errors.entries.filter { !$0.debug }.suffix(errors.unseen)
-                if let newest = fresh.last {
-                    AccessibilityNotification.Announcement(String(localized: .errorsAnnounce(newest.message))).post()
+            .onAppear {
+                told = errors.entries.last?.n ?? 0
+                addNew()
+                if follower.follows { errors.markSeen() }
+                // At once: the follower finds the list by its first rows, which would be seen before
+                if !appeared, let last = rows.last { reader.scrollTo(last.n, anchor: .bottom) }
+                appeared = true
+            }
+            .onChange(of: follower.follows) { _, follows in
+                if !follows {
+                    readFrom = rows.count
+                } else if isFull, !news.isEmpty {
+                    // What a full list left out is next to be read
+                    follower.stay()
+                    rows += news
+                    readFrom = rows.count
                 }
-                errors.markSeen()
+            }
+            // What comes while the player reads is not seen until they are at the list's end
+            .onChange(of: follower.follows ? newest : nil) { _, newest in
+                if follower.follows, newest?.n != nil { errors.markSeen() }
+            }
+            .onChange(of: newest) { old, now in
+                // Emptied, or another run of the game's, whose engine numbers from 1 again: none of these is known
+                if old.console != now.console || old.clears != now.clears || now.n.map({ $0 < told }) == true {
+                    told = 0
+                    startAgain()
+                    follower.follow()
+                } else {
+                    addNew()
+                }
+                guard let last = now.n else { return }
+                let news = Self.announcement(errors.entries.filter { !$0.debug && $0.n > told })
+                told = last
+                if let news { AccessibilityNotification.Announcement(news).post() }
             }
         }
         .navigationTitle(Text(.errorsTitle))
@@ -48,7 +112,7 @@ struct ErrorConsoleView: View {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
                     Button {
-                        UIPasteboard.general.string = errors.entries.map { Self.copyText($0) }.joined(separator: "\n\n")
+                        UIPasteboard.general.string = (rows + news).map { Self.copyText($0) }.joined(separator: "\n\n")
                     } label: {
                         Label {
                             Text(.errorsCopyAll)
@@ -75,6 +139,45 @@ struct ErrorConsoleView: View {
                 .disabled(errors.entries.isEmpty)
             }
         }
+    }
+
+    /// What the list does not show yet
+    private var news: [ErrorConsoleEntry] {
+        errors.entries.filter { entry in rows.last.map { entry.n > $0.n } ?? true }
+    }
+
+    /// Left scrolled back, the list takes no more once twice what the console keeps came, or errors that pour in would
+    /// fill the memory
+    private var isFull: Bool {
+        let came = rows.dropFirst(readFrom)
+        return came.count >= 2 * EngineLimits.maxErrorConsoleEntries
+            || came.reduce(0) { $0 + $1.message.utf8.count } >= 2 * EngineLimits.maxErrorConsoleChars
+    }
+
+    /// Puts what came at the end of the list. Those the console has dropped go once they are the more, and only while
+    /// the player is not reading them and has no finger on them
+    private func addNew() {
+        if let first = errors.entries.first?.n, let shown = rows.first?.n, first < shown {
+            startAgain()
+            return
+        }
+        guard follower.follows || !isFull else { return }
+        rows += news
+        if follower.follows, !follower.isTouched, rows.count > 2 * errors.entries.count { startAgain() }
+    }
+
+    /// Shows what the console has
+    private func startAgain() {
+        follower.rowsGo()
+        rows = errors.entries
+    }
+
+    /// The errors that came, in words, nil for none
+    static func announcement(_ fresh: [ErrorConsoleEntry]) -> String? {
+        guard let newest = fresh.last else { return nil }
+        if fresh.count == 1 { return String(localized: .errorsAnnounce(newest.message)) }
+        return String(
+            localized: .errorsAnnounceLast(String(localized: .errorsAnnounceCount(fresh.count)), newest.message))
     }
 
     static func copyText(_ entry: ErrorConsoleEntry) -> String {
