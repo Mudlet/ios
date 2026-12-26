@@ -310,7 +310,7 @@ final class ScriptDesignsUITests: UITestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "the field has the focus")
     }
 
-    /// The one audit of the library's notice, which any other waits to see gone
+    /// The one audit of the library's notice, which `audit` elsewhere waits to see gone
     @MainActor
     func testTheSavedNoticeOverTheLibrary() throws {
         let app = launch(["-uiTestScreen", "scriptsWorkbenchItem", "-toastStays", "YES"])

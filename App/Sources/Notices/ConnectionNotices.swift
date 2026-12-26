@@ -84,7 +84,8 @@ struct ToastNotice: ViewModifier {
 }
 
 extension EnvironmentValues {
-    /// The toast stays until Close, as for VoiceOver, which a UI test cannot turn on; the script library's notice too
+    /// The toast stays until Close, as for VoiceOver, which a UI test cannot turn on; the script library's and
+    /// the hidden map's notices too
     @Entry var toastStaysForTests = false
 }
 
