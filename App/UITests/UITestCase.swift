@@ -208,6 +208,12 @@ class UITestCase: XCTestCase {
         _ app: XCUIApplication, waiving listRowsTextClipped: Bool = false, atTheLargest: Bool = false,
         under notice: CGRect = .null, growing: [LowRow] = [], misread named: [Misread] = []
     ) throws {
+        // Most notices with a Dismiss go by themselves, the scripts' after 8 s, and one that goes while the audit looks
+        // at it fails the test. One that stays is audited
+        let dismiss = app.buttons["Dismiss"].firstMatch
+        if !app.launchArguments.contains("-toastStays"), dismiss.exists {
+            _ = dismiss.waitForNonExistence(timeout: 20)
+        }
         let bars = app.navigationBars.allElementsBoundByIndex.map(\.frame)
         let toolbars = app.toolbars.allElementsBoundByIndex.map(\.frame)
         let keyboard = app.keyboards.firstMatch
