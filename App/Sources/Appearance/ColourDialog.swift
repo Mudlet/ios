@@ -128,7 +128,6 @@ struct ColourDialog: View {
                         if !fineTuning {
                             Text(.colourDialogFineTuneSummary)
                                 .font(.footnote)
-                                .foregroundStyle(.secondary)
                         }
                     }
                 }

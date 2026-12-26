@@ -138,7 +138,6 @@ struct SettingsRowLabel: View {
                     Image(systemName: "flask")
                 }
                 .font(.caption)
-                .foregroundStyle(.secondary)
             }
             if let label = SettingsText.label(row.id) {
                 Text(label)
@@ -226,7 +225,6 @@ private struct ChoiceRow<Choice: SettingChoice>: View {
                     if let hint = SettingsText.choiceHint(row.id, raw) {
                         Text(hint)
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
                     }
                 }
                 .tag(raw)
@@ -382,7 +380,6 @@ private struct TypedNumberRow: View {
             } else if let hint = SettingsText.hint(row.id) {
                 Text(hint)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
             }
         }
         .onChange(of: isRefused) { _, now in
@@ -487,7 +484,6 @@ private struct TypedTextRow: View {
             } else if let hint = SettingsText.hint(row.id) {
                 Text(hint)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
             }
         }
         .onChange(of: nameRefused) { _, now in

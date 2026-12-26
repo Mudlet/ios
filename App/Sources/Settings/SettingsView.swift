@@ -104,7 +104,7 @@ struct SettingsView: View {
                             PageLink(page: page, section: section, pushes: selection == nil)
                         }
                     } header: {
-                        section.title
+                        section.title.sectionHeading()
                     }
                 }
             } else {
@@ -230,7 +230,6 @@ private struct PageLink: View {
                     Text(SettingsText.title(page))
                     Text(SettingsText.summary(page))
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
                 }
             } icon: {
                 Image(systemName: SettingsText.symbol(page))
@@ -279,7 +278,6 @@ private struct SearchResults: View {
             .tint(.primary)
             if found.isEmpty {
                 Text(.settingsSearchNone(query.trimmingCharacters(in: .whitespaces)))
-                    .foregroundStyle(.secondary)
             } else {
                 ForEach(found) { result in
                     ResultRow(result: result, reread: reread)

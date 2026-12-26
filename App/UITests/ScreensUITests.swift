@@ -188,6 +188,23 @@ final class ScreensUITests: UITestCase {
     }
 
     @MainActor
+    func testTheSettingsPagesAndTheTopOfOne() throws {
+        let app = launch(["-uiTestScreen", "settingsHub"])
+        let page = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Colours'")).firstMatch
+        XCTAssertTrue(page.waitForExistence(timeout: 30))
+        screenshot(app, named: "settings-pages")
+        try audit(app)
+        // The audit leaves the list where it likes
+        scrollEitherWay(to: page, in: app)
+        page.tap()
+        XCTAssertTrue(app.navigationBars["Colours"].waitForExistence(timeout: 10))
+        let whose = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Only for Fake'")).firstMatch
+        XCTAssertTrue(whose.waitForExistence(timeout: 10))
+        screenshot(app, named: "settings-page-top")
+        try audit(app)
+    }
+
+    @MainActor
     func testTheScriptLibrary() throws {
         // The rows' text the audit takes for cut, shown whole: `misreadRowTexts`
         try checkScreen(uiTestScreen: "scripts", ready: "Scripts", waiving: true)

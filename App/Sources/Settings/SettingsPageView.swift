@@ -28,7 +28,6 @@ struct SettingsPageView: View {
             Form {
                 Section {
                     scopeLine
-                        .foregroundStyle(.secondary)
                     if let refusal = refusal {
                         // The engine's words, not the app's
                         Text(verbatim: refusal.reason)
