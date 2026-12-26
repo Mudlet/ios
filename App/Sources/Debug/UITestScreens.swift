@@ -74,6 +74,23 @@
                     }
                     .environment(context.engine))
             },
+            "settingsSecurity": { context in
+                context.game.certificateRefused(
+                    RefusedCertificate(
+                        issuedTo: "fake.example", issuer: "Fake CA", serial: "01",
+                        errors: ["The certificate is self-signed, and untrusted"], selfSigned: true))
+                return AnyView(
+                    NavigationStack { SettingsPageView(page: .security, owner: context.game.settings) }
+                        .environment(context.engine))
+            },
+            "settingsLogging": { context in
+                let folder = context.game.logFolder
+                try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                try? Data("<p>Welcome</p>".utf8).write(to: folder.appending(path: "2026-12-26#10-00-00.html"))
+                return AnyView(
+                    NavigationStack { SettingsPageView(page: .logging, owner: context.game.settings) }
+                        .environment(context.engine))
+            },
             "gameLinkNotSent": { context in
                 // The longest of its messages
                 AnyView(
@@ -502,6 +519,9 @@
         static func context() throws -> Context? {
             // What another check of the screens left decided, which a game reads as it opens
             MapAutoDownloadStore().forget(profile: "Fake")
+            // And the log `settingsLogging` made
+            try? FileManager.default.removeItem(
+                at: LogFiles.folder(profiles: ReportCollector.profilesFolder, profile: "Fake"))
             let control = FakeEngineControl(host: nil, profiles: [Profile(name: "Fake", host: "fake.example")])
             let settings = AppSettings(store: MemorySettingsStore())
             // A folder of each check's own, as the fonts one adds would be another's
