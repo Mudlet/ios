@@ -216,6 +216,7 @@ private struct HubSection: Identifiable {
 private struct PageLink: View {
     let page: SettingsPage
     let section: HubSection
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         NavigationLink(value: SettingsDestination(section: section.id, page: page)) {
@@ -230,6 +231,8 @@ private struct PageLink: View {
                 Image(systemName: SettingsText.symbol(page))
             }
         }
+        // A page beside the list may change as the arrows go down it; one pushed over it takes the list away
+        .opensOnReturn(sizeClass != .regular)
         .accessibilityElement(children: .combine)
     }
 }

@@ -26,7 +26,7 @@ struct GameView: View {
     @State private var heardConnection: ConnectionState?
     // ⌘↓ on the input line, which is outside the console's ScrollViewReader: each one scrolls to the newest
     @State private var jumpRequests = 0
-    // The keys to the map in front, once Select text has closed over it
+    // The keys to the map in front, once what was over it has closed
     @State private var mapFocusRequests = 0
     // ⌘C there, while lines of the console are selected
     @State private var copyRequests = 0
@@ -539,6 +539,9 @@ struct GameView: View {
             opening: settingsOpening
         )
         .onChange(of: settingsShown) { if !settingsShown { settingsOpening = nil } }
+        .onChange(of: presenting || packagesShown) { _, up in
+            if !up { Task { await giveMapKeysBack() } }
+        }
         .refusalAlert($refusal)
     }
 
@@ -640,6 +643,15 @@ struct GameView: View {
         } else {
             Task { await giveLineFocus() }
         }
+    }
+
+    /// Once what this screen presented has gone, which iPadOS gives the focus back to a field after, but not to the map
+    private func giveMapKeysBack() async {
+        for _ in 0..<20 where cover.covered {
+            guard (try? await Task.sleep(for: .milliseconds(100))) != nil else { return }
+        }
+        guard mapInFront, !cover.covered, PadConditions.shared.hardwareKeyboard, !voiceOver else { return }
+        mapFocusRequests += 1
     }
 
     /// Asks for the input line's focus until it stays: a request made while the last game's line, or the switcher, is
