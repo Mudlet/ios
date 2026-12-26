@@ -79,5 +79,8 @@ final class LinkRowsUITests: UITestCase {
     func testHelpAndAbout() throws { try check("about", row: "Report a problem") }
 
     @MainActor
+    func testTheSettingsInANarrowWindow() throws { try check("settingsNarrow", row: "Sound") }
+
+    @MainActor
     func testThePackages() throws { try check("packages", row: "Delete old profiles") }
 }
