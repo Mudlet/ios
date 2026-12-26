@@ -146,7 +146,7 @@ struct PackagesView: View {
         .fileImporter(isPresented: $picking, allowedContentTypes: [.item]) { result in
             if case .success(let file) = result { install(file) }
         }
-        .keepsGamesWaiting(while: askingURL && !url.isEmpty)
+        .staysForAGame(open: askingURL, typed: !url.isEmpty)
         .alert(Text(.packagesInstallURL), isPresented: $askingURL) {
             TextField(text: $url) {
                 Text(.packagesURL)

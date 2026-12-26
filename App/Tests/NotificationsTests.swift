@@ -115,6 +115,31 @@ import UserNotifications
         #expect(brought == ["Aardwolf", "Lusternia"])
     }
 
+    @Test func aWaitingTapGoesAsThePlayerGoesToAnotherGameAndNotAsTheEngineRestoresOne() {
+        let notifications = GameNotifications()
+        var open: Set<String> = []
+        var brought: [String] = []
+        notifications.opened = { game in
+            guard open.contains(game) else { return false }
+            brought.append(game)
+            return true
+        }
+        notifications.tapped("Achaea")
+        #expect(!notifications.shown("Aardwolf", byPlayer: false))
+        open.insert("Achaea")
+        notifications.gamesChanged()
+        #expect(brought == ["Achaea"])
+
+        open = []
+        notifications.tapped("Achaea")
+        #expect(notifications.shown("achaea", byPlayer: true), "the one it waited for")
+        notifications.tapped("Achaea")
+        #expect(!notifications.shown("Aardwolf", byPlayer: true))
+        open.insert("Achaea")
+        notifications.gamesChanged()
+        #expect(brought == ["Achaea"], "not taken from the game the player went to")
+    }
+
     @Test func newTextShowsInTheListOnlyWhileTheAppIsNotActive() {
         #expect(GameNotifications.presentation(category: "newText", active: true).isEmpty)
         #expect(GameNotifications.presentation(category: "newText", active: false) == [.list])

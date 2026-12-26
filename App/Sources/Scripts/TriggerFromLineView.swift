@@ -29,7 +29,7 @@ struct TriggerFromLineView: View {
     private let untouched: TriggerFromLine
 
     var body: some View {
-        form.keepsGamesWaiting(while: draft != untouched)
+        form.staysForAGame(typed: draft != untouched)
     }
 
     private var form: some View {

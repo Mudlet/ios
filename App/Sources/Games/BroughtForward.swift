@@ -1,32 +1,43 @@
 import SwiftUI
 
 /// The games shown in a window for something that came from outside it: a notification's tap, or a link in another app.
-/// What such a game would be hidden behind closes then (`putAwayForAGame`), as Android's screens go. Unless the player
-/// would lose something typed there (`keepsGamesWaiting`): the tapped game then waits for it to be closed or finished.
+/// What such a game would be hidden behind closes then (`putAwayForAGame`), as Android's screens go, but for what holds
+/// something the player typed (`staysForAGame`): the start screen's, a game's editor say, stays up over the game, which
+/// shows as it is closed. A game's own would go with that game's screen, so another game waits until it is closed.
 @MainActor @Observable
 final class BroughtForward {
     /// How many there were, for what is up to close at each
     private(set) var times = 0
-    private var typedIn: Set<UUID> = []
+    private var staying: Set<UUID> = []
+    private var stayingInAGame: Set<UUID> = []
 
-    /// Whether something typed would be lost, as a game takes the place of what it is typed in
-    var waits: Bool { !typedIn.isEmpty }
+    /// Whether another game's screen in this one's place would lose the player something
+    var gameStays: Bool { !stayingInAGame.isEmpty }
 
     func again() {
-        if !waits { times += 1 }
+        if staying.isEmpty { times += 1 }
     }
 
-    fileprivate func set(_ view: UUID, typedIn typed: Bool) {
-        if typed { typedIn.insert(view) } else { typedIn.remove(view) }
+    fileprivate func set(_ view: UUID, stays: Bool, inAGame: Bool) {
+        if stays { staying.insert(view) } else { staying.remove(view) }
+        if stays, inAGame { stayingInAGame.insert(view) } else { stayingInAGame.remove(view) }
     }
+}
+
+extension EnvironmentValues {
+    /// Whether the view is a game screen's, or over it, and goes as another game takes its place
+    @Entry var inAGame = false
 }
 
 extension View {
     /// Closes what this view has up as a game is brought forward over it
     func putAwayForAGame(_ close: @escaping () -> Void) -> some View { modifier(PutAwayForAGame(close: close)) }
 
-    /// Has a tapped notification's game wait while this view holds something typed that would go with it
-    func keepsGamesWaiting(while typed: Bool) -> some View { modifier(KeepsGamesWaiting(typed: typed)) }
+    /// Keeps what is open up as a game is brought forward, once something was typed in it and until it closes: what was
+    /// typed and cleared again is still being typed
+    func staysForAGame(open: Bool = true, typed: Bool) -> some View {
+        modifier(StaysForAGame(open: open, typed: typed))
+    }
 }
 
 private struct PutAwayForAGame: ViewModifier {
@@ -40,16 +51,21 @@ private struct PutAwayForAGame: ViewModifier {
     }
 }
 
-private struct KeepsGamesWaiting: ViewModifier {
+private struct StaysForAGame: ViewModifier {
+    let open: Bool
     let typed: Bool
     @State private var id = UUID()
+    @Environment(\.inAGame) private var inAGame
     // None in the transfers' own window, whose editor and import a game does not take the place of
     @Environment(BroughtForward.self) private var brought: BroughtForward?
 
     func body(content: Content) -> some View {
         content
-            .onChange(of: typed, initial: true) { brought?.set(id, typedIn: typed) }
-            .onDisappear { brought?.set(id, typedIn: false) }
+            .onChange(of: open && typed, initial: true) {
+                if open, typed { brought?.set(id, stays: true, inAGame: inAGame) }
+            }
+            .onChange(of: open) { if !open { brought?.set(id, stays: false, inAGame: inAGame) } }
+            .onDisappear { brought?.set(id, stays: false, inAGame: inAGame) }
     }
 }
 
@@ -58,7 +74,6 @@ struct BringsGamesForward: ViewModifier {
     let brought: BroughtForward
     /// Counts the games a link showed
     let linkShown: Int
-    let shown: Int?
     /// Closes the game switcher, which is this window's own
     let closeSwitcher: () -> Void
 
@@ -67,10 +82,8 @@ struct BringsGamesForward: ViewModifier {
             .environment(brought)
             .onChange(of: linkShown) { brought.again() }
             .onChange(of: brought.times) { closeSwitcher() }
-            // A game tapped for while it still loaded, or while something was typed
-            .onChange(of: shown) { GameNotifications.shared.gamesChanged() }
-            .onChange(of: brought.waits) {
-                if !brought.waits { GameNotifications.shared.gamesChanged() }
+            .onChange(of: brought.gameStays) {
+                if !brought.gameStays { GameNotifications.shared.gamesChanged() }
             }
     }
 }

@@ -25,6 +25,14 @@ final class GameNotifications: NSObject, GameNotificationPosting {
         tappedBeforeOpened = nil
     }
 
+    /// A game shows: returns whether a tap was waiting for it. One waiting for another goes if the player went to this
+    /// one, who is not to be taken from it later.
+    func shown(_ game: String, byPlayer: Bool) -> Bool {
+        let waited = tappedBeforeOpened?.caseInsensitiveCompare(game) == .orderedSame
+        if waited || byPlayer { tappedBeforeOpened = nil }
+        return waited
+    }
+
     /// Whether the app is in front: a tell then makes no sound, as Android's is silent there. Coming back takes away
     /// the tells whose time ran out while the app was suspended or ended, when nothing of it ran to take them.
     var appActive = true {

@@ -399,6 +399,7 @@ struct ProfileListView: View {
         .putAwayForAGame {
             details = nil
             editing = nil
+            importing = false
             deleting = nil
             closing = nil
             showingSettings = false

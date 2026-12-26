@@ -539,9 +539,11 @@ struct GameView: View {
             opening: settingsOpening
         )
         .onChange(of: settingsShown) { if !settingsShown { settingsOpening = nil } }
-        // The scripts keep what is changed in them and not applied. What the game asks stays: it is for the player to
-        // answer
+        // The scripts close as by their Done, which keeps what was changed on an item's page and not applied. What the
+        // game asks stays: it is for the player to answer
+        .environment(\.inAGame, true)
         .putAwayForAGame {
+            filesPicking = false
             scriptsShown = false
             packagesShown = false
             extrasShown = false

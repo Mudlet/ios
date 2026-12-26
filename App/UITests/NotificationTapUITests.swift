@@ -72,6 +72,8 @@ final class NotificationTapUITests: UITestCase {
         tapNotification()
         XCTAssertFalse(name.waitForNonExistence(timeout: 3), "what was typed stays")
         XCTAssertEqual(name.value as? String, "Test Game")
+        name.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 9))
+        XCTAssertFalse(name.waitForNonExistence(timeout: 3), "and is not taken away as it is typed again")
         app.buttons["Cancel"].tap()
         assertGameShows(app, from: "the editor closed by hand, under which it was")
     }
