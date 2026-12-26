@@ -34,6 +34,66 @@ final class ScriptDesignsUITests: UITestCase {
         XCTAssertTrue(name.waitForNonExistence(timeout: 5), "from another field, the library's search")
     }
 
+    // As on Android: from the question Back asks, and from the page's menu, here a part's in Recipes
+    @MainActor
+    func testALookAtTheGameKeepsWhatWasChangedInAnItem() throws {
+        try lookAtTheGame(design: "CURRENT") { app in
+            let name = app.textFields["Name"]
+            XCTAssertTrue(name.waitForExistence(timeout: 10))
+            name.tap()
+            name.typeText("!")
+            app.navigationBars.buttons["Back"].firstMatch.tap()
+            XCTAssertTrue(app.staticTexts["They are kept if you go back to the game."].waitForExistence(timeout: 5))
+            screenshot(app, named: "script-item-leave")
+        }
+    }
+
+    @MainActor
+    func testALookAtTheGameFromARecipesPartKeepsWhatWasChanged() throws {
+        try lookAtTheGame(design: "RECIPES") { app in
+            let add = app.buttons["Add Pattern"]
+            XCTAssertTrue(add.waitForExistence(timeout: 10))
+            add.tap()
+            app.navigationBars.buttons["More"].firstMatch.tap()
+        }
+    }
+
+    /// Adds a trigger, has `change` change it and bring up Back to the game, and finds the change there after that
+    @MainActor
+    private func lookAtTheGame(design: String, change: (XCUIApplication) -> Void) throws {
+        let app = launch(["-scriptEditorDesign", design])
+        app.tapUncovered(listedGame(app, "Abandoned Realms"))
+        XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
+        func open(_ row: String) {
+            let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", row)).firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 10), row)
+            tapOnceStill(button)
+        }
+        open("Scripts of")
+        open("Triggers")
+        app.buttons["Add"].tap()
+        // The menu's, with its symbol, and not the button that is there for Command-N alone
+        tapOnceStill(
+            app.buttons.matching(NSPredicate(format: "label == 'New Item' AND identifier == 'bolt'")).firstMatch)
+        let asked = app.alerts.textFields.firstMatch
+        XCTAssertTrue(asked.waitForExistence(timeout: 5))
+        asked.typeText("Dodge")
+        app.alerts.buttons["Add"].tap()
+        change(app)
+        // Not the game's last lines at the library's foot, beside the page on an iPad
+        let toGame = app.buttons.matching(
+            NSPredicate(format: "label == 'Back to the game' AND identifier != 'gameStrip'")
+        ).firstMatch
+        XCTAssertTrue(toGame.waitForExistence(timeout: 5))
+        toGame.tap()
+        XCTAssertTrue(app.textFields["Command"].wait(for: \.isHittable, toEqual: true, timeout: 10), "the game")
+
+        open("Scripts of")
+        open("Triggers")
+        open("Dodge")
+        XCTAssertTrue(app.buttons["Apply"].wait(for: \.isEnabled, toEqual: true, timeout: 10), "the change is kept")
+    }
+
     // The search the player was in is still there under the question, and must not take the tap
     @MainActor
     func testOneTapCancelsANewItemAskedForFromTheSearch() throws {
