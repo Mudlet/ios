@@ -8,6 +8,8 @@ struct AboutView: View {
     let engine: AppEngine?
     /// The Mudlet the engine was built from, as the app's bundle says
     var engineInfo = EngineInfo.bundled
+    /// Shows the screen the tour is of, or says when it will, where this is not over that one
+    var showTour: () -> Void = {}
     @State private var licences = LicenceListState.load()
     @Environment(\.dismiss) private var dismiss
 
@@ -45,8 +47,9 @@ struct AboutView: View {
                 }
                 Button {
                     GameTourShown(defaults: .standard).takeAgain()
-                    // To the game screen under it, where the tour shows, or the next one opened
+                    // To the game screen under it, where the tour shows
                     dismiss()
+                    showTour()
                 } label: {
                     Label {
                         Text(.helpTour)
@@ -192,10 +195,12 @@ extension LicenceGroup {
 extension View {
     /// Opens Help and about over this view while `isPresented`: from the start screen's top bar and from the game menu,
     /// as on Android, so help is in reach from inside a game. Done, or Escape, puts it away.
-    func aboutScreen(isPresented: Binding<Bool>, engine: AppEngine) -> some View {
+    func aboutScreen(
+        isPresented: Binding<Bool>, engine: AppEngine, showTour: @escaping () -> Void = {}
+    ) -> some View {
         sheet(isPresented: isPresented) {
             NavigationStack {
-                AboutView(engine: engine)
+                AboutView(engine: engine, showTour: showTour)
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {
                             Button {
