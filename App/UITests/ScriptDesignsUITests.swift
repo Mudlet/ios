@@ -310,6 +310,30 @@ final class ScriptDesignsUITests: UITestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "the field has the focus")
     }
 
+    /// The one audit of the library's notice, which `audit` elsewhere waits to see gone
+    @MainActor
+    func testTheSavedNoticeOverTheLibrary() throws {
+        let app = launch(["-uiTestScreen", "scriptsWorkbenchItem", "-toastStays", "YES"])
+        let lua = app.textViews["Lua"]
+        XCTAssertTrue(lua.waitForExistence(timeout: 30))
+        lua.tap()
+        lua.typeText(" ")
+        app.buttons["Apply"].tap()
+        XCTAssertTrue(app.staticTexts["Saved “You hit”"].waitForExistence(timeout: 5))
+        // Over the item's settings, the audit measures the row wholly behind the notice too. The library has none there.
+        // An iPad has the item beside it, with none behind the notice either
+        let back = app.navigationBars.buttons["Scripts"]
+        if back.exists {
+            back.tap()
+            XCTAssertTrue(lua.waitForNonExistence(timeout: 5))
+        }
+        screenshot(app, named: "workbench-saved")
+        try audit(app, waiving: true)
+        XCTAssertTrue(app.buttons["Undo"].exists, "there for the whole of the audit")
+        app.buttons["Dismiss"].tap()
+        XCTAssertTrue(app.buttons["Undo"].waitForNonExistence(timeout: 5))
+    }
+
     @MainActor
     func testWorkbenchsItemPage() throws {
         try checkScreen(uiTestScreen: "scriptsWorkbenchItem", ready: "Lua", waiving: true)
@@ -341,19 +365,22 @@ final class ScriptDesignsUITests: UITestCase {
         name.typeText("s")
         let lua = app.textViews["Lua"]
         scrollTo(lua, in: app)
+        let code = lua.value as? String
         lua.tap()
         lua.typeText("(")
         app.pressKey("s", modifierFlags: .command)
-        XCTAssertTrue(name.waitForNonExistence(timeout: 5), "folded")
+        // Undo at once, as it goes with its notice after 8 s, which a slow simulator can take over one more look
         XCTAssertTrue(
             app.staticTexts["Saved “You hits”"].waitForExistence(timeout: 5), "which applied it, with Undo offered")
-        let problem = app.buttons.matching(
-            NSPredicate(format: "label BEGINSWITH 'You hits' AND label CONTAINS 'Line 1 does not compile'"))
-        XCTAssertTrue(problem.firstMatch.waitForExistence(timeout: 5), "its row says what is wrong with its Lua")
-        screenshot(app, named: "one-page-folded")
         app.buttons["Undo"].tap()
-        XCTAssertTrue(problem.firstMatch.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(name.waitForNonExistence(timeout: 5), "folded")
+        let renamed = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'You hits'")).firstMatch
+        XCTAssertTrue(renamed.waitForNonExistence(timeout: 5), "undone")
         XCTAssertTrue(hit.exists)
+        let problem = app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH 'You hit' AND label CONTAINS 'Line 1 does not compile'")
+        ).firstMatch
+        XCTAssertTrue(problem.waitForNonExistence(timeout: 5), "and nothing is wrong with its Lua")
 
         let search = app.searchFields.firstMatch
         search.tap()
@@ -367,6 +394,14 @@ final class ScriptDesignsUITests: UITestCase {
         found.tap()
         XCTAssertTrue(name.waitForExistence(timeout: 5), "what the search found unfolds in the list")
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "and the search is over")
+
+        scrollTo(lua, in: app)
+        XCTAssertEqual(lua.value as? String, code, "Undo took its Lua back too")
+        lua.tap()
+        lua.typeText("(")
+        app.pressKey("s", modifierFlags: .command)
+        XCTAssertTrue(problem.waitForExistence(timeout: 30), "its row says what is wrong with its Lua")
+        screenshot(app, named: "one-page-folded")
     }
 
     @MainActor
