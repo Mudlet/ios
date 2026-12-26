@@ -9,6 +9,8 @@ public final class ErrorConsole {
 
     /// The entries, the oldest first
     public private(set) var entries: [ErrorConsoleEntry] = []
+    /// How often it was emptied. An error can come at once after that, so that nobody sees `entries` empty.
+    public private(set) var clears = 0
     private var chars = 0
     // The n of the newest entry the player has seen
     private var seen: Int64 = 0
@@ -41,6 +43,7 @@ public final class ErrorConsole {
     public func cleared() {
         entries = []
         chars = 0
+        clears += 1
     }
 
     /// The console is attached to the engine and reads it afresh, for what came while it was not. A new instance
