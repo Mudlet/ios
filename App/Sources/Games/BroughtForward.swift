@@ -10,17 +10,28 @@ final class BroughtForward {
     private(set) var times = 0
     private var staying: Set<UUID> = []
     private var stayingInAGame: Set<UUID> = []
+    /// A game was brought forward under what stays, whose own screens are still to close
+    private var waits = false
 
     /// Whether another game's screen in this one's place would lose the player something
     var gameStays: Bool { !stayingInAGame.isEmpty }
 
     func again() {
-        if staying.isEmpty { times += 1 }
+        if staying.isEmpty { times += 1 } else { waits = true }
     }
 
-    fileprivate func set(_ view: UUID, stays: Bool, inAGame: Bool) {
-        if stays { staying.insert(view) } else { staying.remove(view) }
-        if stays, inAGame { stayingInAGame.insert(view) } else { stayingInAGame.remove(view) }
+    func stays(_ view: UUID, inAGame: Bool) {
+        staying.insert(view)
+        if inAGame { stayingInAGame.insert(view) }
+    }
+
+    /// `closes` where the view goes, and what it was over with it
+    func goes(_ view: UUID, closes: Bool = true) {
+        guard staying.remove(view) != nil else { return }
+        stayingInAGame.remove(view)
+        guard waits, staying.isEmpty else { return }
+        waits = false
+        if closes { times += 1 }
     }
 }
 
@@ -34,9 +45,15 @@ extension View {
     func putAwayForAGame(_ close: @escaping () -> Void) -> some View { modifier(PutAwayForAGame(close: close)) }
 
     /// Keeps what is open up as a game is brought forward, once something was typed in it and until it closes: what was
-    /// typed and cleared again is still being typed
+    /// typed and cleared again is still being typed. What it was over closes with it then, for the game brought forward.
     func staysForAGame(open: Bool = true, typed: Bool) -> some View {
-        modifier(StaysForAGame(open: open, typed: typed))
+        modifier(StaysForAGame(open: open, typed: typed, closes: true))
+    }
+
+    /// Keeps the view up as a game is brought forward while something typed in it is still to be sent. It stays up once
+    /// that is, too: the player is at it.
+    func staysForAGame(unsent: Bool) -> some View {
+        modifier(StaysForAGame(open: unsent, typed: true, closes: false))
     }
 }
 
@@ -54,6 +71,7 @@ private struct PutAwayForAGame: ViewModifier {
 private struct StaysForAGame: ViewModifier {
     let open: Bool
     let typed: Bool
+    let closes: Bool
     @State private var id = UUID()
     @Environment(\.inAGame) private var inAGame
     // None in the transfers' own window, whose editor and import a game does not take the place of
@@ -62,10 +80,10 @@ private struct StaysForAGame: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onChange(of: open && typed, initial: true) {
-                if open, typed { brought?.set(id, stays: true, inAGame: inAGame) }
+                if open, typed { brought?.stays(id, inAGame: inAGame) }
             }
-            .onChange(of: open) { if !open { brought?.set(id, stays: false, inAGame: inAGame) } }
-            .onDisappear { brought?.set(id, stays: false, inAGame: inAGame) }
+            .onChange(of: open) { if !open { brought?.goes(id, closes: closes) } }
+            .onDisappear { brought?.goes(id) }
     }
 }
 

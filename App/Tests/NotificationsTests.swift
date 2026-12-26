@@ -140,6 +140,39 @@ import UserNotifications
         #expect(brought == ["Achaea"], "not taken from the game the player went to")
     }
 
+    @Test func whatIsOverAGameBroughtForwardClosesOnceNothingTypedIsLeftInIt() {
+        let brought = BroughtForward()
+        let (form, dialog) = (UUID(), UUID())
+        brought.again()
+        #expect(brought.times == 1)
+        brought.stays(form, inAGame: false)
+        brought.stays(dialog, inAGame: true)
+        #expect(brought.gameStays)
+        brought.again()
+        brought.goes(dialog)
+        #expect(!brought.gameStays)
+        #expect(brought.times == 1, "the form still holds something")
+        brought.goes(form)
+        #expect(brought.times == 2)
+        brought.goes(form)
+        #expect(brought.times == 2)
+
+        brought.stays(form, inAGame: false)
+        brought.goes(form)
+        #expect(brought.times == 2, "no game was brought forward meanwhile")
+    }
+
+    @Test func whatIsSentLeavesItsScreenUp() {
+        let brought = BroughtForward()
+        let line = UUID()
+        brought.stays(line, inAGame: false)
+        brought.again()
+        brought.goes(line, closes: false)
+        #expect(brought.times == 0)
+        brought.again()
+        #expect(brought.times == 1)
+    }
+
     @Test func newTextShowsInTheListOnlyWhileTheAppIsNotActive() {
         #expect(GameNotifications.presentation(category: "newText", active: true).isEmpty)
         #expect(GameNotifications.presentation(category: "newText", active: false) == [.list])
