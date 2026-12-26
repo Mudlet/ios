@@ -79,7 +79,7 @@ struct RootView: View {
             }
             // Over the stack, so that it dims and holds the navigation bar too, and waits for a game's screen. Held, as
             // Android's, while the notifications' explanation asks first
-            .gameTour(held: explanationDue != false)
+            .gameTour(held: tourHeld)
             // Here rather than on the game screen, which a close of the game in front replaces with the next, and the
             // switcher with it; the top's middle is where the title is
             .gameSwitcher(
@@ -222,6 +222,11 @@ struct RootView: View {
                 width: Double(windowSize.width), height: Double(windowSize.height),
                 textSize: engine.settings[AppSetting.textSize], dynamicType: "\(dynamicType)",
                 font: engine.fonts.current.choice))
+    }
+
+    /// Not over a game that is about to go, or to give its place to one the player asked for
+    private var tourHeld: Bool {
+        explanationDue != false || engine.showsAnother || front.map(engine.closes) == true
     }
 
     private var noticeUp: Bool { launchNotices?.busy == true }
