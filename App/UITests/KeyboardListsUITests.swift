@@ -191,11 +191,17 @@ final class KeyboardListsUITests: UITestCase {
         let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value != %@", kept ?? ""), object: hue)
         XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 5), .completed, "Tab goes on to the hue")
         screenshot(app, named: "keyboard-colour-hue")
-        app.pressKey(.upArrow)
+        let picked = square.value as? String
+        app.pressKeyKeepingFocus(.tab, modifierFlags: .shift)
+        Thread.sleep(forTimeInterval: 0.5)
+        app.pressKey(.downArrow)
+        let darker = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value != %@", picked ?? ""), object: square)
+        XCTAssertEqual(XCTWaiter.wait(for: [darker], timeout: 5), .completed, "with Shift back to the square")
         app.pressKeyKeepingFocus(.tab, modifierFlags: .shift)
         app.pressKey(.return)
         let black = app.buttons.matching(NSPredicate(format: "label == 'Black' AND selected == YES")).firstMatch
-        XCTAssertTrue(black.waitForExistence(timeout: 5), "and with Shift back to the colours")
+        XCTAssertTrue(black.waitForExistence(timeout: 5), "and from there to the colours")
     }
 
     @MainActor
