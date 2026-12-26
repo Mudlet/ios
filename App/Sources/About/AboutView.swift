@@ -46,9 +46,7 @@ struct AboutView: View {
                     }
                 }
                 Button {
-                    GameTourShown(defaults: .standard).takeAgain()
                     tourAsked()
-                    // To the game screen under it, where the tour shows
                     dismiss()
                 } label: {
                     Label {
@@ -211,7 +209,7 @@ private struct AboutScreen: ViewModifier {
     @State private var tourAsked = false
 
     func body(content: Content) -> some View {
-        // Once the sheet is gone: VoiceOver would not say a notice posted as it closes
+        // Once the sheet is gone: VoiceOver would not go to the tour, or say a notice, that comes as it closes
         content.sheet(isPresented: $isPresented, onDismiss: tour) {
             NavigationStack {
                 AboutView(engine: engine, tourAsked: { tourAsked = true })
@@ -233,6 +231,7 @@ private struct AboutScreen: ViewModifier {
         guard tourAsked else { return }
         tourAsked = false
         showTour()
+        GameTourShown(defaults: .standard).takeAgain()
     }
 }
 
