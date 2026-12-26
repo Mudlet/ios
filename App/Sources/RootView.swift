@@ -32,6 +32,7 @@ struct RootView: View {
     @State private var lateRefusal: String?
     /// Those still to be told, in turn: more than one game may not come back as the app starts
     @State private var refusalsWaiting: [String] = []
+    @State private var brought = BroughtForward()
     @State private var cover = CoverProbe()
     @State private var windowSize = CGSize.zero
     @Environment(\.dynamicTypeSize) private var dynamicType
@@ -148,7 +149,8 @@ struct RootView: View {
         }
         .onChange(of: engine.shown) {
             if let shown = engine.shown, shown.isFor(window: window) {
-                showGame(shown.name)
+                // For no window in particular: the game the engine restored, as on a launch from a tap for another
+                if !holds(shown.name) { showGame(shown.name, byPlayer: shown.window != nil) }
             }
         }
         .onChange(of: engine.lateRefusals) { told, all in
@@ -173,16 +175,13 @@ struct RootView: View {
             }
             lateRefusal = refusalsWaiting.removeFirst()
         }
-        .onAppear {
-            // Another game's screen reads from the engine as it appears
-            GameNotifications.shared.opened = { name in
-                if engine.control.isFree { return show(name, fromRight: nil, fromGame: false) }
-                guard engine.game(name) != nil else { return false }
-                engine.control.whenFree("notification") { _ = show(name, fromRight: nil, fromGame: false) }
-                return true
-            }
-        }
+        .onAppear { GameNotifications.shared.opened = { showTapped($0) } }
         .onChange(of: engine.openGames.names) { GameNotifications.shared.gamesChanged() }
+        .modifier(
+            BringsGamesForward(
+                brought: brought, linkShown: transfers.linkShown, closeSwitcher: { showingGames = false },
+                release: release)
+        )
         // Shown as the app starts, as Android's MainActivity does before Android asks, once this window's notice of how
         // the last run ended is out of the way: asked again then, as another window may have had the answer meanwhile
         .task(id: noticeUp) {
@@ -235,6 +234,30 @@ struct RootView: View {
         return true
     }
 
+    private func showTapped(_ name: String) -> Bool {
+        // Another game's screen reads from the engine as it appears
+        if engine.control.isFree { return bringForward(name) }
+        guard engine.game(name) != nil else { return false }
+        engine.control.whenFree("notification") {
+            // As a tap made now, which may have to wait for what the player typed meanwhile
+            if !bringForward(name) { GameNotifications.shared.tapped(name) }
+        }
+        return true
+    }
+
+    /// Switches to the open game a notification was tapped for, out from behind what this window has up, or has it wait
+    /// where a game has something typed up that would go with its screen, or with the map in front of its text; false
+    /// while it is not open, or loads
+    private func bringForward(_ name: String) -> Bool {
+        if brought.gameStays, engine.game(name) != nil {
+            brought.hold(tapped: name)
+            return true
+        }
+        guard show(name, fromRight: nil, fromGame: false) else { return false }
+        brought.again(name)
+        return true
+    }
+
     /// How much of the place for a game the list is over: `.prominentDetail` lays it over the detail, its margins on
     /// both sides, where it is not a screen of its own. Not in `.detailOnly`, a game picked and still opening.
     private var listOverPlace: CGFloat {
@@ -279,7 +302,34 @@ struct RootView: View {
         }
     }
 
-    private func showGame(_ name: String, switching: Bool = false, fromGame: Bool = false) {
+    /// Whether the game waits for a form in the place of its screen: it may have loaded long after it was asked for, or
+    /// come to the front in another window, with something typed here meanwhile that would go
+    private func holds(_ name: String) -> Bool {
+        guard brought.gameStays, let front, front.caseInsensitiveCompare(name) != .orderedSame,
+            engine.game(front) != nil
+        else { return false }
+        brought.hold(front: name)
+        return true
+    }
+
+    /// Nothing typed holds a game back any more
+    private func release(_ held: BroughtForward.Held) {
+        if case .tapped(let game) = held, engine.game(game) != nil {
+            // One still loading is waited for
+            if !showTapped(game) { GameNotifications.shared.tapped(game) }
+        } else if let next = engine.openGames.front, next != front {
+            // Else a tap from before it had loaded would bring it up again later
+            _ = GameNotifications.shared.shown(next, byPlayer: false)
+            screens.map.placement.inFront = false
+            follow(next)
+        }
+    }
+
+    private func showGame(
+        _ name: String, switching: Bool = false, fromGame: Bool = false, byPlayer: Bool = true
+    ) {
+        if byPlayer { _ = brought.takeHeld() }
+        if GameNotifications.shared.shown(name, byPlayer: byPlayer) { brought.again(name) }
         // A game come to from elsewhere than another's screen shows its text: from the list, though it is the one that
         // was shown, as Android's list is another screen than the game's
         if !fromGame {
@@ -309,6 +359,7 @@ struct RootView: View {
             }
             return
         }
+        if let next, holds(next) { return }
         if let next {
             // The game shown next after a close of the one shown is a switch, as on Android, where the screen stays
             bringIn(next, switching: closed != nil && closed != next)

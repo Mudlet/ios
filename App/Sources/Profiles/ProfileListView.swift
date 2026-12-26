@@ -396,10 +396,12 @@ struct ProfileListView: View {
         .sheet(item: $editing, onDismiss: showOpenedFromEditor) { target in
             ProfileEditor(engine: engine, profile: target.profile, listed: games) { openedFromEditor = $0 }
         }
-        .onChange(of: transfers.linkShown) {
-            // A game a link opened from another app would be behind them; the editor closes itself when nothing in it
-            // would be lost
+        .putAwayForAGame {
             details = nil
+            editing = nil
+            importing = false
+            deleting = nil
+            closing = nil
             showingSettings = false
             showingAbout = false
             #if REMOTE_PLAY

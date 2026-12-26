@@ -608,6 +608,7 @@ private struct ScriptAddAlert: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .staysForAGame(open: request != nil, typed: !name.isEmpty)
             .alert(
                 Text(request?.folder == true ? LocalizedStringResource.scriptsNewFolder : .scriptsNewItem),
                 isPresented: Binding(get: { request != nil }, set: { if !$0 { request = nil } }),

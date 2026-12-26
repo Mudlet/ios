@@ -30,6 +30,8 @@ struct ColourSettingRow: View {
             .foregroundStyle(.primary)
         }
         .settingsHint(row)
+        // From the dialog's OK until it is kept: the dialog gone, this screen would go for the game that waits
+        .staysForAGame(open: picked != nil, typed: true)
         .sheet(isPresented: $picking, onDismiss: keep) {
             let preview = ColourPreview.of(setting)
             ColourDialog(

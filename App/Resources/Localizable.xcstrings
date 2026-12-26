@@ -3445,6 +3445,18 @@
         }
       }
     },
+    "gameOpensOnClose" : {
+      "comment" : "A notice over a form with something typed in it, as the player taps a game's notification: that game opens once the form is closed; %@ is the game's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ opens when you close this."
+          }
+        }
+      }
+    },
     "gameOthersAttention" : {
       "comment" : "Read by VoiceOver after the game title's description: another open game asked for the player's attention, as a script's alert() or the game's bell does",
       "extractionState" : "manual",

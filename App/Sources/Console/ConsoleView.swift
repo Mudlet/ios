@@ -171,6 +171,7 @@ struct ConsoleView: View {
                 // The line's menu takes the focus while it shows
                 if caret && wasFocused && !focused && !caretMenu { onCaretLeft(nil) }
             }
+            .putAwayForAGame { caretMenu = false }
             .task(id: caretMenu) {
                 guard !caretMenu, caret, !caretMenuLeaves else { return }
                 _ = await focusCaret()

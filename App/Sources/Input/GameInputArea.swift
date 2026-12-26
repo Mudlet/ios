@@ -110,6 +110,7 @@ struct GameInputArea: View {
         } action: {
             width = $0
         }
+        .putAwayForAGame { historyShown = false }
         .sheet(isPresented: $historyShown) {
             if let suggestions {
                 HistorySheet(state: suggestions, onPick: { request = .picked($0) }, onSend: send)

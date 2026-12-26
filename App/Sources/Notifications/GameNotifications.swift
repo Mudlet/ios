@@ -25,6 +25,14 @@ final class GameNotifications: NSObject, GameNotificationPosting {
         tappedBeforeOpened = nil
     }
 
+    /// A game shows: returns whether a tap was waiting for it. One waiting for another goes if the player went to this
+    /// one, who is not to be taken from it later.
+    func shown(_ game: String, byPlayer: Bool) -> Bool {
+        let waited = tappedBeforeOpened?.caseInsensitiveCompare(game) == .orderedSame
+        if waited || byPlayer { tappedBeforeOpened = nil }
+        return waited
+    }
+
     /// Whether the app is in front: a tell then makes no sound, as Android's is silent there. Coming back takes away
     /// the tells whose time ran out while the app was suspended or ended, when nothing of it ran to take them.
     var appActive = true {
@@ -49,6 +57,24 @@ final class GameNotifications: NSObject, GameNotificationPosting {
         tappedBeforeOpened = game
         Self.log.notice("A tapped notification waits for its game to open: \(game, privacy: .private)")
     }
+
+    #if DEBUG
+        /// The name of the Darwin notification by which a UI test taps a notification about the game that the launch
+        /// argument `-notifiedGame` names: a real one needs iOS to have been asked first, once for every test
+        nonisolated static let tapForUITests = "org.mudlet.mudlet.uitests.tap"
+
+        func takeTapsForUITests() {
+            guard UserDefaults.standard.string(forKey: "notifiedGame") != nil else { return }
+            CFNotificationCenterAddObserver(
+                CFNotificationCenterGetDarwinNotifyCenter(), nil,
+                { _, _, _, _, _ in
+                    Task { @MainActor in
+                        guard let game = UserDefaults.standard.string(forKey: "notifiedGame") else { return }
+                        GameNotifications.shared.tapped(game)
+                    }
+                }, Self.tapForUITests as CFString, nil, .deliverImmediately)
+        }
+    #endif
 
     private var center: UNUserNotificationCenter { .current() }
     private nonisolated static let log = Logger(subsystem: "org.mudlet.mudlet", category: "Notifications")

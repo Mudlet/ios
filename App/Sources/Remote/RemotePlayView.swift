@@ -142,6 +142,7 @@ private struct RemotePairingForm: View {
                 .sectionFooter()
             }
         }
+        .staysForAGame(unsent: !link.isEmpty)
         // Paired once the camera has gone: the game takes this form's place, and the camera with it
         .fullScreenCover(isPresented: $scanning, onDismiss: pairWithScanned) {
             PairingScannerView(camera: DeviceCamera()) {
@@ -247,6 +248,7 @@ private struct RemoteInputLine: View {
             onCopyConsole: onCopyConsole,
             escapeTaken: escapeTaken
         )
+        .staysForAGame(unsent: typed.unsent)
         // The console's selected lines, put on the command line
         // At first too: another game may come to the front there, which makes this again, before it is taken
         .onChange(of: game.commandLineRequest, initial: true) { _, line in

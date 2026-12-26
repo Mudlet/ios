@@ -115,6 +115,83 @@ import UserNotifications
         #expect(brought == ["Aardwolf", "Lusternia"])
     }
 
+    @Test func aWaitingTapGoesAsThePlayerGoesToAnotherGameAndNotAsTheEngineRestoresOne() {
+        let notifications = GameNotifications()
+        var open: Set<String> = []
+        var brought: [String] = []
+        notifications.opened = { game in
+            guard open.contains(game) else { return false }
+            brought.append(game)
+            return true
+        }
+        notifications.tapped("Achaea")
+        #expect(!notifications.shown("Aardwolf", byPlayer: false))
+        open.insert("Achaea")
+        notifications.gamesChanged()
+        #expect(brought == ["Achaea"])
+
+        open = []
+        notifications.tapped("Achaea")
+        #expect(notifications.shown("achaea", byPlayer: true), "the one it waited for")
+        notifications.tapped("Achaea")
+        #expect(!notifications.shown("Aardwolf", byPlayer: true))
+        open.insert("Achaea")
+        notifications.gamesChanged()
+        #expect(brought == ["Achaea"], "not taken from the game the player went to")
+    }
+
+    @Test func whatIsOverAGameBroughtForwardClosesOnceNothingTypedIsLeftInIt() {
+        let brought = BroughtForward()
+        let (form, dialog) = (UUID(), UUID())
+        brought.again()
+        #expect(brought.times == 1)
+        brought.stays(form, inAGame: false)
+        brought.stays(dialog, inAGame: true)
+        #expect(brought.gameStays)
+        brought.again("Achaea")
+        #expect(brought.notice?.text == "Achaea opens when you close this.")
+        brought.goes(dialog)
+        #expect(!brought.gameStays)
+        #expect(brought.times == 1, "the form still holds something")
+        brought.goes(form)
+        #expect(brought.times == 2)
+        #expect(brought.notice == nil)
+        brought.goes(form)
+        #expect(brought.times == 2)
+
+        brought.stays(form, inAGame: false)
+        brought.goes(form)
+        #expect(brought.times == 2, "no game was brought forward meanwhile")
+    }
+
+    @Test func aGameIsHeldUntilItIsTaken() {
+        let brought = BroughtForward()
+        let form = UUID()
+        brought.stays(form, inAGame: true)
+        brought.hold(front: "Aardwolf")
+        #expect(brought.notice?.text == "Aardwolf opens when you close this.")
+        brought.hold(tapped: "Achaea")
+        brought.hold(front: "Aardwolf")
+        #expect(brought.notice?.text == "Achaea opens when you close this.", "the player's own choice")
+        brought.goes(form)
+        #expect(brought.notice == nil)
+        #expect(brought.takeHeld() == .tapped("Achaea"))
+        #expect(brought.takeHeld() == nil)
+        brought.hold(front: "Aardwolf")
+        #expect(brought.takeHeld() == .front)
+    }
+
+    @Test func whatIsSentLeavesItsScreenUp() {
+        let brought = BroughtForward()
+        let line = UUID()
+        brought.stays(line, inAGame: false)
+        brought.again()
+        brought.goes(line, closes: false)
+        #expect(brought.times == 0)
+        brought.again()
+        #expect(brought.times == 1)
+    }
+
     @Test func newTextShowsInTheListOnlyWhileTheAppIsNotActive() {
         #expect(GameNotifications.presentation(category: "newText", active: true).isEmpty)
         #expect(GameNotifications.presentation(category: "newText", active: false) == [.list])

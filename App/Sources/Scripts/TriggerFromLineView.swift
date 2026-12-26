@@ -23,9 +23,16 @@ struct TriggerFromLineView: View {
         self.recent = recent
         self.made = made
         _draft = State(initialValue: TriggerFromLine(line))
+        untouched = TriggerFromLine(line)
     }
 
+    private let untouched: TriggerFromLine
+
     var body: some View {
+        form.staysForAGame(typed: draft != untouched)
+    }
+
+    private var form: some View {
         Form {
             Section {
                 Text(verbatim: draft.line.trimmingCharacters(in: .whitespaces))

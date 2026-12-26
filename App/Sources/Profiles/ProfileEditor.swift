@@ -126,6 +126,18 @@ struct ProfileEditor: View {
             || proxyEdited || diagonals != diagonalsHeld
     }
 
+    /// Whether something is lost as this closes: what is typed, or an export under way or not taken yet
+    private var held: Bool {
+        guard let original else { return !untouched }
+        return unsaved || askingCopy != nil || savingExport || transfers.exports[original.name] != nil
+    }
+
+    /// A new game's, with nothing filled in yet
+    private var untouched: Bool {
+        !fromLink && savedAs == nil && profile == Profile() && portText == String(Profile().port) && password.isEmpty
+            && proxyPassword.isEmpty && diagonals == diagonalsHeld
+    }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -331,10 +343,7 @@ struct ProfileEditor: View {
                 Text(.profileDeleteMessage)
             }
             .closeGameQuestion($closing, close: close)
-            .onChange(of: transfers.linkShown) {
-                // A game a link opened from another app would be behind it
-                if !unsaved { dismiss() }
-            }
+            .staysForAGame(typed: held)
         }
     }
 
