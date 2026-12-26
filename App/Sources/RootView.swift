@@ -247,8 +247,12 @@ struct RootView: View {
     /// Switches to the open game a notification was tapped for, out from behind what this window has up; false while it
     /// loads, or a game has something typed up that would go with its screen, or with the map in front of its own text
     private func bringForward(_ name: String) -> Bool {
-        guard !brought.gameStays, show(name, fromRight: nil, fromGame: false) else { return false }
-        brought.again()
+        guard !brought.gameStays else {
+            brought.saysWaits(name)
+            return false
+        }
+        guard show(name, fromRight: nil, fromGame: false) else { return false }
+        brought.again(name)
         return true
     }
 
@@ -299,7 +303,7 @@ struct RootView: View {
     private func showGame(
         _ name: String, switching: Bool = false, fromGame: Bool = false, byPlayer: Bool = true
     ) {
-        if GameNotifications.shared.shown(name, byPlayer: byPlayer) { brought.again() }
+        if GameNotifications.shared.shown(name, byPlayer: byPlayer) { brought.again(name) }
         // A game come to from elsewhere than another's screen shows its text: from the list, though it is the one that
         // was shown, as Android's list is another screen than the game's
         if !fromGame {

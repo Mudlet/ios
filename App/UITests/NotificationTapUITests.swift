@@ -72,6 +72,10 @@ final class NotificationTapUITests: UITestCase {
         tapNotification()
         XCTAssertFalse(name.waitForNonExistence(timeout: 3), "what was typed stays")
         XCTAssertEqual(name.value as? String, "Test Game")
+        XCTAssertTrue(
+            app.staticTexts["Abandoned Realms opens when you close this."].waitForExistence(timeout: 5),
+            "and says that the game waits")
+        screenshot(app, named: "tapped-game-waits")
         name.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 9))
         XCTAssertFalse(name.waitForNonExistence(timeout: 3), "and is not taken away as it is typed again")
         app.buttons["Cancel"].tap()

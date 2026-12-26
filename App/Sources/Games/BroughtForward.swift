@@ -13,14 +13,24 @@ final class BroughtForward {
     private var stayingInAGame: Set<UUID> = []
     /// A game was brought forward under what stays, whose own screens are still to close
     private var waits = false
+    /// Says of a tapped game that it opens once the form in front is closed, for that form to show
+    fileprivate(set) var notice: ToastMessage?
 
     /// Whether another game's screen in this one's place, or this one's text over its map, would lose the player
     /// something
     var gameStays: Bool { !stayingInAGame.isEmpty }
 
-    func again() {
-        if staying.isEmpty { times += 1 } else { waits = true }
+    /// `game` where it is a tapped notification's, whose player would else see nothing happen
+    func again(_ game: String? = nil) {
+        guard !staying.isEmpty else {
+            times += 1
+            return
+        }
+        waits = true
+        if let game { saysWaits(game) }
     }
+
+    func saysWaits(_ game: String) { notice = ToastMessage(String(localized: .gameOpensOnClose(game))) }
 
     func stays(_ view: UUID, inAGame: Bool) {
         staying.insert(view)
@@ -31,7 +41,9 @@ final class BroughtForward {
     func goes(_ view: UUID, closes: Bool = true) {
         guard staying.remove(view) != nil else { return }
         stayingInAGame.remove(view)
-        guard waits, staying.isEmpty else { return }
+        guard staying.isEmpty else { return }
+        notice = nil
+        guard waits else { return }
         waits = false
         if closes { times += 1 }
     }
@@ -49,8 +61,13 @@ extension View {
     /// Keeps what is open up as a game is brought forward, once something was typed in it and until it closes: what was
     /// typed and cleared again is still being typed. What it was over closes with it then, for the game brought
     /// forward.
-    func staysForAGame(open: Bool = true, typed: Bool) -> some View {
+    func staysForAGame(open: Bool, typed: Bool) -> some View {
         modifier(StaysForAGame(open: open, typed: typed, closes: true))
+    }
+
+    /// The same of a form that is open while it is there, which says that the game waits
+    func staysForAGame(typed: Bool) -> some View {
+        staysForAGame(open: true, typed: typed).modifier(SaysWhatWaits())
     }
 
     /// Keeps the view up as a game is brought forward while something typed in it is still to be sent. It stays up once
@@ -87,6 +104,14 @@ private struct StaysForAGame: ViewModifier {
             }
             .onChange(of: open) { if !open { brought?.goes(id, closes: closes) } }
             .onDisappear { brought?.goes(id, closes: closes) }
+    }
+}
+
+private struct SaysWhatWaits: ViewModifier {
+    @Environment(BroughtForward.self) private var brought: BroughtForward?
+
+    func body(content: Content) -> some View {
+        content.toastNotice(Binding(get: { brought?.notice }, set: { brought?.notice = $0 }))
     }
 }
 
