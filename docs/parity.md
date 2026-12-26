@@ -38,7 +38,7 @@ logic is merged and the screen is in a pull request, the line says both.
 |---|---|---|
 | Connect, reconnect, disconnect, stop connecting | `ui/game/GameMenu.kt`, `GameSheet.kt` | merged (`App/Sources/Game/Connection.swift`, `GameView.swift`); the game menu's "Stop connecting to …" while a connect is under way, merged (#206) |
 | Connection banner and state | `ui/game/ConnectionBanner.kt`, `ConnectionState.kt` | state merged (`Core/Game/ConnectionState.swift`), with the banner for a dropped or failed connection (`App/Sources/Game/GameView.swift`); the banner while Mudlet reconnects or retries by itself, with "Stop" and "Reconnect now", merged (#206, `Core/Game/ConnectionWatch.swift`, `App/Sources/Game/GameView.swift`) |
-| A refused certificate's facts, and the switches that would let it through | `ui/CertificateFacts.kt` | logic merged (`Core/Game/CertificateFacts.swift`); question merged (`App/Sources/Game/CertificateQuestion.swift`) |
+| A refused certificate's facts, and the switches that would let it through | `ui/CertificateFacts.kt` | logic merged (`Core/Game/CertificateFacts.swift`); question merged (`App/Sources/Game/CertificateQuestion.swift`), and the Security page's (`SettingsPageView`) |
 | The game's offer of a secure port | `ui/game/GameScreen.kt` | merged (`App/Sources/Game/GameView.swift`) |
 | The refused certificate question's Game settings, for a certificate only "Ignore all certificate errors" lets through | `ui/game/GameScreen.kt` | merged (#200) |
 | Lag | `ui/game/GameSheet.kt` | merged (`Core/Game/TimeStamps.swift`, `App/Sources/GameExtras/GameControls.swift`) |
@@ -128,7 +128,7 @@ logic is merged and the screen is in a pull request, the line says both.
 
 | Feature | Android | iOS |
 |---|---|---|
-| Logging: HTML or text, timestamps, file names | `data/LogNaming.kt`, `LogFiles.kt` | names merged (`Core/Game/LogNaming.swift`); files merged (`Core/Input/LogFiles.swift`); options merged in Settings (#59); the logs list merged in Game options (#52) |
+| Logging: HTML or text, timestamps, file names | `data/LogNaming.kt`, `LogFiles.kt` | names merged (`Core/Game/LogNaming.swift`); files merged (`Core/Input/LogFiles.swift`); options merged in Settings (#59); the logs list merged in Game options (#52) and on the Logging page |
 | Record, share and play a replay | `ui/game/ReplayRecording.kt`, `ReplayPlayback.kt` | record and play merged (`App/Sources/GameExtras/ReplayBar.swift`, `GameControls.swift`); share merged (#90) |
 
 ## Settings
