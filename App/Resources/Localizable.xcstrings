@@ -14564,7 +14564,7 @@
       }
     },
     "scriptsFolderEdit" : {
-      "comment" : "Opens the page of the folder shown, to rename it or move it",
+      "comment" : "Opens the page of the folder shown, to rename it, move it or change what it matches",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {

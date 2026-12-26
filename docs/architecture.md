@@ -436,17 +436,17 @@ do apart from their screens, ported from Android's `ui/scripts/`, `ScriptItemsCl
 
 The screens are in `App/Sources/Scripts`, over those three models: `ScriptLibraryView` is the library in a navigation
 stack of its own (the kinds, Variables and the error console, a search over every kind, each kind a folder at a time),
-`ScriptItemView` an item's page (`ScriptKindFields`, `LuaField`), with Apply in its title bar and a back button that
-asks before a draft is lost, `TriggerFromLineView` a trigger made from a line of the game (a button for each word,
-`WrappingLayout` laying them out in rows), and `ScriptNoticeBar` the notices with their Undo, read out by VoiceOver. The
-Lua field's completions come from `LuaFunctions.json`, Android's copy of Mudlet's `lua-function-list.json`.
-`GameSession` keeps the three models for its profile, and passes on the error console's entries, so they and the count
-of errors not seen are kept while the library is closed. The game screen presents the library over the whole screen, as
-Android's, from its title bar's Scripts button, before the map's, and from the Game menu's Scripts item with Command-E,
-desktop Mudlet's key on macOS. A line's Make a trigger from this line opens the library with the trigger page over it
-(`ScriptRoute.triggerFromLine`, holding the game's lines as they were then), and Make puts the trigger's page in its
-place, as Android's does; Back from either page is the library, where Android's is the game, as the library is one
-cover here.
+`ScriptItemView` an item's page (`ScriptKindFields`, a folder's too but for timers and keys, `LuaField`), with Apply in
+its title bar and a back button that asks before a draft is lost, `TriggerFromLineView` a trigger made from a line of
+the game (a button for each word, `WrappingLayout` laying them out in rows), and `ScriptNoticeBar` the notices with
+their Undo, read out by VoiceOver. The Lua field's completions come from `LuaFunctions.json`, Android's copy of Mudlet's
+`lua-function-list.json`. `GameSession` keeps the three models for its profile, and passes on the error console's
+entries, so they and the count of errors not seen are kept while the library is closed. The game screen presents the
+library over the whole screen, as Android's, from its title bar's Scripts button, before the map's, and from the Game
+menu's Scripts item with Command-E, desktop Mudlet's key on macOS. A line's Make a trigger from this line opens the
+library with the trigger page over it (`ScriptRoute.triggerFromLine`, holding the game's lines as they were then), and
+Make puts the trigger's page in its place, as Android's does; Back from either page is the library, where Android's is
+the game, as the library is one cover here.
 
 On an iPad, where the window is wide (regular width and height), an item's page, Variables and the error console open
 beside the library rather than over it, as Android's `ListDetail`, though not the page that makes a trigger from a line,
