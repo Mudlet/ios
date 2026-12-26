@@ -150,7 +150,7 @@ struct RootView: View {
         .onChange(of: engine.shown) {
             if let shown = engine.shown, shown.isFor(window: window) {
                 // For no window in particular: the game the engine restored, as on a launch from a tap for another
-                showGame(shown.name, byPlayer: shown.window != nil)
+                showLoaded(shown.name, byPlayer: shown.window != nil)
             }
         }
         .onChange(of: engine.lateRefusals) { told, all in
@@ -179,7 +179,11 @@ struct RootView: View {
         .onChange(of: engine.openGames.names) { GameNotifications.shared.gamesChanged() }
         .modifier(
             BringsGamesForward(
-                brought: brought, linkShown: transfers.linkShown, closeSwitcher: { showingGames = false })
+                brought: brought, linkShown: transfers.linkShown, closeSwitcher: { showingGames = false },
+                show: { game in
+                    // One still loading is waited for
+                    if engine.game(game) != nil { GameNotifications.shared.tapped(game) }
+                })
         )
         // Shown as the app starts, as Android's MainActivity does before Android asks, once this window's notice of how
         // the last run ended is out of the way: asked again then, as another window may have had the answer meanwhile
@@ -244,12 +248,13 @@ struct RootView: View {
         return true
     }
 
-    /// Switches to the open game a notification was tapped for, out from behind what this window has up; false while it
-    /// loads, or a game has something typed up that would go with its screen, or with the map in front of its own text
+    /// Switches to the open game a notification was tapped for, out from behind what this window has up, or has it wait
+    /// where a game has something typed up that would go with its screen, or with the map in front of its text; false
+    /// while it is not open, or loads
     private func bringForward(_ name: String) -> Bool {
-        guard !brought.gameStays else {
-            brought.saysWaits(name)
-            return false
+        if brought.gameStays, engine.game(name) != nil {
+            brought.hold(name)
+            return true
         }
         guard show(name, fromRight: nil, fromGame: false) else { return false }
         brought.again(name)
@@ -300,9 +305,19 @@ struct RootView: View {
         }
     }
 
+    /// A game loads long after it was asked for: something may be typed meanwhile that would go with the screen it takes
+    private func showLoaded(_ name: String, byPlayer: Bool) {
+        if brought.gameStays, front?.caseInsensitiveCompare(name) != .orderedSame {
+            brought.hold(name)
+        } else {
+            showGame(name, byPlayer: byPlayer)
+        }
+    }
+
     private func showGame(
         _ name: String, switching: Bool = false, fromGame: Bool = false, byPlayer: Bool = true
     ) {
+        if byPlayer { _ = brought.takeHeld() }
         if GameNotifications.shared.shown(name, byPlayer: byPlayer) { brought.again(name) }
         // A game come to from elsewhere than another's screen shows its text: from the list, though it is the one that
         // was shown, as Android's list is another screen than the game's

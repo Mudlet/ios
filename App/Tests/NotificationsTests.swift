@@ -164,6 +164,18 @@ import UserNotifications
         #expect(brought.times == 2, "no game was brought forward meanwhile")
     }
 
+    @Test func aGameIsHeldUntilItIsTaken() {
+        let brought = BroughtForward()
+        let form = UUID()
+        brought.stays(form, inAGame: true)
+        brought.hold("Achaea")
+        #expect(brought.notice != nil)
+        brought.goes(form)
+        #expect(brought.notice == nil)
+        #expect(brought.takeHeld() == "Achaea")
+        #expect(brought.takeHeld() == nil)
+    }
+
     @Test func whatIsSentLeavesItsScreenUp() {
         let brought = BroughtForward()
         let line = UUID()

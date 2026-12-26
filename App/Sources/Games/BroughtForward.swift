@@ -13,6 +13,8 @@ final class BroughtForward {
     private var stayingInAGame: Set<UUID> = []
     /// A game was brought forward under what stays, whose own screens are still to close
     private var waits = false
+    /// The game to show once `gameStays` no longer holds
+    private(set) var held: String?
     /// Says of a tapped game that it opens once the form in front is closed, for that form to show
     fileprivate(set) var notice: ToastMessage?
 
@@ -27,10 +29,22 @@ final class BroughtForward {
             return
         }
         waits = true
-        if let game { saysWaits(game) }
+        if let game { say(game) }
     }
 
-    func saysWaits(_ game: String) { notice = ToastMessage(String(localized: .gameOpensOnClose(game))) }
+    /// Has the game wait while `gameStays`
+    func hold(_ game: String) {
+        held = game
+        say(game)
+    }
+
+    /// The game held, no longer; nil without one, or once the player went to another
+    func takeHeld() -> String? {
+        defer { held = nil }
+        return held
+    }
+
+    private func say(_ game: String) { notice = ToastMessage(String(localized: .gameOpensOnClose(game))) }
 
     func stays(_ view: UUID, inAGame: Bool) {
         staying.insert(view)
@@ -122,6 +136,8 @@ struct BringsGamesForward: ViewModifier {
     let linkShown: Int
     /// Closes the game switcher, which is this window's own
     let closeSwitcher: () -> Void
+    /// Shows a game that was held
+    let show: (String) -> Void
 
     func body(content: Content) -> some View {
         content
@@ -129,7 +145,7 @@ struct BringsGamesForward: ViewModifier {
             .onChange(of: linkShown) { brought.again() }
             .onChange(of: brought.times) { closeSwitcher() }
             .onChange(of: brought.gameStays) {
-                if !brought.gameStays { GameNotifications.shared.gamesChanged() }
+                if !brought.gameStays, let game = brought.takeHeld() { show(game) }
             }
     }
 }
