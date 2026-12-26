@@ -193,7 +193,7 @@ class UITestCase: XCTestCase {
     ///   attached to the result for a person to check (`keepsCrop`).
     /// - with `notice`, the frame of a notice the app shows over a list, the contrast of text partly under it, which
     ///   the audit measures against the notice.
-    /// - on an iPad, the contrast of `misreadContrastsOnAnIPad`, each one's crop attached.
+    /// - on an iPad, the contrast of `misreadContrastsOnAnIPad` and of `misreadSettingsLines`, each one's crop attached.
     /// - with `atTheLargest`, the contrast of `misreadContrastsAtTheLargest`, each one's crop attached.
     /// - on an iPad, the contrast of an `unseenKey`, a button there for its keyboard shortcut alone, while nothing is drawn
     ///   where it is: its crop, attached, is one colour throughout.
@@ -282,6 +282,11 @@ class UITestCase: XCTestCase {
             element.elementType == .staticText && Self.misreadBarTitles.contains(element.label)
                 && bars.contains { $0.contains(element.frame) } && !barButtons.contains { $0.intersects(element.frame) }
         }
+        let settingsPages = app.collectionViews["settingsPages"]
+        let sidebar = onAnIPad && settingsPages.exists ? settingsPages.frame : .null
+        func inTheSettingsSidebar(_ element: XCUIElement) -> Bool {
+            sidebar.contains(element.frame) && Self.misreadSettingsLines.contains(element.label)
+        }
         func isMisread(_ element: XCUIElement, _ type: XCUIAccessibilityAuditType) -> Bool {
             !onAnIPad && named.contains { $0.type == type && $0.label == element.label }
         }
@@ -307,7 +312,8 @@ class UITestCase: XCTestCase {
                         || ((underTheSearch(element) || underAToolbar(element))
                             && self.keepsCrop(of: element, waived: "Contrast"))
                         || partlyScrolledOut(element)
-                        || (onAnIPad && Self.misreadContrastsOnAnIPad.contains(element.label)
+                        || (onAnIPad
+                            && (Self.misreadContrastsOnAnIPad.contains(element.label) || inTheSettingsSidebar(element))
                             && app.frame.contains(element.frame)
                             && Self.contrast(in: element.screenshot().image) >= 4.5
                             && self.keepsCrop(of: element, waived: "Contrast"))
@@ -469,9 +475,9 @@ class UITestCase: XCTestCase {
 
     /// The prompt of an iPad's script library's search field, which the audit names as cut beside an item: whole in
     /// run 51288211091's screenshots at each size, and in double length. And the start screen's in double length, whole
-    /// in 51470238082's
+    /// in 51470238082's. And the settings' sidebar's, in 51978131195
     static let misreadPrompts: Set<String> = [
-        "Search all scripts", "Search all scripts Search all scripts", "Search Search",
+        "Search all scripts", "Search all scripts Search all scripts", "Search Search", "Search settings",
     ]
 
     /// A listed game's name as its page's bar title, which the audit named as cut in each of main's runs from
@@ -489,6 +495,19 @@ class UITestCase: XCTestCase {
     static let misreadContrastsOnAnIPad: Set<String> = [
         "Aliases 0", "You hit", "A line starts with “You hit”", "Carrion Fields",
         "Pick a game to play it, or add one. Pick a game to play it, or add one.",
+    ]
+
+    /// And the line under each page's title in the settings' sidebar, there alone: in runs 51950913902 and 51969125733
+    /// the audit named another one each time, black in its crop
+    static let misreadSettingsLines: Set<String> = [
+        "Scrollback, the game's links, new text notifications and its own wrapping",
+        "The game's text colours and the sixteen ANSI colours",
+        "Room and line sizes, the player's marker and the map's colours",
+        "Screen reader, blank lines, captions and blinking text", "What you send and how it is sent",
+        "Game protocols and secure connections", "Mute sounds and music",
+        "Certificates, and what the game may install or play", "How the game's logs are written and named",
+        "Workarounds for games that need them", "Text size and font, the movement pad and the map",
+        "Scripts' speech while VoiceOver is on", "Game text on notifications",
     ]
 
     /// The starts of texts whose contrast the audit misread at the largest size: the profile editor's proxy note, named
