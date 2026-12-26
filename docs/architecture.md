@@ -1370,12 +1370,13 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   `.plain`, is reached only with Full Keyboard Access on. Return does what a tap does, and Delete closes an open game
   (`closesOnDelete`, and on the list `closesFocusedGameOnDelete`, as a cell's keys go to the list and not to the row in
   it). The large game's Play and Reconnect and the welcome's two buttons, where a tap on the row does nothing, take the
-  focus themselves (`ReachedByKeys`). So do the rows of the scripts' lists that are no links, the fonts and the command
-  history, each before its own style: the list's style would make the whole cell the tap's, and a tap on a row's small
-  button could go to the row. And so do the buttons of a row that has several: the colour dialog's quick picks, a
-  room's colours and the words of a trigger made from a line. A row that is a link to a page opens as the arrows come to
-  it, as iPadOS has the list select what has the focus: `opensOnReturn` leaves that to Return. The settings' sidebar
-  changes its page so.
+  focus themselves (`ReachedByKeys`). So do the rows of the scripts' lists that are no links, the fonts, the command
+  history, Select text and the rooms found on the map, each before its own style: the list's style would make the whole
+  cell the tap's, and a tap on a row's small button could go to the row. And so do the buttons of a row that has several:
+  the colour dialog's quick picks, a room's colours and the words of a trigger made from a line. Select text's sheet
+  takes the keys from the field under it while it shows (`SelectLinesPresenter`), and a search for rooms gives the first
+  it shows the focus (`MapScreen`). A row that is a link to a page opens as the arrows come to it, as iPadOS has the list
+  select what has the focus: `opensOnReturn` leaves that to Return. The settings' sidebar changes its page so.
 - The first run with VoiceOver on asks over the start screen, once, whether to tell games a screen reader is in use
   (`ScreenReaderOffer`), as Android's `OfferScreenReaderSetting`: the answer is `advertiseScreenReader` for the games to
   come and each open now (`setForEveryGame`), and an answer or putting it away sets `screenReaderOffered`. The start

@@ -26,9 +26,11 @@ struct GameView: View {
     @State private var heardConnection: ConnectionState?
     // ⌘↓ on the input line, which is outside the console's ScrollViewReader: each one scrolls to the newest
     @State private var jumpRequests = 0
+    // The keys to the map in front, once Select text has closed over it
+    @State private var mapFocusRequests = 0
     // ⌘C there, while lines of the console are selected
     @State private var copyRequests = 0
-    // ⌘C and ⌘A there while the lines' sheet is up, under which it keeps the keyboard's focus
+    // ⌘C and ⌘A there while the lines' sheet is up, under which it can still have the focus (`SelectLinesSheet`)
     @State private var sheetCopies = 0
     @State private var sheetSelectAlls = 0
     // Not `selectingLines`, which stays set where SwiftUI drops the sheet for another presentation
@@ -122,6 +124,7 @@ struct GameView: View {
                     scriptMapper: MapPlacement.scriptMapperShown(game.scriptWindows.state.windows),
                     scriptMapperDrawn: scriptMapperDrawn,
                     placement: $map.placement, windows: windowsOverConsole,
+                    focusRequests: mapFocusRequests,
                     hideCorner: {
                         engine.settings.set(AppSetting.mapInCorner, false)
                         cornerHidden = true
@@ -455,11 +458,11 @@ struct GameView: View {
         // presented over this screen either, the history say, which would drop it and leave its flag set.
         .focusedSceneValue(\.openAbout, { if !cover.covered { aboutShown = true } })
         .focusedSceneValue(\.aboutBlocked, scriptsUp || packagesUp)
-        .sheet(isPresented: $selectingLines) {
-            SelectLinesSheet(game: game, copyRequests: sheetCopies, selectAllRequests: sheetSelectAlls)
-                .onAppear { linesSheetUp = true }
-                .onDisappear { linesSheetUp = false }
-        }
+        .modifier(
+            SelectLinesPresenter(
+                shown: $selectingLines, up: $linesSheetUp, game: game, cover: cover, copyRequests: sheetCopies,
+                selectAllRequests: sheetSelectAlls, toGame: giveKeysBack)
+        )
         // The whole screen, as Android's package manager is a screen of its own
         .fullScreenCover(isPresented: $packagesShown) {
             PackagesView(
@@ -625,6 +628,17 @@ struct GameView: View {
         } catch {
             refusal = String(describing: error)
             return false
+        }
+    }
+
+    /// As Select text closes. Without a hardware keyboard it would bring the on-screen one up over the text, and with
+    /// VoiceOver on cut off what it says of the lines copied.
+    private func giveKeysBack() {
+        guard PadConditions.shared.hardwareKeyboard, !voiceOver else { return }
+        if mapInFront {
+            mapFocusRequests += 1
+        } else {
+            Task { await giveLineFocus() }
         }
     }
 
