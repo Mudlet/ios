@@ -481,6 +481,53 @@ final class ScreensUITests: UITestCase {
     }
 
     @MainActor
+    func testTrim() throws {
+        let app = launch(["-uiTestScreen", "errorConsoleStorm"])
+        XCTAssertTrue(app.navigationBars["Error Console"].waitForExistence(timeout: 60))
+        var last = 0
+        for round in 0..<30 {
+            Thread.sleep(forTimeInterval: 5)
+            let now = try errorsShown(in: app).max() ?? 0
+            print("LOOK trim", round, now)
+            XCTAssertGreaterThan(now, last, "followed")
+            last = now
+            if now > 3200 { break }
+        }
+        XCTAssertGreaterThan(last, 2100, "past the trim")
+        app.swipeDown()
+        Thread.sleep(forTimeInterval: 1)
+        let read = try errorsShown(in: app)
+        Thread.sleep(forTimeInterval: 3)
+        XCTAssertEqual(try errorsShown(in: app), read)
+    }
+
+    @MainActor
+    func testBackInTheStorm() throws {
+        for round in 0..<5 {
+            let app = launch(["-uiTestScreen", "errorConsoleStorm"])
+            XCTAssertTrue(app.navigationBars["Error Console"].waitForExistence(timeout: 60))
+            Thread.sleep(forTimeInterval: 3)
+            app.swipeDown()
+            Thread.sleep(forTimeInterval: 1)
+            let read = try errorsShown(in: app)
+            Thread.sleep(forTimeInterval: 3)
+            XCTAssertEqual(try errorsShown(in: app), read, "round \(round)")
+        }
+    }
+
+    @MainActor
+    func testTopAgain() throws {
+        for round in 0..<6 {
+            let app = launch(["-uiTestScreen", "errorConsoleFlooded"])
+            XCTAssertTrue(app.navigationBars["Error Console"].waitForExistence(timeout: 60))
+            Thread.sleep(forTimeInterval: 2 + 0.037 * Double(round))
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).withOffset(CGVector(dx: 0, dy: 10)).tap()
+            Thread.sleep(forTimeInterval: 3)
+            XCTAssertLessThan(try errorsShown(in: app).max() ?? .max, 100, "round \(round)")
+        }
+    }
+
+    @MainActor
     func testStorm() throws {
         let app = launch(["-uiTestScreen", "errorConsoleStorm"])
         XCTAssertTrue(app.navigationBars["Error Console"].waitForExistence(timeout: 60))
