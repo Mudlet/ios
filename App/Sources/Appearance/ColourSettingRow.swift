@@ -23,7 +23,7 @@ struct ColourSettingRow: View {
                 HStack(spacing: 8) {
                     Text(verbatim: colourName(rgb))
                         .font(.body.monospaced())
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.primary)
                     ColourSwatch(rgb: rgb)
                 }
             }

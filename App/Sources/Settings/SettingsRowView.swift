@@ -131,7 +131,6 @@ struct SettingsRowLabel: View {
                     Image(systemName: "flask")
                 }
                 .font(.caption)
-                .foregroundStyle(.secondary)
             }
             if let label = SettingsText.label(row.id) {
                 Text(label)
@@ -219,7 +218,6 @@ private struct ChoiceRow<Choice: SettingChoice>: View {
                     if let hint = SettingsText.choiceHint(row.id, raw) {
                         Text(hint)
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
                     }
                 }
                 .tag(raw)
@@ -273,7 +271,7 @@ private struct NumberRow: View {
             Stepper(onIncrement: more, onDecrement: less) {
                 VStack(alignment: .leading, spacing: 2) {
                     SettingsRowLabel(row: row)
-                    valueText.foregroundStyle(.secondary)
+                    valueText.foregroundStyle(Color.primary)
                 }
             }
             .accessibilityLabel(Text(verbatim: SettingsRowLabel.spoken(row)))
@@ -374,7 +372,6 @@ private struct TypedNumberRow: View {
             } else if let hint = SettingsText.hint(row.id) {
                 Text(hint)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
             }
         }
         .onChange(of: isRefused) { _, now in
@@ -467,7 +464,7 @@ private struct TypedTextRow: View {
                 .accessibilityFocused(focus, equals: row.id)
                 if rules == .logFileName {
                     Text(verbatim: logFileExtension(html: owner.value(AppSetting.logInHtml)))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.primary)
                 }
             }
             if nameRefused {
@@ -477,7 +474,6 @@ private struct TypedTextRow: View {
             } else if let hint = SettingsText.hint(row.id) {
                 Text(hint)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
             }
         }
         .onChange(of: nameRefused) { _, now in
