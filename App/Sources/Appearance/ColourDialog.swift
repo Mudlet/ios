@@ -63,6 +63,16 @@ struct ColourDialog: View {
         }
     }
 
+    /// The hue to the foot, so that the square over it is in sight and made
+    private func goToSquare(_ proxy: ScrollViewProxy) {
+        proxy.scrollTo(Row.hue, anchor: .bottom)
+        going?.cancel()
+        going = Task {
+            guard (try? await Task.sleep(for: .milliseconds(50))) != nil else { return }
+            onSquare = true
+        }
+    }
+
     /// A colour of the player's own takes the focus from the quick pick it was on, whose Return would put that one back
     private func leavePicks() {
         going?.cancel()
@@ -91,9 +101,13 @@ struct ColourDialog: View {
                 .focused($onSquare)
                 // The arrows come to it below the fold, at the larger text sizes, and the hue is not made there yet
                 .onChange(of: onSquare) { if onSquare { proxy.scrollTo(Row.hue) } }
-                HueBar(hsb: hsb) { takeHsb(Hsb(hue: $0, saturation: hsb.saturation, brightness: hsb.brightness)) }
-                    .focused($stop, equals: .hue)
-                    .id(Row.hue)
+                HueBar(
+                    hsb: hsb,
+                    onHue: { takeHsb(Hsb(hue: $0, saturation: hsb.saturation, brightness: hsb.brightness)) },
+                    onBack: { goToSquare(proxy) }
+                )
+                .focused($stop, equals: .hue)
+                .id(Row.hue)
                 typedName
             } header: {
                 Text(.colourDialogCustom).sectionHeading().accessibilityAddTraits(.isHeader)
@@ -422,6 +436,8 @@ private struct SaturationBrightness: View {
 private struct HueBar: View {
     let hsb: Hsb
     let onHue: (Float) -> Void
+    /// Shift-Tab
+    let onBack: () -> Void
 
     @Environment(\.layoutDirection) private var direction
 
@@ -467,6 +483,12 @@ private struct HueBar: View {
         .focusable()
         .onKeyPress(keys: [.leftArrow, .rightArrow]) { press in
             stepHue(up: (press.key == .rightArrow) != rtl)
+            return .handled
+        }
+        // iPadOS's own Shift-Tab stays here
+        .onKeyPress(keys: [.tab]) { press in
+            guard press.modifiers.contains(.shift) else { return .ignored }
+            onBack()
             return .handled
         }
     }
