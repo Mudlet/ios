@@ -67,7 +67,7 @@ struct LogList: View {
         .onAppear { logs = LogFiles.list(folder) }
         .quickLookPreview($previewed)
         .sheet(isPresented: Binding(get: { shared != nil }, set: { if !$0 { shared = nil } })) {
-            if let shared { ShareSheet(url: shared) }
+            if let shared { ShareSheet(url: shared).staysForAGame(open: true, typed: true) }
         }
         .confirmationDialog(
             Text(.logsDeleteTitle(deleting?.name ?? "")),

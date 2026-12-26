@@ -318,6 +318,7 @@ struct RootView: View {
             // One still loading is waited for
             if !showTapped(game) { GameNotifications.shared.tapped(game) }
         } else if let next = engine.openGames.front, next != front {
+            screens.map.placement.inFront = false
             follow(next)
         }
     }

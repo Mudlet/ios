@@ -624,13 +624,13 @@ whether the app is active, from every window's phase together, as both are the a
 launch from the tap. What the start screen or the game has up over it closes (`putAwayForAGame`), as for a link in
 another app. What holds something typed stays (`staysForAGame`): over the game, as a game's editor from the start
 screen, or, where it is over a game's screen and could go with it, with the tapped game waiting until it is closed, or
-the player goes to a game themselves. The form says so meanwhile, but for an alert and the line to a game on a PC. A
-game that has loaded meanwhile, or comes to the front in another window, waits for it too. Once it is closed, what it
-was over closes too. The game's own questions stay up over it, and the iOS screen that asks where to save a map. A
-game's `IFrontend.notify` is a tell under its name; the engine's own (`controlFrontend`) one under none; both through
-the `GameNotificationPosting` `AppEngine` is given. As the app starts, `RootView` explains why it would notify before
-iOS asks, as Android's `MainActivity` does, while iOS has not asked; Not now keeps it from showing again on this phone
-(`notificationsDeclined`), but not on a new one.
+the player goes to a game themselves. The form says so meanwhile, but for an alert, the line to a game on a PC and a
+share sheet, in which a message may be under way. A game that has loaded meanwhile, or comes to the front in another
+window, waits for it too. Once it is closed, what it was over closes too. The game's own questions stay up over it, and
+the iOS screen that asks where to save a map. A game's `IFrontend.notify` is a tell under its name; the engine's own
+(`controlFrontend`) one under none; both through the `GameNotificationPosting` `AppEngine` is given. As the app starts,
+`RootView` explains why it would notify before iOS asks, as Android's `MainActivity` does, while iOS has not asked; Not
+now keeps it from showing again on this phone (`notificationsDeclined`), but not on a new one.
 
 With VoiceOver, being passive keeps a game's new text from waking a locked screen and speaking over the player's
 silence, as Android's low-importance channel does; it waits in Notification Center, where VoiceOver reads its title,

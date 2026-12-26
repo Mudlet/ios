@@ -50,7 +50,7 @@ struct GameControls: View {
                 .accessibilityIdentifier("shareReplay")
                 // On the button, not the section: the section's file importer is a sheet too, and one view presents one
                 .sheet(isPresented: Binding(get: { shared != nil }, set: { if !$0 { shared = nil } })) {
-                    if let shared { ShareSheet(url: shared) }
+                    if let shared { ShareSheet(url: shared).staysForAGame(open: true, typed: true) }
                 }
             }
             if !replayPlaying {
