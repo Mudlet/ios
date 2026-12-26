@@ -101,6 +101,24 @@ struct GameView: View {
     }
 
     var body: some View {
+        everything
+            // The scripts close as by their Done, which keeps what was changed on an item's page and not applied. What
+            // the game asks stays: it is for the player to answer
+            .environment(\.inAGame, true)
+            .putAwayForAGame {
+                filesPicking = false
+                scriptsShown = false
+                packagesShown = false
+                extrasShown = false
+                selectingLines = false
+                settingsShown = false
+                aboutShown = false
+            }
+            .task(id: overMap) { await giveMapKeysBack() }
+    }
+
+    /// Apart from the rest of the body, as the two in one are more than the compiler takes
+    private var everything: some View {
         BoundKeys(
             game: game, caret: caret, caretReachable: !mapInFront,
             onCaretKey: { if caret { leaveCaret("") } else { caret = true } },
@@ -547,19 +565,6 @@ struct GameView: View {
             opening: settingsOpening
         )
         .onChange(of: settingsShown) { if !settingsShown { settingsOpening = nil } }
-        // The scripts close as by their Done, which keeps what was changed on an item's page and not applied. What the
-        // game asks stays: it is for the player to answer
-        .environment(\.inAGame, true)
-        .putAwayForAGame {
-            filesPicking = false
-            scriptsShown = false
-            packagesShown = false
-            extrasShown = false
-            selectingLines = false
-            settingsShown = false
-            aboutShown = false
-        }
-        .task(id: overMap) { await giveMapKeysBack() }
         .refusalAlert($refusal)
     }
 
