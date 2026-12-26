@@ -167,6 +167,32 @@ final class ScriptDesignsUITests: UITestCase {
         XCTAssertFalse(app.textFields["Name"].exists, "not its page")
     }
 
+    @MainActor
+    func testAPatternsMenuSaysWhatEachTypeMatchesAndAColourPatternThatItWantsAColour() throws {
+        let app = launch(["-uiTestScreen", "scripts"])
+        for row in ["Triggers", "Combat", "You hit"] {
+            let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", row)).firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 30), row)
+            tapOnceStill(button)
+        }
+        let type = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Pattern 1'")).firstMatch
+        XCTAssertTrue(type.waitForExistence(timeout: 10))
+        scrollTo(type, in: app)
+        type.tap()
+        let color = app.buttons.matching(
+            NSPredicate(format: "label CONTAINS 'Text in the colours it names'")
+        ).firstMatch
+        XCTAssertTrue(color.waitForExistence(timeout: 5), "what the type matches, under its name")
+        screenshot(app, named: "script-pattern-types")
+        tapOnceStill(color)
+        let warning = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH 'Pick a text or background colour'")
+        ).firstMatch
+        XCTAssertTrue(warning.waitForExistence(timeout: 5), "with both any it does not run")
+        screenshot(app, named: "script-pattern-colour")
+        try audit(app, waiving: true)
+    }
+
     // The search the player was in is still there under the question, and must not take the tap
     @MainActor
     func testOneTapCancelsANewItemAskedForFromTheSearch() throws {
