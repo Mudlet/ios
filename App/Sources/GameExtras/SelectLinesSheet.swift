@@ -128,11 +128,11 @@ struct SelectLinesSheet: View {
         .accessibilityIdentifier("selectLines")
         .background {
             // Esc, for one button and then for the other: not theirs, as a bar's button given a shortcut while it shows
-            // does not take it. After the identifier, which would show this one to VoiceOver
+            // does not take it. Nor by their names, as a UI test finds it too, though VoiceOver does not
             Button {
                 if selection == nil { dismiss() } else { selection = nil }
             } label: {
-                Text(selection == nil ? .selectLinesDone : .selectLinesStop)
+                Text(.selectLinesTitle)
             }
             .keyboardShortcut(.cancelAction)
             .opacity(0)
