@@ -48,6 +48,13 @@ struct AboutTests {
         #expect(HelpLink.mudletSource(commit: "") == HelpLink.mudletSource)
     }
 
+    @Test func theAppsSourceIsOfTheCommitItWasBuiltFrom() {
+        let commit = "ff386b69aad16df6faca3f9b0123456789abcdef"
+        #expect(HelpLink.appSource(commit: commit).absoluteString == "https://github.com/Mudlet/ios/tree/" + commit)
+        #expect(HelpLink.appSource(commit: "") == HelpLink.appSource, "a build of Xcode's")
+        #expect(HelpLink.appSource(commit: commit + "-dirty") == HelpLink.appSource, "which no commit has")
+    }
+
     @Test func aLicenceKeepsAReadableColumnOnAWideScreen() {
         #expect(LicenceView.margin(width: 1024, readable: 672) == 176)
     }
