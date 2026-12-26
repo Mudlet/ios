@@ -261,7 +261,7 @@ private struct OnePageItem: View {
             if !item.isPackageFolder {
                 LuaField(code: binding.script, problem: library.luaProblem(key))
             }
-            if key.kind == .trigger && !item.folder {
+            if key.kind == .trigger {
                 Section {
                     Button {
                         more.toggle()
