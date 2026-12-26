@@ -150,7 +150,7 @@ struct RootView: View {
         .onChange(of: engine.shown) {
             if let shown = engine.shown, shown.isFor(window: window) {
                 // For no window in particular: the game the engine restored, as on a launch from a tap for another
-                showLoaded(shown.name, byPlayer: shown.window != nil)
+                if !holds(shown.name) { showGame(shown.name, byPlayer: shown.window != nil) }
             }
         }
         .onChange(of: engine.lateRefusals) { told, all in
@@ -182,7 +182,7 @@ struct RootView: View {
                 brought: brought, linkShown: transfers.linkShown, closeSwitcher: { showingGames = false },
                 show: { game in
                     // One still loading is waited for
-                    if engine.game(game) != nil { GameNotifications.shared.tapped(game) }
+                    if engine.game(game) != nil, !showTapped(game) { GameNotifications.shared.tapped(game) }
                 })
         )
         // Shown as the app starts, as Android's MainActivity does before Android asks, once this window's notice of how
@@ -305,14 +305,15 @@ struct RootView: View {
         }
     }
 
-    /// A game loads long after it was asked for: something may be typed meanwhile that would go with the screen it takes
-    private func showLoaded(_ name: String, byPlayer: Bool) {
-        if brought.gameStays, front?.caseInsensitiveCompare(name) != .orderedSame {
-            // Not in the place of one promised already
-            if brought.held == nil { brought.hold(name) }
-        } else {
-            showGame(name, byPlayer: byPlayer)
-        }
+    /// Whether the game waits for a form in the place of its screen: it may have loaded long after it was asked for, or
+    /// come to the front in another window, with something typed here meanwhile that would go
+    private func holds(_ name: String) -> Bool {
+        guard brought.gameStays, let front, front.caseInsensitiveCompare(name) != .orderedSame,
+            engine.game(front) != nil
+        else { return false }
+        // Not in the place of one promised already
+        if brought.held == nil { brought.hold(name) }
+        return true
     }
 
     private func showGame(
@@ -349,6 +350,7 @@ struct RootView: View {
             }
             return
         }
+        if let next, holds(next) { return }
         if let next {
             // The game shown next after a close of the one shown is a switch, as on Android, where the screen stays
             bringIn(next, switching: closed != nil && closed != next)
