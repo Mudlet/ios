@@ -206,19 +206,37 @@ final class ScreensUITests: UITestCase {
     // With an error a second, the newest is followed until the player scrolls back to read, and again from the end
     @MainActor
     func testLook() throws {
-        for variant in 0...1 {
-            let app = launch(["-uiTestScreen", "errorConsoleFilling", "-errVariant", String(variant)])
+        for round in 0..<6 {
+            let app = launch(["-uiTestScreen", "errorConsoleFilling"])
             XCTAssertTrue(app.navigationBars["Error Console"].waitForExistence(timeout: 30))
+            func rows() throws -> [Int] {
+                let list = try app.collectionViews.firstMatch.snapshot()
+                var numbers: Set<Int> = []
+                func read(_ element: any XCUIElementSnapshot) {
+                    if list.frame.contains(element.frame), element.label.contains("error "),
+                        let number = element.label.components(separatedBy: "error ").last.flatMap({ Int($0) })
+                    {
+                        numbers.insert(number)
+                    }
+                    element.children.forEach(read)
+                }
+                list.children.forEach(read)
+                return numbers.sorted()
+            }
+            print("LOOK round \(round) first", try rows().last ?? 0)
             Thread.sleep(forTimeInterval: 3)
+            print("LOOK then", try rows().last ?? 0)
             app.swipeDown()
-            screenshot(app, named: "look-\(variant)-1")
             app.swipeDown()
             Thread.sleep(forTimeInterval: 1)
-            screenshot(app, named: "look-\(variant)-2")
+            print("LOOK read", try rows())
             app.buttons["look"].tap()
-            Thread.sleep(forTimeInterval: 1)
-            print("LOOK \(variant)", (app.buttons["look"].value as? String ?? "").replacingOccurrences(of: "|", with: "\nLOOK "))
+            let said = (app.buttons["look"].value as? String ?? "").replacingOccurrences(of: "|", with: "\nLOOK ")
+            Thread.sleep(forTimeInterval: 3)
+            print("LOOK later", try rows())
+            print("LOOK", said)
         }
+        XCTFail("for the log")
     }
 
     @MainActor
