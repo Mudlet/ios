@@ -282,10 +282,10 @@ struct ScriptLibraryView: View {
             if design == .workbench {
                 WorkbenchItemView(library: library, key: key, path: opened) { dismiss() }
             } else {
-                ScriptItemView(library: library, key: key, path: opened, recipes: design == .recipes)
+                ScriptItemView(library: library, key: key, path: opened, recipes: design == .recipes) { dismiss() }
             }
         case .recipe(let key, let part, let line):
-            RecipePartView(library: library, key: key, part: part, path: opened, opensAt: line)
+            RecipePartView(library: library, key: key, part: part, path: opened, opensAt: line) { dismiss() }
                 .id(route)
         case .variables:
             VariablesView(variables: variables)

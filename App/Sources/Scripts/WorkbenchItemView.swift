@@ -62,17 +62,9 @@ struct WorkbenchItemView: View {
                 .keyboardShortcut("s", modifiers: .command)
             }
         }
-        .confirmationDialog(Text(.scriptsDiscardTitle), isPresented: $askDiscard, titleVisibility: .visible) {
-            Button(role: .destructive) {
-                library.discard(key)
-                dismiss()
-            } label: {
-                Text(.scriptsDiscard)
-            }
-            Button(role: .cancel) {
-            } label: {
-                Text(.scriptsKeepEditing)
-            }
+        .discardQuestion($askDiscard, toGame: toGame) {
+            library.discard(key)
+            dismiss()
         }
         .sheet(isPresented: $moving) {
             if let item {
@@ -194,14 +186,7 @@ struct WorkbenchItemView: View {
         ScriptNameField(name: binding.name)
         ScriptKindFields(item: binding, siblings: library.lists[key.kind] ?? [])
         Section {
-            // Back asks to discard a draft, and the library's Done is not on this page
-            Button(action: toGame) {
-                Label {
-                    Text(.scriptsBackToGame)
-                } icon: {
-                    Image(systemName: "gamecontroller")
-                }
-            }
+            BackToGameButton(toGame: toGame)
             Button {
                 moving = true
             } label: {

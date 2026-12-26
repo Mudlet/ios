@@ -13850,7 +13850,7 @@
       }
     },
     "scriptsBackToGame" : {
-      "comment" : "The button that closes the script library and shows the game: on an item's page in Workbench, one of the library's designs, keeping what was changed and not applied, and, for VoiceOver, the game's last lines at the library's foot",
+      "comment" : "The button that closes the script library and shows the game: on an item's page and in the question scriptsDiscardTitle, keeping what was changed and not applied, and, for VoiceOver, the game's last lines at the library's foot",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -14463,6 +14463,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Discard Changes"
+          }
+        }
+      }
+    },
+    "scriptsDiscardText" : {
+      "comment" : "Under scriptsDiscardTitle: of its buttons, scriptsBackToGame loses nothing",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "They are kept if you go back to the game."
           }
         }
       }

@@ -436,10 +436,11 @@ do apart from their screens, ported from Android's `ui/scripts/`, `ScriptItemsCl
 
 The screens are in `App/Sources/Scripts`, over those three models: `ScriptLibraryView` is the library in a navigation
 stack of its own (the kinds, Variables and the error console, a search over every kind, each kind a folder at a time),
-`ScriptItemView` an item's page (`ScriptKindFields`, `LuaField`), with Apply in its title bar and a back button that
-asks before a draft is lost, `TriggerFromLineView` a trigger made from a line of the game (a button for each word,
-`WrappingLayout` laying them out in rows), and `ScriptNoticeBar` the notices with their Undo, read out by VoiceOver. The
-Lua field's completions come from `LuaFunctions.json`, Android's copy of Mudlet's `lua-function-list.json`.
+`ScriptItemView` an item's page (`ScriptKindFields`, `LuaField`), with Apply in its title bar, a back button that asks
+before a draft is lost and, in its menu and that question, Back to the game, which keeps it, `TriggerFromLineView` a
+trigger made from a line of the game (a button for each word, `WrappingLayout` laying them out in rows), and
+`ScriptNoticeBar` the notices with their Undo, read out by VoiceOver. The Lua field's completions come from
+`LuaFunctions.json`, Android's copy of Mudlet's `lua-function-list.json`.
 `GameSession` keeps the three models for its profile, and passes on the error console's entries, so they and the count
 of errors not seen are kept while the library is closed. The game screen presents the library over the whole screen, as
 Android's, from its title bar's Scripts button, before the map's, and from the Game menu's Scripts item with Command-E,
