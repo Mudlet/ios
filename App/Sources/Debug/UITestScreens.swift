@@ -286,6 +286,12 @@
                         }
                     })
             },
+            "errorConsoleFilling": { context in
+                AnyView(NavigationStack { FillingErrorConsole(engine: context.game.engine, every: .seconds(1)) })
+            },
+            "errorConsoleFlooded": { context in
+                AnyView(NavigationStack { FillingErrorConsole(engine: context.game.engine, every: .milliseconds(200)) })
+            },
             "triggerFromLine": { context in
                 AnyView(
                     NavigationStack {
@@ -370,6 +376,36 @@
 
             var body: some View {
                 NavigationStack { RemotePlayView(remote: remote) }.environment(engine)
+            }
+        }
+
+        /// The error console as full as it gets, and then an error each so often, as of a trigger failing on each line
+        private struct FillingErrorConsole: View {
+            let engine: any IEngine
+            let every: Duration
+            @State private var errors: ErrorConsole?
+
+            var body: some View {
+                // Not a Group, whose task would wait for what it is to make
+                ZStack {
+                    if let errors {
+                        ErrorConsoleView(errors: errors, library: ScriptLibrary(engine: engine), path: .constant([]))
+                    }
+                }
+                .task {
+                    let filling = ErrorConsole(engine: engine)
+                    // Rows of two heights, which the list guesses until each is drawn
+                    @MainActor func add(_ n: Int) {
+                        let start = n.isMultiple(of: 3) ? "in a script\nof the game's:\n" : ""
+                        filling.entryAdded(ErrorConsoleEntry(n: Int64(n), message: start + "error \(n)"))
+                    }
+                    for n in 1...EngineLimits.maxErrorConsoleEntries { add(n) }
+                    errors = filling
+                    for n in (EngineLimits.maxErrorConsoleEntries + 1)... {
+                        guard (try? await Task.sleep(for: every)) != nil else { return }
+                        add(n)
+                    }
+                }
             }
         }
 
