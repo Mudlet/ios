@@ -41,6 +41,18 @@ struct SelectedLinesTests {
         #expect(SelectedLines([], nil).items(nil).isEmpty)
     }
 
+    @Test func aTriggerIsOfferedForOneLineThatReadsText() {
+        // The line numbered 3 is deleted
+        let all = lines([(2, "You see a lantern."), (4, "  "), (5, "It flickers.")])
+        func offered(_ selection: LineSelection) -> Bool {
+            SelectedLines(all, selection).items(selection).contains(.makeTrigger)
+        }
+        #expect(offered(LineSelection(2, 2)))
+        #expect(offered(LineSelection(2, 3)), "one of the two is deleted")
+        #expect(!offered(LineSelection(4, 4)), "blank, it matches nothing")
+        #expect(!offered(LineSelection(2, 5)))
+    }
+
     @Test func aSelectionWhoseLinesAreGoneHasNone() {
         let all = lines([(9, "later")])
         #expect(SelectedLines(all, LineSelection(2, 5)).lines.isEmpty)

@@ -4,14 +4,17 @@ import UIKit
 
 /// The bar over the main console while lines of it are selected with the mouse (`place.selection`), for the toolbar
 /// Android floats over them: how many, and Copy (⌘C, or each of copyRequests, the input line's ⌘C), Share, Select all,
-/// Put on command line and Stop selecting (Esc). As in `SelectLinesSheet`, copying and putting them on the command line
-/// end the selection, and too much text for one copy says so and keeps it, to be made shorter. Without takesEscape,
-/// while the console's caret has the keys, Esc comes to the console, which ends the selection.
+/// Put on command line, Make a trigger of one line, with makeTrigger, and Stop selecting (Esc). As in
+/// `SelectLinesSheet`, copying, putting them on the command line and making a trigger end the selection, and too much
+/// text for one copy says so and keeps it, to be made shorter. Without takesEscape, while the console's caret has the
+/// keys, Esc comes to the console, which ends the selection.
 struct LineSelectionBar: View {
     let game: GameSession
     let place: ConsolePlace
     var copyRequests = 0
     var takesEscape = true
+    /// Opens the page that makes a trigger from the line's text; nil where there is none
+    var makeTrigger: ((String) -> Void)?
 
     // What Share gives: joining thousands of lines for each line that comes would hold up the game's text
     @State private var shared: String?
@@ -98,6 +101,14 @@ struct LineSelectionBar: View {
                 handOver { game.commandLineRequest = LineSelection.commandLineText($0) }
             }
             .disabled(game.hidesInput)
+            if let makeTrigger {
+                button("bolt", .selectLinesMakeTrigger) {
+                    guard let line = picked.triggerLine else { return }
+                    place.selection = nil
+                    makeTrigger(line)
+                }
+                .disabled(!items.contains(.makeTrigger))
+            }
             button("xmark", .selectLinesStop) { place.selection = nil }
                 .keyboardShortcut(takesEscape ? KeyboardShortcut.cancelAction : nil)
         }

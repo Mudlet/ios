@@ -197,6 +197,57 @@ final class SelectLinesUITests: UITestCase {
     }
 
     @MainActor
+    func testATriggerIsMadeFromTheOneLineSelected() throws {
+        let app = openLookedRoom()
+        openSheet(app)
+        let make = app.buttons["Make a trigger"]
+        XCTAssertTrue(make.waitForExistence(timeout: 5))
+        XCTAssertFalse(make.isEnabled, "no line is selected")
+        app.buttons["The Square"].tap()
+        XCTAssertTrue(make.wait(for: \.isEnabled, toEqual: true, timeout: 5))
+        app.buttons["Exits: north, south"].tap()
+        XCTAssertTrue(make.wait(for: \.isEnabled, toEqual: false, timeout: 5), "three are")
+        app.buttons["Stop selecting"].tap()
+        app.buttons["The Square"].tap()
+        XCTAssertTrue(make.wait(for: \.isEnabled, toEqual: true, timeout: 5))
+        make.tap()
+        XCTAssertTrue(app.navigationBars["Make a Trigger"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Square'")).firstMatch.exists)
+        screenshot(app, named: "select-lines-trigger")
+    }
+
+    @MainActor
+    func testAHalfTypedCommandGoesOnAfterATriggerIsMadeFromItsSheet() throws {
+        let app = openLookedRoom()
+        app.textFields["Command"].typeText("sa")
+        openSheet(app)
+        app.buttons["The Square"].tap()
+        app.buttons["Make a trigger"].tap()
+        let page = app.navigationBars["Make a Trigger"]
+        XCTAssertTrue(page.waitForExistence(timeout: 10))
+        // On an iPad the library's Done is beside the page
+        let done = app.navigationBars.buttons["Done"]
+        if !done.exists { page.buttons.element(boundBy: 0).tap() }
+        tapOnceStill(done)
+        let focused = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: app.textFields["Command"])
+        XCTAssertEqual(XCTWaiter().wait(for: [focused], timeout: 10), .completed, "the command goes on")
+        XCTAssertEqual(app.textFields["Command"].value as? String, "sa")
+    }
+
+    @MainActor
+    func testATriggerIsMadeFromALineTheMouseSelected() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's mouse")
+        let app = openLookedRoom()
+        let line = app.staticTexts["The Square"].firstMatch
+        line.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).click(
+            forDuration: 0.2, thenDragTo: line.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5)))
+        XCTAssertTrue(app.staticTexts["1 line selected"].waitForExistence(timeout: 5))
+        app.buttons["Make a trigger"].tap()
+        XCTAssertTrue(app.navigationBars["Make a Trigger"].waitForExistence(timeout: 10))
+    }
+
+    @MainActor
     func testTheSheetAtTheLargestTextSizeAndRightToLeft() throws {
         for (name, arguments) in [("largest-text", Self.largestText), ("right-to-left", Self.rightToLeft)] {
             let app = openGame(arguments)
