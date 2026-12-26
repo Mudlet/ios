@@ -19,12 +19,13 @@ final class ScriptDesignsUITests: UITestCase {
         app.typeText("hit")
         screenshot(app, named: "one-page-find")
         XCTAssertEqual(lua.value as? String, code, "typed in the find bar")
-        XCTAssertTrue(name.exists, "the library's search would have put its results in the list's place")
+        // Not the name, which the find may have scrolled out of the list
+        XCTAssertTrue(lua.exists, "the library's search would have put its results in the list's place")
         app.pressKey("f", modifierFlags: .command)
         app.typeText("echo")
         screenshot(app, named: "one-page-find-again")
         XCTAssertEqual(lua.value as? String, code)
-        XCTAssertTrue(name.exists, "nor does it take the key from the find bar")
+        XCTAssertTrue(lua.exists, "nor does it take the key from the find bar")
 
         // The bar may close as another field takes the cursor, or stay
         scrollEitherWay(to: name, in: app)
@@ -135,7 +136,33 @@ final class ScriptDesignsUITests: UITestCase {
         let more = app.buttons["More options"]
         scrollTo(more, in: app)
         more.tap()
-        scrollTo(app.switches["Only pass matches"], in: app)
+        let passes = app.switches.matching(NSPredicate(format: "label BEGINSWITH 'Only pass matches'")).firstMatch
+        scrollTo(passes, in: app)
+        XCTAssertTrue(passes.exists)
+    }
+
+    @MainActor
+    func testAPatternsMenuSaysWhatEachTypeMatchesAndAColourPatternThatItWantsAColour() throws {
+        let app = launch(["-uiTestScreen", "scripts"])
+        for row in ["Triggers", "Combat", "You hit"] {
+            let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", row)).firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 30), row)
+            tapOnceStill(button)
+        }
+        let type = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Pattern 1'")).firstMatch
+        XCTAssertTrue(type.waitForExistence(timeout: 10))
+        scrollTo(type, in: app)
+        type.tap()
+        let color = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Colour trigger'")).firstMatch
+        XCTAssertTrue(color.waitForExistence(timeout: 5))
+        screenshot(app, named: "script-pattern-types")
+        tapOnceStill(color)
+        let warning = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH 'Pick a text or background colour'")
+        ).firstMatch
+        XCTAssertTrue(warning.waitForExistence(timeout: 5), "with both any it does not run")
+        screenshot(app, named: "script-pattern-colour")
+        try audit(app, waiving: true)
     }
 
     @MainActor

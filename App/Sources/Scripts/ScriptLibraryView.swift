@@ -208,11 +208,12 @@ struct ScriptLibraryView: View {
                         Button {
                             searching = true
                         } label: {
-                            Text(.scriptsSearchPrompt)
+                            Text(.scriptsSearchPrompt).accessibilityIdentifier(AccessibilityIDs.unseenKey)
                         }
                         .keyboardShortcut("f", modifiers: .command)
                         .opacity(0)
                         .allowsHitTesting(false)
+                        .accessibilityIdentifier(AccessibilityIDs.unseenKey)
                         .accessibilityHidden(true)
                     }
                 }
@@ -580,11 +581,12 @@ struct ScriptAddKeys: View {
         Button {
             start(folder)
         } label: {
-            Text(title)
+            Text(title).accessibilityIdentifier(AccessibilityIDs.unseenKey)
         }
         .keyboardShortcut("n", modifiers: modifiers)
         .opacity(0)
         .allowsHitTesting(false)
+        .accessibilityIdentifier(AccessibilityIDs.unseenKey)
         .accessibilityHidden(true)
     }
 }

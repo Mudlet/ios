@@ -195,6 +195,8 @@ class UITestCase: XCTestCase {
     ///   the audit measures against the notice.
     /// - on an iPad, the contrast of `misreadContrastsOnAnIPad`, each one's crop attached.
     /// - with `atTheLargest`, the contrast of `misreadContrastsAtTheLargest`, each one's crop attached.
+    /// - on an iPad, the contrast of an `unseenKey`, a button there for its keyboard shortcut alone, while nothing is drawn
+    ///   where it is: its crop, attached, is one colour throughout.
     /// - with `growing`, the text size of those rows, which leave the screen as the audit draws the text larger and are
     ///   then taken for text that does not grow: only for rows a test sees grow at the largest size, in double length too
     ///   if audited in it. Anywhere on an iPhone's screen, as an audit that draws the text larger leaves the form
@@ -308,6 +310,9 @@ class UITestCase: XCTestCase {
                         || (onAnIPad && Self.misreadContrastsOnAnIPad.contains(element.label)
                             && app.frame.contains(element.frame)
                             && Self.contrast(in: element.screenshot().image) >= 4.5
+                            && self.keepsCrop(of: element, waived: "Contrast"))
+                        || (onAnIPad && element.identifier == "unseenKey"
+                            && Self.contrast(in: element.screenshot().image) == 1
                             && self.keepsCrop(of: element, waived: "Contrast"))
                         || (atTheLargest && Self.misreadContrastsAtTheLargest.contains { element.label.hasPrefix($0) }
                             && self.keepsCrop(of: element, waived: "Contrast"))
