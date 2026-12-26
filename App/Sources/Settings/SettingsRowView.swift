@@ -15,6 +15,7 @@ struct SettingsRowView: View {
     /// Said over the label of a switch
     let note: LocalizedStringResource?
     let focus: AccessibilityFocusState<String?>.Binding
+    @Environment(\.settingsActions) private var actions
 
     init(
         row: SettingsRow, owner: any SettingsOwner, refusals: Int, found: Bool, note: LocalizedStringResource? = nil,
@@ -93,6 +94,7 @@ struct SettingsRowView: View {
             Button {
                 do throws(EngineRefusal) {
                     try owner.perform(action)
+                    actions.wrappedValue += 1
                 } catch {
                     refused(error)
                 }
@@ -112,6 +114,11 @@ struct SettingsRowView: View {
             ChoiceRow(row: row, setting: setting.choiceSetting, owner: owner, refused: refused)
                 .accessibilityFocused(focus, equals: row.id))
     }
+}
+
+extension EnvironmentValues {
+    /// Counts what the page's buttons, such as "No borders", have done
+    @Entry var settingsActions: Binding<Int> = .constant(0)
 }
 
 /// A row's label, with "Experimental" over it for a row still being tried out.
@@ -336,6 +343,7 @@ private struct TypedNumberRow: View {
     @State private var draft = ""
     @State private var announced: String?
     @FocusState private var focused: Bool
+    @Environment(\.settingsActions) private var actions
 
     init(
         row: SettingsRow, setting: Setting<Int>, range: ClosedRange<Int>, owner: any SettingsOwner,
@@ -396,6 +404,8 @@ private struct TypedNumberRow: View {
                 draft = String(new)
             }
         }
+        // A button leaves the focus where it is, and what was typed would be written over what it set
+        .onChange(of: actions.wrappedValue) { draft = String(owner.value(setting)) }
     }
 
     private func done(_ exit: FieldExit) {
