@@ -195,6 +195,8 @@ struct ScreenChecksTests {
             library: library, variables: LuaVariables(engine: engine), errors: ErrorConsole(engine: engine)
         )
         .environment(context.engine)
+        // Else it goes after 8 seconds, which a slow simulator may take to show it
+        .environment(\.toastStaysForTests, true)
         let (elements, bounds) = try await ScreenHost.show(screen, variant, ready: "Saved")
         #expect(elements.contains { $0.label == "Undo" }, "\(elements)")
         let findings = ScreenAudit.findings(elements, inside: bounds).filter { $0.check == .overlappingControls }
