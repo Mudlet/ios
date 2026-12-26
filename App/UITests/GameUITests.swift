@@ -60,7 +60,11 @@ final class GameUITests: UITestCase {
         XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 30))
         let welcome = app.staticTexts["Welcome to Mudlet!"]
         takeTheTourFromTheStartScreen(app)
-        XCTAssertTrue(app.staticTexts["The tour starts when you open a game."].waitForExistence(timeout: 10))
+        let waits = app.staticTexts["The tour starts when you open a game."]
+        XCTAssertTrue(waits.waitForExistence(timeout: 10))
+        // It lies over the game's row
+        app.buttons["Close"].tap()
+        XCTAssertTrue(waits.waitForNonExistence(timeout: 5))
         tapGame(app)
         XCTAssertTrue(welcome.waitForExistence(timeout: 10))
         app.buttons["Skip tour"].tap()
