@@ -8,8 +8,8 @@ struct AboutView: View {
     let engine: AppEngine?
     /// The Mudlet the engine was built from, as the app's bundle says
     var engineInfo = EngineInfo.bundled
-    /// Shows the screen the tour is of, or says when it will, where this is not over that one
-    var showTour: () -> Void = {}
+    /// The tour is asked for, as this closes
+    var tourAsked: () -> Void = {}
     @State private var licences = LicenceListState.load()
     @Environment(\.dismiss) private var dismiss
 
@@ -47,9 +47,9 @@ struct AboutView: View {
                 }
                 Button {
                     GameTourShown(defaults: .standard).takeAgain()
+                    tourAsked()
                     // To the game screen under it, where the tour shows
                     dismiss()
-                    showTour()
                 } label: {
                     Label {
                         Text(.helpTour)
@@ -194,17 +194,31 @@ extension LicenceGroup {
 
 extension View {
     /// Opens Help and about over this view while `isPresented`: from the start screen's top bar and from the game menu,
-    /// as on Android, so help is in reach from inside a game. Done, or Escape, puts it away.
+    /// as on Android, so help is in reach from inside a game. Done, or Escape, puts it away. `showTour`, once the tour
+    /// was asked for, shows the screen it is of, or says when it will, where this view is not that screen.
     func aboutScreen(
         isPresented: Binding<Bool>, engine: AppEngine, showTour: @escaping () -> Void = {}
     ) -> some View {
-        sheet(isPresented: isPresented) {
+        modifier(AboutScreen(isPresented: isPresented, engine: engine, showTour: showTour))
+    }
+}
+
+private struct AboutScreen: ViewModifier {
+    @Binding var isPresented: Bool
+    let engine: AppEngine
+    let showTour: () -> Void
+
+    @State private var tourAsked = false
+
+    func body(content: Content) -> some View {
+        // Once the sheet is gone: VoiceOver would not say a notice posted as it closes
+        content.sheet(isPresented: $isPresented, onDismiss: tour) {
             NavigationStack {
-                AboutView(engine: engine, showTour: showTour)
+                AboutView(engine: engine, tourAsked: { tourAsked = true })
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {
                             Button {
-                                isPresented.wrappedValue = false
+                                isPresented = false
                             } label: {
                                 Text(.aboutDone)
                             }
@@ -213,6 +227,12 @@ extension View {
                     }
             }
         }
+    }
+
+    private func tour() {
+        guard tourAsked else { return }
+        tourAsked = false
+        showTour()
     }
 }
 
