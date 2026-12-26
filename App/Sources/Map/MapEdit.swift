@@ -165,6 +165,8 @@ private struct RoomDetailsSheet: View {
     @State private var locked: Bool
     @State private var env: Int
     @State private var envsRefused = false
+    /// The room as this opened: a script may change it meanwhile
+    @State private var opened: RoomDetails
 
     init(room: RoomDetails, model: AppMapModel) {
         self.room = room
@@ -174,11 +176,12 @@ private struct RoomDetailsSheet: View {
         _weight = State(initialValue: String(room.weight))
         _locked = State(initialValue: room.locked)
         _env = State(initialValue: room.env)
+        _opened = State(initialValue: room)
     }
 
     private var changed: Bool {
-        name != room.name || symbol != room.symbol || weight != String(room.weight) || locked != room.locked
-            || env != room.env
+        name != opened.name || symbol != opened.symbol || weight != String(opened.weight) || locked != opened.locked
+            || env != opened.env
     }
 
     var body: some View {
@@ -301,6 +304,8 @@ private struct RoomExitsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var way: String?
     @State private var to = ""
+    /// The room the way picked led to as it was picked
+    @State private var led = ""
     @State private var bothWays = true
     @State private var found: RoomList?
 
@@ -316,7 +321,8 @@ private struct RoomExitsSheet: View {
             Section {
                 ExitGrid(exits: exits, chosen: way) { picked in
                     way = picked
-                    to = exits[picked].map { String($0.to) } ?? ""
+                    led = exits[picked].map { String($0.to) } ?? ""
+                    to = led
                 }
             }
             if let picked = way {
@@ -393,7 +399,7 @@ private struct RoomExitsSheet: View {
         }
         .navigationTitle(Text(.roomEditExitsTitle(MapWords.name(of: room))))
         .navigationBarTitleDisplayMode(.inline)
-        .staysForAGame(typed: way.map { to != (exits[$0].map { String($0.to) } ?? "") } ?? false)
+        .staysForAGame(typed: to != led)
         .onAppear { model.refusal = nil }
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
@@ -603,11 +609,13 @@ private struct RenameAreaSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var name: String
+    @State private var opened: String
 
     init(room: RoomDetails, model: AppMapModel) {
         self.room = room
         self.model = model
         _name = State(initialValue: room.area)
+        _opened = State(initialValue: room.area)
     }
 
     var body: some View {
@@ -618,7 +626,7 @@ private struct RenameAreaSheet: View {
         }
         .navigationTitle(Text(.roomEditRenameAreaTitle))
         .navigationBarTitleDisplayMode(.inline)
-        .staysForAGame(typed: name != room.area)
+        .staysForAGame(typed: name != opened)
         .onAppear { model.refusal = nil }
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
