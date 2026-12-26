@@ -308,7 +308,8 @@ struct RootView: View {
     /// A game loads long after it was asked for: something may be typed meanwhile that would go with the screen it takes
     private func showLoaded(_ name: String, byPlayer: Bool) {
         if brought.gameStays, front?.caseInsensitiveCompare(name) != .orderedSame {
-            brought.hold(name)
+            // Not in the place of one promised already
+            if brought.held == nil { brought.hold(name) }
         } else {
             showGame(name, byPlayer: byPlayer)
         }
