@@ -6,22 +6,35 @@ import XCTest
 /// a launch, nor for any Escape or Return pressed alone, whatever had the focus.
 extension XCUIApplication {
     /// The simulator attaches its keyboard on a key, and loses that key, or with a text field focused only its
-    /// modifiers, so that Command-G types a "g": a key that does nothing with Control or without it, and the one meant
-    /// soon after, before the simulator takes the keyboard away again
+    /// modifiers, so that Command-G types a "g". So the keyboard is attached first. `typeKey` takes it away about a
+    /// second after its key; a key pressed alone leaves it, so there `typeKey` first presses one that does nothing with
+    /// Control or without it. Not before a key with modifiers, which may then come as the keyboard goes
     ///
-    /// Not sure: on an iPad the first Command-F after a launch was lost in one of 12 presses, all of it, Command too, and
-    /// four other ways were no surer. Of 12 each in run 51405700345: F19 alone as a hardware press (`sendKey`) with
-    /// `typeKey` at once after it lost 12; F19 and then "f", both hardware presses while `perform(withKeyModifiers:)`
-    /// held Command, 12; and F19 pressed twice a second while `typeKey` ran, 5. This way and then the key as a hardware
-    /// press while Command is held lost none of 20 in run 51343853597, where this lost 2, but Command-G and Command-F in
-    /// 51363819674, and it returns some 10 s late, after a notice a test looks for has gone. In a game, this lost none of
-    /// 270 presses in run 51529145405, 27 of them the first after a launch, nor did a keyboard kept attached, of 500
+    /// Of the first Command keys after a launch, none of 305 was lost with the keyboard attached alone (runs
+    /// 51912639295, 51940036498, 51947914057, 51953585972 and 51983514684), and 4 of 120 after F19 alone. After both,
+    /// none of 181 there, but one in run 51932106976, 1.2 s after its F19. Of later ones, 0.9 s or more after the last,
+    /// none of 256 was lost in run 51983514684 with the keyboard attached alone
     @MainActor
-    private func wakeKeyboard() {
+    private func wakeKeyboard(for modifierFlags: XCUIElement.KeyModifierFlags) {
         // Attached already, until a key `typeKey` types
         if launchArguments.contains(UITestCase.lastingKeyboard[0]) { return }
-        typeKey(.F19, modifierFlags: .control)
+        Self.attachKeyboard()
+        if modifierFlags.isEmpty { typeKey(.F19, modifierFlags: .control) }
         Thread.sleep(forTimeInterval: 0.5)
+    }
+
+    /// By UIKit's private call, as the app does for `UITestCase.lastingKeyboard`: should a new iOS lose it, the press
+    /// fails rather than passing for one that did nothing
+    @MainActor
+    private static func attachKeyboard() {
+        let path = "/System/Library/PrivateFrameworks/GraphicsServices.framework/GraphicsServices"
+        guard let library = dlopen(path, RTLD_NOW), let symbol = dlsym(library, "GSEventSetHardwareKeyboardAttached")
+        else {
+            XCTFail("no call to attach a keyboard")
+            return
+        }
+        typealias Attach = @convention(c) (Bool, UInt32) -> Void
+        unsafeBitCast(symbol, to: Attach.self)(true, 0)
     }
 
     /// Presses a key that types: with modifiers held, as Command and "e", or a letter alone, as with the focus on
@@ -31,7 +44,7 @@ extension XCUIApplication {
         _ key: String, modifierFlags: XCUIElement.KeyModifierFlags = [], file: StaticString = #filePath,
         line: UInt = #line
     ) {
-        wakeKeyboard()
+        wakeKeyboard(for: modifierFlags)
         guard modifierFlags.isEmpty else {
             typeKey(key, modifierFlags: modifierFlags)
             return
@@ -46,7 +59,7 @@ extension XCUIApplication {
         _ key: XCUIKeyboardKey, modifierFlags: XCUIElement.KeyModifierFlags = [], file: StaticString = #filePath,
         line: UInt = #line
     ) {
-        wakeKeyboard()
+        wakeKeyboard(for: modifierFlags)
         guard modifierFlags.isEmpty else {
             typeKey(key, modifierFlags: modifierFlags)
             return
