@@ -79,5 +79,22 @@ final class LinkRowsUITests: UITestCase {
     func testHelpAndAbout() throws { try check("about", row: "Report a problem") }
 
     @MainActor
+    func testTheSettingsInANarrowWindow() throws { try check("settingsNarrow", row: "Sound") }
+
+    // Beside its page, the list changes it on the way, as iPadOS's own settings
+    @MainActor
+    func testTheSettingsSidebarChangesItsPageWithTheArrows() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's keyboard focus")
+        let app = launch(["-uiTestScreen", "settingsHub"] + Self.lastingKeyboard)
+        let first = app.navigationBars["Display & text"]
+        XCTAssertTrue(first.waitForExistence(timeout: 30))
+        for _ in 0..<4 where first.exists {
+            app.pressKey(.downArrow)
+            Thread.sleep(forTimeInterval: 0.7)
+        }
+        XCTAssertFalse(first.exists)
+    }
+
+    @MainActor
     func testThePackages() throws { try check("packages", row: "Delete old profiles") }
 }
