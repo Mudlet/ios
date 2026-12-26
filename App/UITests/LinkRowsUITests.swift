@@ -18,7 +18,7 @@ final class LinkRowsUITests: UITestCase {
     /// Goes to the row, down and then up, as the first arrow may come in anywhere, which opens none on the way. Then opens
     /// it, comes back, and goes on
     @MainActor
-    private func check(_ screen: String, row: String, stepsAfter: Int = 3) throws {
+    private func check(_ screen: String, row: String, down: Int = 6, stepsAfter: Int = 3) throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's keyboard focus")
         let app = launch(["-uiTestScreen", screen] + Self.lastingKeyboard)
         XCTAssertTrue(
@@ -29,8 +29,8 @@ final class LinkRowsUITests: UITestCase {
             for _ in 0..<15 where !done() { Thread.sleep(forTimeInterval: 0.3) }
             return done()
         }
-        for step in 0..<18 where !focused(app, row) {
-            app.pressKey(step < 6 ? .downArrow : .upArrow)
+        for step in 0..<down * 3 where !focused(app, row) {
+            app.pressKey(step < down ? .downArrow : .upArrow)
             Thread.sleep(forTimeInterval: 0.7)
             XCTAssertEqual(bars(app), start, "\(screen), arrow \(step)")
         }
@@ -85,7 +85,7 @@ final class LinkRowsUITests: UITestCase {
     @MainActor
     func testTheSettingsInANarrowWindow() throws {
         // From the search over the list iPadOS goes on to the first row, and Sound is the seventh
-        try check("settingsNarrow", row: "Sound", stepsAfter: 9)
+        try check("settingsNarrow", row: "Sound", down: 9, stepsAfter: 9)
     }
 
     // Beside its page, the list changes it on the way, as iPadOS's own settings
