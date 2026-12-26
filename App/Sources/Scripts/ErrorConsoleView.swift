@@ -13,9 +13,10 @@ struct ErrorConsoleView: View {
     /// What there was as the player scrolled back: past what it keeps, the console drops its oldest entry for each new
     /// one, which would move those below it
     @State private var held: [ErrorConsoleEntry]?
+    /// A finger moves the list
     @State private var playerScrolls = false
     @State private var atEnd = true
-    /// The mouse wheel's last notch, for as long as the list may still move by it
+    /// The mouse wheel's last notch, or a finger's lifting, for as long as the list may not have moved by it yet
     @State private var notch: UUID?
     /// The app's own last scroll, for as long as the list may still move for it: rows turn out lower than it guessed, or
     /// the oldest goes as one comes
@@ -77,12 +78,6 @@ struct ErrorConsoleView: View {
                     }
                 }
             }
-            // A scroll of the player's is a touch's, VoiceOver's or a keyboard's, which animate, as the app's own does not
-            .onScrollPhaseChange { _, phase, context in
-                playerScrolls = [.interacting, .decelerating, .animating].contains(phase)
-                if playerScrolls { hold() }
-                if phase == .idle, Extent(context.geometry, newest: nil).atEnd { held = nil }
-            }
             .onScrollGeometryChange(for: Extent.self) {
                 Extent($0, newest: shown.last?.n)
             } action: { was, now in
@@ -93,18 +88,21 @@ struct ErrorConsoleView: View {
                 } else if held != nil {
                     return
                 } else if settling == nil, now.isBack(from: was) {
-                    // By what has no phase, such as the scroll indicator
+                    // By what ListPan has not, such as the scroll indicator
                     hold()
                 } else {
                     // An entry came, a row turned out higher than the list had guessed, a notice took room at the foot or
-                    // the view was rotated. Not settling for longer with it, or a drag without a phase would never hold
+                    // the view was rotated. Not settling for longer with it, or such a drag would never hold
                     scrollToNewest(reader)
                 }
             }
-            // Whose notches may move the list without a phase, or not at all where it is at its end
+            // Not onScrollPhaseChange, which tells of no swipe in this list. By geometry alone, a swipe begun as an entry
+            // comes looks like the list's own move for it
             .gesture(
-                WheelTurn {
+                ListPan { finger in
                     hold()
+                    playerScrolls = finger
+                    guard !finger else { return }
                     let this = UUID()
                     notch = this
                     Task {

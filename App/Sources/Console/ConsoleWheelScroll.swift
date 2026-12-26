@@ -37,9 +37,10 @@ struct ConsoleWheelScroll: UIGestureRecognizerRepresentable {
     }
 }
 
-/// Tells of a mouse wheel's notches over a list, which scrolls by them itself
-struct WheelTurn: UIGestureRecognizerRepresentable {
-    let turned: () -> Void
+/// Tells of the player's scrolls of a list, which scrolls by them itself: each move of a finger, and with false its
+/// lifting and each move by a mouse wheel or a trackpad
+struct ListPan: UIGestureRecognizerRepresentable {
+    let moved: (_ finger: Bool) -> Void
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         func gestureRecognizer(
@@ -51,13 +52,17 @@ struct WheelTurn: UIGestureRecognizerRepresentable {
 
     func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
         let recognizer = UIPanGestureRecognizer()
-        recognizer.allowedScrollTypesMask = .discrete
-        recognizer.allowedTouchTypes = []
+        recognizer.allowedScrollTypesMask = .all
+        recognizer.cancelsTouchesInView = false
         recognizer.delegate = context.coordinator
         return recognizer
     }
 
     func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
-        if recognizer.state == .began || recognizer.state == .changed { turned() }
+        switch recognizer.state {
+        case .began, .changed: moved(recognizer.numberOfTouches > 0)
+        case .ended, .cancelled: moved(false)
+        default: break
+        }
     }
 }
