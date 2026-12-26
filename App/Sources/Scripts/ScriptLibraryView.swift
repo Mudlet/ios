@@ -54,6 +54,7 @@ struct ScriptLibraryView: View {
     @Environment(\.horizontalSizeClass) private var width
     @Environment(\.verticalSizeClass) private var height
     @Environment(\.scriptsGame) private var game
+    @Environment(\.toastStaysForTests) private var noticeStaysForTests
     @Environment(AppEngine.self) private var engine
 
     init(library: ScriptLibrary, variables: LuaVariables, errors: ErrorConsole, start: [ScriptRoute] = []) {
@@ -87,7 +88,7 @@ struct ScriptLibraryView: View {
             .task(id: library.notices.first) {
                 guard let notice = library.notices.first else { return }
                 await notices.wait(for: notice)
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled, !noticeStaysForTests else { return }
                 notices.finish(notice)
             }
             .onAppear {
