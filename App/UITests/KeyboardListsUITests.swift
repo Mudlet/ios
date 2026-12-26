@@ -136,4 +136,91 @@ final class KeyboardListsUITests: UITestCase {
         XCTAssertTrue(answers.element(boundBy: 1).waitForExistence(timeout: 5), "sent from the line")
         screenshot(app, named: "keyboard-history")
     }
+
+    @MainActor
+    func testTabLeavesTheColourSquare() throws { try checkTheColourSquare() }
+
+    // Where the hue and the colours are not in sight at once
+    @MainActor
+    func testTabLeavesTheColourSquareAtTheLargestTextSize() throws { try checkTheColourSquare(Self.largestText) }
+
+    // The square keeps the arrows, which change the colour
+    @MainActor
+    private func checkTheColourSquare(_ arguments: [String] = []) throws {
+        let app = try openScreen("colourDialog", arguments)
+        XCTAssertTrue(app.buttons["OK"].waitForExistence(timeout: 30))
+        let hue = app.descendants(matching: .any)["Hue"].firstMatch
+        // The rows of colours, and then the square, which the next arrow changes. It is made as it is scrolled to
+        let square = app.descendants(matching: .any)["Saturation and brightness"].firstMatch
+        var first: String?
+        for _ in 0..<8 {
+            app.pressKey(.downArrow)
+            Thread.sleep(forTimeInterval: 0.5)
+            guard square.exists, let value = square.value as? String else { continue }
+            if let first, value != first { break }
+            first = value
+        }
+        XCTAssertNotEqual(square.value as? String, first, "the arrows come to the square")
+        app.pressKey(.tab)
+        XCTAssertTrue(hue.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.5)
+        let kept = hue.value as? String
+        app.pressKey(.rightArrow)
+        let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value != %@", kept ?? ""), object: hue)
+        XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 5), .completed, "Tab goes on to the hue")
+        screenshot(app, named: "keyboard-colour-hue")
+        app.pressKey(.upArrow)
+        app.pressKeyKeepingFocus(.tab, modifierFlags: .shift)
+        app.pressKey(.return)
+        let black = app.buttons.matching(NSPredicate(format: "label == 'Black' AND selected == YES")).firstMatch
+        XCTAssertTrue(black.waitForExistence(timeout: 5), "and with Shift back to the colours")
+    }
+
+    @MainActor
+    func testTheWordsOfATriggerFromALine() throws {
+        let app = try openScreen("triggerFromLine")
+        let first = app.buttons["You"]
+        let second = app.buttons["see"]
+        XCTAssertTrue(second.waitForExistence(timeout: 30))
+        let kept = second.value as? String
+        XCTAssertEqual(first.value as? String, kept)
+        app.pressKey(.downArrow)
+        app.pressKey(.rightArrow)
+        app.pressKey(.return)
+        let changed = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value != %@", kept ?? ""), object: second)
+        XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 5), .completed, "Return changes the word")
+        XCTAssertEqual(first.value as? String, kept, "and no other")
+        screenshot(app, named: "keyboard-trigger-words")
+    }
+
+    @MainActor
+    func testTheColoursOfARoom() throws {
+        let app = try openScreen("mapDrawn")
+        let search = app.textFields["Find a room"]
+        XCTAssertTrue(search.waitForExistence(timeout: 30))
+        search.tap()
+        search.typeText("a\n")
+        let room = button(app, "Gatehouse")
+        XCTAssertTrue(room.waitForExistence(timeout: 10))
+        room.tap()
+        app.descendants(matching: .any)["Edit the map"].firstMatch.tap()
+        let details = app.buttons["Room details"]
+        XCTAssertTrue(details.waitForExistence(timeout: 10))
+        details.tap()
+        XCTAssertTrue(app.buttons["Save"].waitForExistence(timeout: 10))
+        let picked = app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH 'Environment' AND selected == YES")
+        ).firstMatch
+        XCTAssertFalse(picked.exists, "the room's own is none of these")
+        // The arrows stay in a field, as everywhere, and Tab goes on: the name, the symbol, the weight, the first colour
+        app.pressKey(.downArrow)
+        for _ in 0..<3 { app.pressKey(.tab) }
+        app.pressKey(.rightArrow)
+        app.pressKey(.return)
+        _ = picked.waitForExistence(timeout: 5)
+        screenshot(app, named: "keyboard-room-colours")
+        XCTAssertTrue(picked.exists, "Return picks a colour")
+        XCTAssertTrue(app.buttons["Save"].exists)
+    }
 }

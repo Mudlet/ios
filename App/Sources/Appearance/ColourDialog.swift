@@ -21,6 +21,13 @@ struct ColourDialog: View {
     @State private var typed: String
     @State private var fineTuning = false
     @FocusState private var typing: Bool
+    /// Where a hardware keyboard's Tab goes from the square, which keeps the arrows
+    @FocusState private var stop: Stop?
+    @FocusState private var onSquare: Bool
+    @State private var going: Task<Void, Never>?
+
+    fileprivate enum Stop: Hashable { case pick(Int), hue }
+    private enum Row { case picks, hue }
 
     init(
         title: Text, initial: Int, mudlets: Int, preview: ColourPreview, otherRgb: Int,
@@ -38,60 +45,98 @@ struct ColourDialog: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    PreviewRow(rgb: rgb, preview: preview, otherRgb: otherRgb)
+            ScrollViewReader { proxy in form(proxy) }
+        }
+    }
+
+    /// A row out of sight is not made, and takes no focus
+    private func go(to stop: Stop?, _ proxy: ScrollViewProxy) {
+        proxy.scrollTo(stop == .hue ? Row.hue : Row.picks)
+        going?.cancel()
+        going = Task {
+            guard (try? await Task.sleep(for: .milliseconds(50))) != nil else { return }
+            self.stop = stop
+        }
+    }
+
+    /// A colour of the player's own takes the focus from the quick pick it was on, whose Return would put that one back
+    private func leavePicks() {
+        going?.cancel()
+        if case .pick = stop { stop = nil }
+    }
+
+    private func form(_ proxy: ScrollViewProxy) -> some View {
+        Form {
+            Section {
+                PreviewRow(rgb: rgb, preview: preview, otherRgb: otherRgb)
+            }
+            Section {
+                QuickPicks(rgb: rgb, mudlets: mudlets, okTakesReturn: typedIsWhole, stop: $stop) { picked in
+                    // One tapped takes the focus from the one that has it, whose Return would put that one back
+                    if case .pick = stop { stop = .pick(picked) }
+                    take(picked)
                 }
-                Section {
-                    QuickPicks(rgb: rgb, mudlets: mudlets, onPick: take)
-                } header: {
-                    Text(.colourDialogQuickPicks).sectionHeading().accessibilityAddTraits(.isHeader)
+                .id(Row.picks)
+            } header: {
+                Text(.colourDialogQuickPicks).sectionHeading().accessibilityAddTraits(.isHeader)
+            }
+            Section {
+                SaturationBrightness(hsb: hsb, onChange: takeHsb) { back in
+                    go(to: back ? ColourDialogPicks.picks(mudlets: mudlets).first.map { .pick($0) } : .hue, proxy)
                 }
-                Section {
-                    SaturationBrightness(hsb: hsb, onChange: takeHsb)
-                    HueBar(hsb: hsb) { takeHsb(Hsb(hue: $0, saturation: hsb.saturation, brightness: hsb.brightness)) }
-                    typedName
-                } header: {
-                    Text(.colourDialogCustom).sectionHeading().accessibilityAddTraits(.isHeader)
-                } footer: {
-                    Text(.colourDialogNameHint).sectionFooter()
-                }
-                Section {
-                    DisclosureGroup(isExpanded: $fineTuning) {
-                        ForEach(Channel.allCases) { channel in
-                            ChannelSlider(channel: channel, rgb: rgb, onChange: take)
+                .focused($onSquare)
+                // The arrows come to it below the fold, at the larger text sizes, and the hue is not made there yet
+                .onChange(of: onSquare) { if onSquare { proxy.scrollTo(Row.hue) } }
+                HueBar(hsb: hsb) { takeHsb(Hsb(hue: $0, saturation: hsb.saturation, brightness: hsb.brightness)) }
+                    .focused($stop, equals: .hue)
+                    .id(Row.hue)
+                typedName
+            } header: {
+                Text(.colourDialogCustom).sectionHeading().accessibilityAddTraits(.isHeader)
+            } footer: {
+                Text(.colourDialogNameHint).sectionFooter()
+            }
+            Section {
+                DisclosureGroup(isExpanded: $fineTuning) {
+                    ForEach(Channel.allCases) { channel in
+                        ChannelSlider(channel: channel, rgb: rgb) {
+                            leavePicks()
+                            take($0)
                         }
-                    } label: {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(.colourDialogFineTune)
-                            if !fineTuning {
-                                Text(.colourDialogFineTuneSummary)
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
-                            }
+                    }
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(.colourDialogFineTune)
+                        if !fineTuning {
+                            Text(.colourDialogFineTuneSummary)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
                         }
                     }
                 }
             }
-            .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button {
-                        dismiss()
-                    } label: {
-                        Text(.colourDialogCancel)
-                    }
-                    .keyboardShortcut(.cancelAction)
+        }
+        // For its reading `stop`: a row made since the dialog opened, as the hue is where it was out of sight, takes no
+        // focus asked for by a state the dialog does not read
+        .onChange(of: stop) {}
+        .navigationTitle(title)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button {
+                    dismiss()
+                } label: {
+                    Text(.colourDialogCancel)
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    // OK takes only a whole colour, never the last one picked while the typed name is not one
-                    Button(action: pick) {
-                        Text(.colourDialogOk)
-                    }
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(!typedIsWhole)
+                .keyboardShortcut(.cancelAction)
+            }
+            ToolbarItem(placement: .confirmationAction) {
+                // OK takes only a whole colour, never the last one picked while the typed name is not one
+                Button(action: pick) {
+                    Text(.colourDialogOk)
                 }
+                .keyboardShortcut(.defaultAction)
+                .disabled(!typedIsWhole)
             }
         }
     }
@@ -152,6 +197,7 @@ struct ColourDialog: View {
     }
 
     private func takeHsb(_ colour: Hsb) {
+        leavePicks()
         hsb = colour
         rgb = colour.toRgb()
         typed = colourName(rgb)
@@ -239,6 +285,9 @@ struct ColourSwatch: View {
 private struct QuickPicks: View {
     let rgb: Int
     let mudlets: Int
+    /// OK is disabled else
+    let okTakesReturn: Bool
+    let stop: FocusState<ColourDialog.Stop?>.Binding
     let onPick: (Int) -> Void
 
     var body: some View {
@@ -259,7 +308,17 @@ private struct QuickPicks: View {
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
                 }
+                .buttonStyle(ReachedByKeys())
                 .buttonStyle(.plain)
+                .focused(stop, equals: .pick(pick))
+                // Before OK's default action, which has Return too, and gets it once the colour is picked: by a press of
+                // its own, not by the one that picked it held
+                .onKeyPress(.return, phases: [.down, .repeat]) { press in
+                    if press.phase == .repeat { return .handled }
+                    if selected, okTakesReturn { return .ignored }
+                    onPick(pick)
+                    return .handled
+                }
                 // A plain button draws no pointer hover of its own
                 .hoverEffect(.lift)
                 .accessibilityLabel(Text(verbatim: ColourDialogPicks.description(of: pick, mudlets: mudlets)))
@@ -293,6 +352,8 @@ private struct Thumb: View {
 private struct SaturationBrightness: View {
     let hsb: Hsb
     let onChange: (Hsb) -> Void
+    /// Tab, true for the one before
+    let onTab: (Bool) -> Void
 
     @Environment(\.layoutDirection) private var direction
 
@@ -342,6 +403,11 @@ private struct SaturationBrightness: View {
             case .downArrow: onChange(hsb.stepBrightness(by: -1))
             default: onChange(hsb.stepSaturation(by: towardEnd ? 1 : -1))
             }
+            return .handled
+        }
+        // iPadOS's own Tab stays here, with the arrows
+        .onKeyPress(keys: [.tab]) { press in
+            onTab(press.modifiers.contains(.shift))
             return .handled
         }
     }
