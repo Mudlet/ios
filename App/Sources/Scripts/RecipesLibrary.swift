@@ -171,6 +171,7 @@ struct RecipePartView: View {
     @Binding var path: [ScriptRoute]
     /// The Lua's line the page opened to go to, nil where it opened for the part
     let opensAt: Int?
+    let toGame: () -> Void
     @State private var line: Int?
     @State private var asked = false
 
@@ -227,6 +228,7 @@ struct RecipePartView: View {
                 .disabled(library.drafts[key] == nil)
                 .keyboardShortcut("s", modifiers: .command)
             }
+            ToolbarItem(placement: .secondaryAction) { BackToGameButton(toGame: toGame) }
         }
         .onAppear {
             // As the overview does: opened together with it, that page has not appeared

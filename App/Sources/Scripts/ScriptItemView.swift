@@ -10,6 +10,7 @@ struct ScriptItemView: View {
     /// Whether it is the Recipes design's: an overview, each part of the item changed on a page of its own. A folder's
     /// is the current design's all the same, as its parts are no recipe's
     var recipes = false
+    let toGame: () -> Void
     @State private var askDiscard = false
     @State private var moving = false
     @Environment(\.dismiss) private var dismiss
@@ -53,6 +54,7 @@ struct ScriptItemView: View {
                 .disabled(!hasDraft)
                 .keyboardShortcut("s", modifiers: .command)
             }
+            ToolbarItem(placement: .secondaryAction) { BackToGameButton(toGame: toGame) }
             if let item {
                 ToolbarItem(placement: .secondaryAction) {
                     Button {
@@ -81,17 +83,9 @@ struct ScriptItemView: View {
                 }
             }
         }
-        .confirmationDialog(Text(.scriptsDiscardTitle), isPresented: $askDiscard, titleVisibility: .visible) {
-            Button(role: .destructive) {
-                library.discard(key)
-                dismiss()
-            } label: {
-                Text(.scriptsDiscard)
-            }
-            Button(role: .cancel) {
-            } label: {
-                Text(.scriptsKeepEditing)
-            }
+        .discardQuestion($askDiscard, toGame: toGame) {
+            library.discard(key)
+            dismiss()
         }
         .sheet(isPresented: $moving) {
             if let item {
@@ -205,6 +199,42 @@ struct ScriptMoveSheet: View {
                     .keyboardShortcut(.cancelAction)
                 }
             }
+        }
+    }
+}
+
+/// The way to the game from an item's page, whose Back asks to discard a draft and which has not the library's Done: what
+/// was changed is there to go on with
+struct BackToGameButton: View {
+    let toGame: () -> Void
+
+    var body: some View {
+        Button(action: toGame) {
+            Label {
+                Text(.scriptsBackToGame)
+            } icon: {
+                Image(systemName: "gamecontroller")
+            }
+        }
+    }
+}
+
+extension View {
+    /// Asks before an item's page is left whose changes are not applied, and says that a look at the game keeps them
+    func discardQuestion(
+        _ asked: Binding<Bool>, toGame: @escaping () -> Void, discard: @escaping () -> Void
+    ) -> some View {
+        confirmationDialog(Text(.scriptsDiscardTitle), isPresented: asked, titleVisibility: .visible) {
+            BackToGameButton(toGame: toGame)
+            Button(role: .destructive, action: discard) {
+                Text(.scriptsDiscard)
+            }
+            Button(role: .cancel) {
+            } label: {
+                Text(.scriptsKeepEditing)
+            }
+        } message: {
+            Text(.scriptsDiscardText)
         }
     }
 }
