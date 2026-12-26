@@ -385,10 +385,7 @@ struct ProfileListView: View {
         )
         .aboutScreen(isPresented: $showingAbout, engine: engine, showTour: showTour)
         .toastNotice($tourWaits)
-        // Its game has come
-        .onChange(of: engine.openGames.front) { _, front in
-            if front != nil { tourWaits = nil }
-        }
+        .onChange(of: engine.shown) { tourWaits = nil }
         // Not under what is presented over this screen, an editor say, which would drop it and leave its flag set
         .focusedSceneValue(\.openAbout, { if !cover.covered { showingAbout = true } })
         .focusedSceneValue(\.startScreen, inView ? actions : nil)
@@ -625,12 +622,12 @@ struct ProfileListView: View {
     private func showTour() {
         // Beside the list already
         if isColumn, front != nil { return }
-        // One closing would open again
-        if let game = engine.openGames.front, !engine.closes(game) {
+        used()
+        // The front one, unless it closes; and none while one loads, which is to be shown once it has
+        let open = [engine.openGames.front].compactMap { $0 } + engine.openGames.names
+        if engine.loadingGames.isEmpty, let game = open.first(where: engine.isOpen) {
             bringToFront(game)
         } else {
-            // The Undo of a hide is where the notice shows
-            used()
             tourWaits = ToastMessage(String(localized: .helpTourWaits))
         }
     }
@@ -677,12 +674,14 @@ struct ProfileListView: View {
         withAnimation(reduceMotion ? nil : .default) { justHidden = nil }
     }
 
-    /// The list was used: a game connected, edited, hidden or shown, which ends the delete's notice and the Undo.
+    /// The list was used: a game connected, edited, hidden or shown, which ends the delete's notice, the Undo and the
+    /// tour's notice, which shows where the Undo does.
     /// Android keeps the delete's notice through a hide; here a hide ends it too, as the two would sit at the list's
     /// top and bottom at once. Android's Undo goes as its snackbar times out.
     private func used() {
         engine.forgetDeleted()
         justHidden = nil
+        tourWaits = nil
     }
 
     private func connectFromDetails() {
