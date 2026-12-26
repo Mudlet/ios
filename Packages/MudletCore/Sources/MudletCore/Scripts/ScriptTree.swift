@@ -144,12 +144,29 @@ public struct ScriptSearchResult: Sendable, Hashable {
     public var item: ScriptItemInfo
     public var folders: [ScriptItemInfo]
     public var places: [ScriptSearchMatch]
+    public var key: ScriptItemKey { ScriptItemKey(kind, item.id) }
 
-    public init(kind: ScriptItemKind, item: ScriptItemInfo, folders: [ScriptItemInfo], places: [ScriptSearchMatch] = []) {
+    public init(kind: ScriptItemKind, item: ScriptItemInfo, folders: [ScriptItemInfo], places: [ScriptSearchMatch] = [])
+    {
         self.kind = kind
         self.item = item
         self.folders = folders
         self.places = places
+    }
+}
+
+extension ScriptSearchMatch {
+    /// Its text without its indent, and the part of it that length UTF-16 units of a query match, with what is before
+    /// and after that: only the end of what is before a match far along the text, for a row that shows its first lines
+    public func parts(length: Int) -> (before: String, found: String, after: String) {
+        let units = Array(text.utf16)
+        let from = min(max(start, 0), units.count)
+        let to = min(from + max(length, 0), units.count)
+        let indent = min(text.prefix { $0.isWhitespace }.utf16.count, from)
+        func string(_ range: Range<Int>) -> String { String(decoding: units[range], as: UTF16.self) }
+        var before = string(indent..<from)
+        if before.count > 20 { before = "…" + before.suffix(12) }
+        return (before, string(from..<to), string(to..<units.count))
     }
 }
 
@@ -163,6 +180,11 @@ public struct ScriptSearchAnswer: Sendable, Hashable {
         self.text = text
         self.options = options
         self.search = search
+    }
+
+    /// Whether it is of a search of query by options, and stopped at the limit
+    public func stoppedShort(of query: String, options: ScriptSearchOptions) -> Bool {
+        text == query && self.options == options && search.more
     }
 }
 

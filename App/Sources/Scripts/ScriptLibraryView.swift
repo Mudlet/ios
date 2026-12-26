@@ -662,6 +662,8 @@ struct ScriptRow: View {
     var saysLuaProblem = false
     /// Whether it says in words when the item runs and what it does, as a card of the Recipes design
     var recipe = false
+    /// Where a search of text found it, the row then one of its results
+    var found: (result: ScriptSearchResult, text: String)?
     /// What a tap does in place of opening a page
     var onTap: (() -> Void)?
 
@@ -680,7 +682,7 @@ struct ScriptRow: View {
                 .buttonStyle(ReachedByKeys())
                 .buttonStyle(.plain)
             } else {
-                ScriptLink(route: item.holdsItems(children: children) ? .folder(kind, item.id) : .item(key)) {
+                ScriptLink(route: opensItems ? .folder(kind, item.id) : .item(key)) {
                     label
                 }
             }
@@ -712,6 +714,13 @@ struct ScriptRow: View {
         }
     }
 
+    // One a search found by more than its name opens the page that has the text
+    private var opensItems: Bool {
+        guard item.holdsItems(children: children) else { return false }
+        guard let found else { return true }
+        return found.result.places.isEmpty && searchMatches(found.text, [item.name])
+    }
+
     private var label: some View {
         HStack(alignment: .firstTextBaseline) {
             Image(systemName: item.folder ? "folder" : kind.symbol)
@@ -719,6 +728,9 @@ struct ScriptRow: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 name
+                if let found {
+                    Text(verbatim: kind.place(found.result.folders)).font(.footnote)
+                }
                 if recipe && !item.folder {
                     RecipeCardText(library: library, key: key)
                 } else if !item.summary.isEmpty {
@@ -729,6 +741,7 @@ struct ScriptRow: View {
                 }
                 ScriptRowStatus(
                     library: library, key: key, item: item, children: children, saysLuaProblem: saysLuaProblem)
+                if let found { ScriptFoundPlaces(result: found.result, text: found.text) }
             }
         }
     }
@@ -820,6 +833,52 @@ extension ScriptItemInfo {
     var isPackageFolderRow: Bool { folder && parent == 0 && !package.isEmpty }
 }
 
+/// The first places a search of text found it in an item, each what it is in and its text with what matched marked, then
+/// how many more there are
+private struct ScriptFoundPlaces: View {
+    let result: ScriptSearchResult
+    let text: String
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private static let shown = 3
+
+    var body: some View {
+        ForEach(Array(result.places.prefix(Self.shown).enumerated()), id: \.offset) { _, place in
+            Text(label(place))
+                .font(.footnote.bold())
+                .padding(.top, 2)
+            Text(marked(place))
+                .font(.footnote.monospaced())
+                // As few letters fit on a line then, what matched would be past the second
+                .lineLimit(typeSize.isAccessibilitySize ? 6 : 2)
+        }
+        if result.places.count > Self.shown {
+            Text(.scriptsSearchMorePlaces(result.places.count - Self.shown)).font(.footnote)
+        }
+    }
+
+    private func marked(_ place: ScriptSearchMatch) -> AttributedString {
+        let parts = place.parts(length: text.utf16.count)
+        var found = AttributedString(parts.found)
+        found.backgroundColor = Color.accentColor.opacity(0.25)
+        return AttributedString(parts.before) + found + AttributedString(parts.after)
+    }
+
+    /// As the desktop editor's results name it, lines and patterns counted from 1
+    private func label(_ place: ScriptSearchMatch) -> LocalizedStringResource {
+        switch place.field {
+        case .name: .scriptsName
+        case .command: .scriptsCommand
+        case .commandDown: .scriptsButtonDown
+        case .commandUp: .scriptsButtonUp
+        case .pattern: result.kind == .trigger ? .scriptsPatternNumber(place.index + 1) : .scriptsAliasPattern
+        case .event: .scriptsPlaceEvent(place.index + 1)
+        case .css: .scriptsPlaceStyleSheet(place.index + 1)
+        case .lua: .scriptsPlaceLua(place.index + 1)
+        }
+    }
+}
+
 /// What a search finds in every kind, with the folders each is in and, from the engine, where else the text is
 struct ScriptSearchResults: View {
     let library: ScriptLibrary
@@ -840,21 +899,16 @@ struct ScriptSearchResults: View {
                 }
             }
             Section {
-                ForEach(results, id: \.self) { result in
-                    let key = ScriptItemKey(result.kind, result.item.id)
-                    if let open {
-                        Button {
-                            open(key, !result.places.isEmpty)
-                        } label: {
-                            row(result)
-                        }
-                        .tint(.primary)
-                    } else {
-                        ScriptLink(route: .item(key)) {
-                            row(result)
-                        }
-                        .markedBeside(.item(key))
-                    }
+                if let answer = library.found, answer.stoppedShort(of: query, options: options) {
+                    Text(.scriptsSearchMore(answer.search.matches.count))
+                }
+                // By its key, as the item itself changes with its switch
+                ForEach(results, id: \.key) { result in
+                    ScriptRow(
+                        library: library, kind: result.kind, item: result.item,
+                        children: library.lists[result.kind]?.children(of: result.item.id).count ?? 0,
+                        found: (result, query), onTap: open.map { open in { open(result.key, !result.places.isEmpty) } }
+                    )
                 }
             }
         }
@@ -870,21 +924,6 @@ struct ScriptSearchResults: View {
             guard !Task.isCancelled else { return }
             library.search(query, options: options)
         }
-    }
-
-    private func row(_ result: ScriptSearchResult) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: result.item.name)
-            Text(verbatim: result.kind.place(result.folders))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-            ForEach(Array(result.places.prefix(3).enumerated()), id: \.offset) { _, place in
-                Text(verbatim: place.text.trimmingCharacters(in: .whitespaces))
-                    .font(.footnote.monospaced())
-                    .lineLimit(1)
-            }
-        }
-        .accessibilityElement(children: .combine)
     }
 }
 

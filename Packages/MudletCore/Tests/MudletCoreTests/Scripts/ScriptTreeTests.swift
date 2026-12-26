@@ -63,6 +63,30 @@ import Testing
         #expect(searchScripts("Greet", lists: lists).map(\.item.name) == ["Greet"])
     }
 
+    @Test func whatASearchMatchedIsMarkedInItsTextWithoutTheIndent() {
+        func parts(_ text: String, _ start: Int, _ length: Int) -> [String] {
+            let parts = ScriptSearchMatch(text: text, start: start).parts(length: length)
+            return [parts.before, parts.found, parts.after]
+        }
+        #expect(parts("    send(\"hp\")", 10, 2) == ["send(\"", "hp", "\")"])
+        #expect(parts("\t\tif x", 1, 3) == ["", "\tif", " x"], "a query that begins with a space keeps it")
+        #expect(parts("🐉 hp", 3, 2) == ["🐉 ", "hp", ""], "counted as the engine counts, in UTF-16 units")
+        let far = String(repeating: "x", count: 180) + "0123456789 if not "
+        #expect(parts(far + "hp", 198, 2) == ["…6789 if not ", "hp", ""], "in a row's first lines")
+        #expect(parts("hp", 1, 9) == ["h", "p", ""])
+        #expect(parts("hp", 9, 2) == ["hp", "", ""])
+    }
+
+    @Test func aSearchSaysThatItStoppedOnlyOfWhatItWasAsked() {
+        func answer(more: Bool) -> ScriptSearchAnswer {
+            ScriptSearchAnswer(text: "hp", options: .init(), search: ScriptSearch(matches: [place(4, .lua)], more: more))
+        }
+        #expect(answer(more: true).stoppedShort(of: "hp", options: .init()))
+        #expect(!answer(more: true).stoppedShort(of: "hpx", options: .init()))
+        #expect(!answer(more: true).stoppedShort(of: "hp", options: .init(wholeWord: true)))
+        #expect(!answer(more: false).stoppedShort(of: "hp", options: .init()))
+    }
+
     @Test func aSearchFindsWhatShowsUnderAName() {
         let timers = [node(1, 0, "Heal", summary: "00:00:02.500")]
         let keys = [node(1, 0, "North", summary: "keypad + 8")]
