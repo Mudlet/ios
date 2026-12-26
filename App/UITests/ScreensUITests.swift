@@ -203,6 +203,45 @@ final class ScreensUITests: UITestCase {
         try checkScreen(uiTestScreen: "errorConsole", ready: "Error Console")
     }
 
+    // With an error a second, the newest is followed until the player scrolls back to read, and again from the end
+    @MainActor
+    func testTheErrorConsoleStaysWhereThePlayerReads() throws {
+        let app = launch(["-uiTestScreen", "errorConsoleFilling"])
+        XCTAssertTrue(app.navigationBars["Error Console"].waitForExistence(timeout: 30))
+        // In one go, as a row can be gone by the time it is asked about
+        func shown() throws -> [Int] {
+            let list = try app.collectionViews.firstMatch.snapshot()
+            var numbers: Set<Int> = []
+            func read(_ element: any XCUIElementSnapshot) {
+                if list.frame.contains(element.frame), element.label.contains("error "),
+                    let number = element.label.components(separatedBy: "error ").last.flatMap({ Int($0) })
+                {
+                    numbers.insert(number)
+                }
+                element.children.forEach(read)
+            }
+            list.children.forEach(read)
+            return numbers.sorted()
+        }
+        let first = try shown().max() ?? 0
+        Thread.sleep(forTimeInterval: 3)
+        XCTAssertGreaterThan(try shown().max() ?? 0, first, "the newest is followed")
+        app.swipeDown()
+        app.swipeDown()
+        Thread.sleep(forTimeInterval: 1)
+        let read = try shown()
+        XCTAssertFalse(read.isEmpty)
+        Thread.sleep(forTimeInterval: 4)
+        XCTAssertEqual(try shown(), read, "the list stays")
+        screenshot(app, named: "error-console-reading")
+        for _ in 0..<6 { app.swipeUp(velocity: .fast) }
+        Thread.sleep(forTimeInterval: 1)
+        let end = try shown().max() ?? 0
+        XCTAssertGreaterThan(end, read.max() ?? 0)
+        Thread.sleep(forTimeInterval: 4)
+        XCTAssertGreaterThan(try shown().max() ?? 0, end, "and followed again")
+    }
+
     @MainActor
     func testMakingATriggerFromALine() throws {
         try checkScreen(uiTestScreen: "triggerFromLine", ready: "Make a Trigger")

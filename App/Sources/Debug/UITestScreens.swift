@@ -267,6 +267,9 @@
                             path: .constant([]))
                     })
             },
+            "errorConsoleFilling": { context in
+                AnyView(NavigationStack { FillingErrorConsole(engine: context.game.engine) })
+            },
             "triggerFromLine": { context in
                 AnyView(
                     NavigationStack {
@@ -351,6 +354,32 @@
 
             var body: some View {
                 NavigationStack { RemotePlayView(remote: remote) }.environment(engine)
+            }
+        }
+
+        /// The error console as full as it gets, and one more error each second, as of a trigger that fails on every line
+        private struct FillingErrorConsole: View {
+            let engine: any IEngine
+            @State private var errors: ErrorConsole?
+
+            var body: some View {
+                // Not a Group, whose task would wait for what it is to make
+                ZStack {
+                    if let errors {
+                        ErrorConsoleView(errors: errors, library: ScriptLibrary(engine: engine), path: .constant([]))
+                    }
+                }
+                .task {
+                    let filling = ErrorConsole(engine: engine)
+                    for n in 1...EngineLimits.maxErrorConsoleEntries {
+                        filling.entryAdded(ErrorConsoleEntry(n: Int64(n), message: "error \(n)"))
+                    }
+                    errors = filling
+                    for n in (EngineLimits.maxErrorConsoleEntries + 1)... {
+                        guard (try? await Task.sleep(for: .seconds(1))) != nil else { return }
+                        filling.entryAdded(ErrorConsoleEntry(n: Int64(n), message: "error \(n)"))
+                    }
+                }
             }
         }
 
