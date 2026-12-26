@@ -132,20 +132,24 @@ extension View {
     /// is set above it, as a launch notice does, for something more urgent over the screen to be answered. It is marked
     /// shown as it starts, as desktop's is, so leaving it partway does not bring it back, and starts again once
     /// `GameTourShown.takeAgain()` makes it due. While it shows, VoiceOver reads the card alone, and each step once as
-    /// it comes. Feature callouts wait while it shows or is held.
-    func gameTour(held: Bool, shown: GameTourShown = GameTourShown(defaults: .standard)) -> some View {
-        modifier(GameTourHost(held: held, shown: shown))
+    /// it comes. Feature callouts wait while it shows or is held, but not while it `waits` for another game's screen.
+    func gameTour(
+        held: Bool, waits: Bool = false, shown: GameTourShown = GameTourShown(defaults: .standard)
+    ) -> some View {
+        modifier(GameTourHost(held: held, waits: waits, shown: shown))
     }
 }
 
 private struct GameTourHost: ViewModifier {
     let held: Bool
+    let waits: Bool
     let shown: GameTourShown
     // Read again as Help and about's "Take a UI tour" clears it, wherever that is
     @AppStorage private var seen: Bool
 
-    init(held: Bool, shown: GameTourShown) {
+    init(held: Bool, waits: Bool, shown: GameTourShown) {
         self.held = held
+        self.waits = waits
         self.shown = shown
         _seen = AppStorage(wrappedValue: false, GameTourShown.key, store: shown.defaults)
     }
@@ -158,7 +162,7 @@ private struct GameTourHost: ViewModifier {
     @State private var targets = TourTargets()
 
     private var showing: TourStep? { TourStep(rawValue: step) }
-    private var waiting: Bool { held || heldAbove || targets.readyScreens.isEmpty }
+    private var waiting: Bool { held || waits || heldAbove || targets.readyScreens.isEmpty }
 
     func body(content: Content) -> some View {
         content

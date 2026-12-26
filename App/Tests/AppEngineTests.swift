@@ -1183,7 +1183,9 @@ struct AppEngineTests {
         // As the engine tells of a close it has begun, which it refuses to open again until it has ended
         engine.profileState("Fake", state: .closing)
         let window = UUID()
+        #expect(!engine.showsAnother)
         #expect(try engine.connect("fake", from: window) == nil)
+        #expect(engine.showsAnother)
         #expect(control.session("Fake") === old)
         #expect(engine.shown == before)
 
@@ -1192,6 +1194,7 @@ struct AppEngineTests {
         #expect(new !== old)
         #expect(engine.shown?.window == window)
         #expect(engine.shown != before)
+        #expect(!engine.showsAnother)
     }
 
     @Test func aGameConnectedAsTheAppClosesItIsOpenedOnceClosed() throws {

@@ -51,6 +51,42 @@ final class GameUITests: UITestCase {
         XCTAssertTrue(welcome.waitForExistence(timeout: 10))
     }
 
+    // The tour is of the game screen, which from the start screen is not the one under Help and about on an iPhone
+    @MainActor
+    func testTheTourFromTheStartScreensHelpGoesToTheGame() throws {
+        let app = XCUIApplication()
+        app.launchArguments += Self.fakeEngine + Self.noNotificationsExplanation + Self.reset
+        app.launch()
+        XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 30))
+        let welcome = app.staticTexts["Welcome to Mudlet!"]
+        takeTheTourFromTheStartScreen(app)
+        let waits = app.staticTexts["The tour starts when you open a game."]
+        XCTAssertTrue(waits.waitForExistence(timeout: 10))
+        // It lies over the game's row
+        app.buttons["Close"].tap()
+        XCTAssertTrue(waits.waitForNonExistence(timeout: 5))
+        tapGame(app)
+        XCTAssertTrue(welcome.waitForExistence(timeout: 10))
+        app.buttons["Skip tour"].tap()
+        XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
+
+        backToList(app)
+        takeTheTourFromTheStartScreen(app)
+        XCTAssertTrue(welcome.waitForExistence(timeout: 10), "over the open game")
+        screenshot(app, named: "tour-from-start")
+        app.buttons["Skip tour"].tap()
+        XCTAssertTrue(app.textFields["Command"].wait(for: \.isHittable, toEqual: true, timeout: 10))
+    }
+
+    @MainActor
+    private func takeTheTourFromTheStartScreen(_ app: XCUIApplication) {
+        app.startBar.buttons["Help and about"].tap()
+        let tour = app.buttons["Take a UI tour"]
+        XCTAssertTrue(app.navigationBars["Help and about"].waitForExistence(timeout: 10))
+        scrollTo(tour, in: app)
+        tour.tap()
+    }
+
     @MainActor
     func testTheGamesTextAndAnswers() throws {
         let app = openGame()

@@ -152,6 +152,13 @@ makes them higher than the map. The map grown over the area stops
 short of the other windows, but is drawn over any label or window a script stacked over the mapper's own rect, which
 cannot be touched while the map is in its corner, as on Android.
 
+## The tour asked for with no game open waits for one
+
+"Take a UI tour" in the start screen's Help and about goes to the game in front, as on Android. With none open, Android
+goes to its game screen with no game on it, and starts there. The app has no such screen: a notice says "The tour starts
+when you open a game", which VoiceOver reads, and it does. An empty screen made for the tour alone would point at
+controls that do nothing.
+
 ## A trackpad's two-finger scroll pans the map
 
 On the desktop a wheel's or a trackpad's scroll over the map zooms it about the pointer (`TMapPainter::zoomAtPoint()`),

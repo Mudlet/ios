@@ -8,6 +8,8 @@ struct AboutView: View {
     let engine: AppEngine?
     /// The Mudlet the engine was built from, as the app's bundle says
     var engineInfo = EngineInfo.bundled
+    /// The tour is asked for, as this closes
+    var tourAsked: () -> Void = {}
     @State private var licences = LicenceListState.load()
     @Environment(\.dismiss) private var dismiss
 
@@ -44,8 +46,7 @@ struct AboutView: View {
                     }
                 }
                 Button {
-                    GameTourShown(defaults: .standard).takeAgain()
-                    // To the game screen under it, where the tour shows, or the next one opened
+                    tourAsked()
                     dismiss()
                 } label: {
                     Label {
@@ -191,15 +192,30 @@ extension LicenceGroup {
 
 extension View {
     /// Opens Help and about over this view while `isPresented`: from the start screen's top bar and from the game menu,
-    /// as on Android, so help is in reach from inside a game. Done, or Escape, puts it away.
-    func aboutScreen(isPresented: Binding<Bool>, engine: AppEngine) -> some View {
-        sheet(isPresented: isPresented) {
+    /// as on Android, so help is in reach from inside a game. Done, or Escape, puts it away. `showTour`, once the tour
+    /// was asked for and this has closed, makes it due over the screen it is of, where this view is not that screen.
+    func aboutScreen(
+        isPresented: Binding<Bool>, engine: AppEngine, showTour: (() -> Void)? = nil
+    ) -> some View {
+        modifier(AboutScreen(isPresented: isPresented, engine: engine, showTour: showTour))
+    }
+}
+
+private struct AboutScreen: ViewModifier {
+    @Binding var isPresented: Bool
+    let engine: AppEngine
+    let showTour: (() -> Void)?
+
+    @State private var tourAsked = false
+
+    func body(content: Content) -> some View {
+        content.sheet(isPresented: $isPresented, onDismiss: tour) {
             NavigationStack {
-                AboutView(engine: engine)
+                AboutView(engine: engine, tourAsked: askTour)
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {
                             Button {
-                                isPresented.wrappedValue = false
+                                isPresented = false
                             } label: {
                                 Text(.aboutDone)
                             }
@@ -208,6 +224,20 @@ extension View {
                     }
             }
         }
+    }
+
+    private func askTour() {
+        // The game's screen may go for another game's as the sheet closes, and this with it: the tour waits for one that
+        // nothing is over
+        if showTour == nil { GameTourShown(defaults: .standard).takeAgain() } else { tourAsked = true }
+    }
+
+    /// Once the start screen's sheet is gone: a game beside the list does not have the tour wait for it, and VoiceOver
+    /// would not say a notice that comes as the sheet closes
+    private func tour() {
+        guard tourAsked else { return }
+        tourAsked = false
+        showTour?()
     }
 }
 
