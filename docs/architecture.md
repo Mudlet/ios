@@ -622,8 +622,8 @@ tells it of the app's scene phase (away is the background, as `OpenGames` counts
 whether the app is active, from every window's phase together, as both are the app's. `RootView` is
 `GameNotifications`'s `opened`: a tapped notification brings its game to the front, or waits for it to open, as on a
 launch from the tap. What the start screen or the game has up over it closes (`putAwayForAGame`), as for a link in
-another app, but not where the player would lose something typed, a game's editor or a link's, nor the game's own
-questions, an import or a file being picked. A game's `IFrontend.notify` is a tell under its name; the engine's own
+another app. While something typed there would be lost (`keepsGamesWaiting`), as in a game's editor, the tapped game
+waits instead until that is saved or closed. The game's own questions stay up over it. A game's `IFrontend.notify` is a tell under its name; the engine's own
 (`controlFrontend`) one under none; both through the `GameNotificationPosting` `AppEngine` is given. As the app starts,
 `RootView` explains why it would notify before iOS asks, as Android's `MainActivity` does, while iOS has not asked; Not
 now keeps it from showing again on this phone (`notificationsDeclined`), but not on a new one.

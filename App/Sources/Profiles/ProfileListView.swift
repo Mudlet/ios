@@ -397,8 +397,8 @@ struct ProfileListView: View {
             ProfileEditor(engine: engine, profile: target.profile, listed: games) { openedFromEditor = $0 }
         }
         .putAwayForAGame {
-            // The editor closes itself, when nothing in it would be lost
             details = nil
+            editing = nil
             deleting = nil
             closing = nil
             showingSettings = false

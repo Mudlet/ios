@@ -337,9 +337,8 @@ struct ProfileEditor: View {
                 Text(.profileDeleteMessage)
             }
             .closeGameQuestion($closing, close: close)
-            .putAwayForAGame {
-                if original == nil ? untouched : !unsaved { dismiss() }
-            }
+            .keepsGamesWaiting(
+                while: (original == nil ? !untouched : unsaved) || askingCopy != nil || savingExport)
         }
     }
 

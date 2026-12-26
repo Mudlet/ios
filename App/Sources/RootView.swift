@@ -174,18 +174,13 @@ struct RootView: View {
             }
             lateRefusal = refusalsWaiting.removeFirst()
         }
-        .onAppear {
-            // Another game's screen reads from the engine as it appears
-            GameNotifications.shared.opened = { name in
-                if engine.control.isFree { return bringForward(name) }
-                guard engine.game(name) != nil else { return false }
-                engine.control.whenFree("notification") { _ = bringForward(name) }
-                return true
-            }
-        }
+        .onAppear { GameNotifications.shared.opened = { showTapped($0) } }
         .onChange(of: engine.openGames.names) { GameNotifications.shared.gamesChanged() }
-        .onChange(of: transfers.linkShown) { brought.again() }
-        .environment(brought)
+        .modifier(
+            BringsGamesForward(
+                brought: brought, linkShown: transfers.linkShown, shown: engine.shown?.serial,
+                closeSwitcher: { showingGames = false })
+        )
         // Shown as the app starts, as Android's MainActivity does before Android asks, once this window's notice of how
         // the last run ended is out of the way: asked again then, as another window may have had the answer meanwhile
         .task(id: noticeUp) {
@@ -238,10 +233,18 @@ struct RootView: View {
         return true
     }
 
-    /// Switches to the open game a notification was tapped for, out from behind what this window has up
+    private func showTapped(_ name: String) -> Bool {
+        // Another game's screen reads from the engine as it appears
+        if engine.control.isFree { return bringForward(name) }
+        guard engine.game(name) != nil, !brought.waits else { return false }
+        engine.control.whenFree("notification") { _ = bringForward(name) }
+        return true
+    }
+
+    /// Switches to the open game a notification was tapped for, out from behind what this window has up; false while it
+    /// loads, or something typed there would be lost
     private func bringForward(_ name: String) -> Bool {
-        guard show(name, fromRight: nil, fromGame: false) else { return false }
-        showingGames = false
+        guard !brought.waits, show(name, fromRight: nil, fromGame: false) else { return false }
         brought.again()
         return true
     }
