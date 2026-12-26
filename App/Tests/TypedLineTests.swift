@@ -46,6 +46,21 @@ struct TypedLineTests {
         #expect(line.selected == 1..<1)
     }
 
+    @Test func whatIsTypedIsUnsentUntilTheLineIsSentAndKept() {
+        let line = TypedLine()
+        #expect(!line.unsent)
+        line.text = "look"
+        #expect(line.unsent)
+        line.kept = "look"
+        #expect(!line.unsent)
+        line.text = "look north"
+        #expect(line.unsent)
+        line.text = ""
+        #expect(!line.unsent)
+        line.hiddenTyped = true
+        #expect(line.unsent)
+    }
+
     @Test func textRunsTheWayOfItsFirstLetter() {
         #expect(!InputLine.writtenFromTheRight("look", else: true))
         #expect(InputLine.writtenFromTheRight("12 שלום look", else: false))

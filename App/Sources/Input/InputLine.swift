@@ -117,6 +117,7 @@ struct InputLine: View {
                 if hidden { secretFocused = true } else { takeFocus() }
             }
         }
+        .onChange(of: secret.isEmpty) { typed.hiddenTyped = !secret.isEmpty }
         .onChange(of: focused || secretFocused) { _, has in
             onFocused(has)
         }

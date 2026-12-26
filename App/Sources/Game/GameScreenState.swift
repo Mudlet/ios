@@ -46,7 +46,12 @@ final class TypedLine {
     var kept: String?
     /// The command brought back from the history and selected whole
     var recalled: String?
+    /// Whether something is typed in the field for hidden input, which keeps it to itself
+    var hiddenTyped = false
     @ObservationIgnored let field = FieldOfLine()
+
+    /// Whether something typed is still to be sent, which a line kept once sent is not
+    var unsent: Bool { hiddenTyped || (!text.isEmpty && text != kept) }
 
     /// What is selected, empty where the cursor is, in UTF-16 units from the text's start: at its end until the field
     /// says, and while what it said is of a longer text than this

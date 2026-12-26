@@ -248,7 +248,7 @@ private struct RemoteInputLine: View {
             onCopyConsole: onCopyConsole,
             escapeTaken: escapeTaken
         )
-        .staysForAGame(open: !typed.text.isEmpty || game.hidesInput, typed: true)
+        .staysForAGame(open: typed.unsent, typed: true)
         // The console's selected lines, put on the command line
         // At first too: another game may come to the front there, which makes this again, before it is taken
         .onChange(of: game.commandLineRequest, initial: true) { _, line in

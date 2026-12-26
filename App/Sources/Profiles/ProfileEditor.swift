@@ -129,7 +129,7 @@ struct ProfileEditor: View {
     /// A new game's, with nothing filled in yet
     private var untouched: Bool {
         !fromLink && savedAs == nil && profile == Profile() && portText == String(Profile().port) && password.isEmpty
-            && diagonals == diagonalsHeld
+            && proxyPassword.isEmpty && diagonals == diagonalsHeld
     }
 
     var body: some View {
