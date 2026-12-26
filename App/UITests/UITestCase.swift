@@ -209,7 +209,7 @@ class UITestCase: XCTestCase {
         under notice: CGRect = .null, growing: [LowRow] = [], misread named: [Misread] = []
     ) throws {
         // Most notices with a Dismiss go by themselves, the scripts' after 8 s, and one that goes while the audit looks
-        // at it fails the test. One that stays is audited
+        // at it fails the test. A test of the notice itself keeps it with `-toastStays YES`
         let dismiss = app.buttons["Dismiss"].firstMatch
         if !app.launchArguments.contains("-toastStays"), dismiss.exists {
             _ = dismiss.waitForNonExistence(timeout: 20)
