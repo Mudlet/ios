@@ -623,13 +623,15 @@ struct ProfileListView: View {
     /// Android shows a game screen with no game
     private func showTour() {
         used()
-        // The front one, unless it closes; and none in the place of one still to be shown
-        let open = [engine.openGames.front].compactMap { $0 } + engine.openGames.names
-        if !engine.showsAnother, let game = open.first(where: engine.isOpen) {
-            bringToFront(game)
-        } else {
-            tourWaits = ToastMessage(String(localized: .helpTourWaits))
+        if engine.showsAnother {
+            // It is not to lose its turn: over the game beside the list till then, where one is
+            if isColumn, front != nil { return }
+        } else if let game = ([front, engine.openGames.front].compactMap { $0 } + engine.openGames.names)
+            .first(where: engine.isOpen)
+        {
+            return bringToFront(game)
         }
+        tourWaits = ToastMessage(String(localized: .helpTourWaits))
     }
 
     private func bringToFront(_ name: String) {
