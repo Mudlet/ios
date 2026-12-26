@@ -58,6 +58,7 @@ import Testing
         #expect(engine.errorConsole().isEmpty)
         console.cleared()
         #expect(console.entries.isEmpty)
+        #expect(console.clears == 1, "for who holds a copy, where an error comes at once after it")
     }
 
     @Test func itKeepsNoMoreThanTheEngineWould() {

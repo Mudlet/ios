@@ -36,3 +36,28 @@ struct ConsoleWheelScroll: UIGestureRecognizerRepresentable {
         onNotches(MapWheel.notches(scrolledY: moved.y), held.contains(.shift), held.contains(.control))
     }
 }
+
+/// Tells of a mouse wheel's notches over a list, which scrolls by them itself
+struct WheelTurn: UIGestureRecognizerRepresentable {
+    let turned: () -> Void
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizer(
+            _ recognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
+        ) -> Bool { true }
+    }
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let recognizer = UIPanGestureRecognizer()
+        recognizer.allowedScrollTypesMask = .discrete
+        recognizer.allowedTouchTypes = []
+        recognizer.delegate = context.coordinator
+        return recognizer
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
+        if recognizer.state == .began || recognizer.state == .changed { turned() }
+    }
+}
