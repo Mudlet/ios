@@ -481,6 +481,23 @@ final class ScreensUITests: UITestCase {
     }
 
     @MainActor
+    func testStorm() throws {
+        let app = launch(["-uiTestScreen", "errorConsoleStorm"])
+        XCTAssertTrue(app.navigationBars["Error Console"].waitForExistence(timeout: 60))
+        for round in 0..<6 {
+            print("LOOK", round, try errorsShown(in: app))
+            Thread.sleep(forTimeInterval: 5)
+            print("LOOK followed", try errorsShown(in: app))
+            app.swipeDown()
+            Thread.sleep(forTimeInterval: 1)
+            print("LOOK back", try errorsShown(in: app))
+            for _ in 0..<4 { app.swipeUp(velocity: .fast) }
+        }
+        XCTAssertTrue(app.navigationBars["Error Console"].exists)
+        XCTFail("for the log")
+    }
+
+    @MainActor
     func testMakingATriggerFromALine() throws {
         try checkScreen(uiTestScreen: "triggerFromLine", ready: "Make a Trigger")
     }

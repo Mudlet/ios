@@ -289,6 +289,9 @@
             "errorConsoleFilling": { context in
                 AnyView(NavigationStack { FillingErrorConsole(engine: context.game.engine, every: .seconds(1)) })
             },
+            "errorConsoleStorm": { context in
+                AnyView(NavigationStack { FillingErrorConsole(engine: context.game.engine, every: .milliseconds(1)) })
+            },
             "errorConsoleFlooded": { context in
                 AnyView(NavigationStack { FillingErrorConsole(engine: context.game.engine, every: .milliseconds(200)) })
             },
