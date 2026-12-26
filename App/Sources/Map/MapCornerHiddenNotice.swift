@@ -10,6 +10,7 @@ struct MapCornerHiddenNotice: View {
 
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.toastStaysForTests) private var staysForTests
 
     var body: some View {
         ZStack {
@@ -55,7 +56,7 @@ struct MapCornerHiddenNotice: View {
         .padding(8)
         .accessibilityElement(children: .contain)
         .task(id: voiceOver) {
-            guard !voiceOver else { return }
+            guard !voiceOver && !staysForTests else { return }
             try? await Task.sleep(for: .seconds(10))
             if !Task.isCancelled { shown = false }
         }

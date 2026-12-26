@@ -6,7 +6,7 @@
     /// The screen a UI test asks for with `-uiTestScreen <name>`, shown in place of the start screen over a fake engine
     /// with one game connected, so that a screen nothing opens yet, or one deep in a flow, is audited at the largest
     /// text size, in double length and right to left (`UITestCase.checkScreen(uiTestScreen:)`). With
-    /// `-toastStays YES`, its toast or the script library's notice stays until closed. Debug builds only.
+    /// `-toastStays YES`, its notices that follow `toastStaysForTests` stay until closed. Debug builds only.
     ///
     /// A lane adds its screen with one line in `screens`: its name, and the view made from the `Context`.
     @MainActor
