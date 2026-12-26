@@ -36,6 +36,8 @@ beautify() {
 
 # "-dirty" after it where the checkout has changes of its own; none in a copy of the source without its history
 commit=$(git describe --always --dirty --abbrev=64 --exclude='*' 2> /dev/null) || commit=""
+# Before the build, during which the checkout may go on to another
+head=$(git rev-parse HEAD 2> /dev/null) || head=""
 
 # Unsigned, as no certificate or profile is ever in the repository or CI ("Rules"): the sideloading tool signs it
 xcodebuild build -project Mudlet.xcodeproj -scheme Mudlet -configuration Release \
@@ -48,8 +50,8 @@ xcodebuild build -project Mudlet.xcodeproj -scheme Mudlet -configuration Release
 if [ -n "$commit" ]; then
   built=$(/usr/libexec/PlistBuddy -c "Print :MudletCommit" \
     build/DerivedData/Build/Products/Release-iphoneos/Mudlet.app/Info.plist)
-  if [ "${built%-dirty}" != "$(git rev-parse HEAD)" ]; then
-    echo "the app holds the commit \"$built\", not $(git rev-parse HEAD)" >&2
+  if [ "${built%-dirty}" != "$head" ]; then
+    echo "the app holds the commit \"$built\", not $head" >&2
     exit 1
   fi
 fi
