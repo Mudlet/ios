@@ -11,23 +11,25 @@ struct VariablesView: View {
     @FocusState private var searching: Bool
 
     var body: some View {
+        let rows = variables.rows(query: query)
         List {
             Section {
                 Toggle(isOn: Binding(get: { variables.showHidden }, set: { variables.setShowHidden($0) })) {
                     Text(.variablesShowHidden)
                 }
                 if let leftOut = variables.levels[[]]?.hiddenLeftOut, leftOut > 0, !variables.showHidden {
-                    Text(.variablesHiddenLeftOut(leftOut)).font(.footnote).foregroundStyle(.secondary)
+                    Text(.variablesHiddenLeftOut(leftOut)).font(.footnote)
                 }
                 if let refusal = variables.refusal {
                     Text(verbatim: refusal).font(.footnote).foregroundStyle(Color.errorText)
                 }
             }
             Section {
-                ForEach(variables.rows(query: query), id: \.self) { row in
+                ForEach(rows, id: \.self) { row in
                     rowView(row)
                         .padding(.leading, CGFloat(row.depth) * 16)
                 }
+                if rows.isEmpty, let none { Text(none) }
             }
         }
         .navigationTitle(Text(.scriptsVariables))
@@ -64,6 +66,15 @@ struct VariablesView: View {
         .onAppear { variables.refresh() }
     }
 
+    /// Why no variable shows, once they are read
+    private var none: LocalizedStringResource? {
+        guard let all = variables.levels[[]] else { return nil }
+        let text = query.trimmingCharacters(in: .whitespaces)
+        if !text.isEmpty { return .variablesSearchNone(text) }
+        // With some left out, the count of those says it
+        return all.hiddenLeftOut > 0 ? nil : .variablesNone
+    }
+
     @ViewBuilder
     private func rowView(_ row: VariableRow) -> some View {
         switch row {
@@ -91,7 +102,7 @@ struct VariablesView: View {
                     .accessibilityElement(children: .combine)
             }
         case .unread:
-            Text(.variablesUnread).font(.footnote).foregroundStyle(.secondary)
+            Text(.variablesUnread).font(.footnote)
         case .more(let path, let shown, let total, _):
             Button {
                 variables.more(path)
@@ -109,9 +120,13 @@ struct VariablesView: View {
                     .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: variable.shownName)
-                    .font(.body.monospaced())
-                    .foregroundStyle(variable.hidden ? .secondary : .primary)
+                HStack(alignment: .firstTextBaseline) {
+                    Text(verbatim: variable.shownName)
+                        .font(.body.monospaced())
+                    if variable.hidden {
+                        Text(.variablesHidden).font(.footnote.italic())
+                    }
+                }
                 HStack(alignment: .firstTextBaseline) {
                     Text(variable.type.title)
                     if whole.contains(path) {
