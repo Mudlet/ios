@@ -23,12 +23,11 @@ struct ColourDialog: View {
     @State private var typed: String
     @State private var fineTuning = false
     @FocusState private var typing: Bool
-    /// Where a hardware keyboard's Tab goes from the square, which keeps the arrows
+    /// Where a hardware keyboard's Tab goes, as the square keeps the arrows
     @FocusState private var stop: Stop?
-    @FocusState private var onSquare: Bool
     @State private var going: Task<Void, Never>?
 
-    fileprivate enum Stop: Hashable { case pick(Int), hue }
+    fileprivate enum Stop: Hashable { case pick(Int), square, hue }
     private enum Row { case picks, hue }
 
     init(
@@ -55,7 +54,12 @@ struct ColourDialog: View {
 
     /// A row out of sight is not made, and takes no focus
     private func go(to stop: Stop?, _ proxy: ScrollViewProxy) {
-        proxy.scrollTo(stop == .hue ? Row.hue : Row.picks)
+        switch stop {
+        case .hue: proxy.scrollTo(Row.hue)
+        // The hue to the foot, so that the square over it is in sight
+        case .square: proxy.scrollTo(Row.hue, anchor: .bottom)
+        default: proxy.scrollTo(Row.picks)
+        }
         going?.cancel()
         going = Task {
             guard (try? await Task.sleep(for: .milliseconds(50))) != nil else { return }
@@ -88,12 +92,16 @@ struct ColourDialog: View {
                 SaturationBrightness(hsb: hsb, onChange: takeHsb) { back in
                     go(to: back ? ColourDialogPicks.picks(mudlets: mudlets).first.map { .pick($0) } : .hue, proxy)
                 }
-                .focused($onSquare)
+                .focused($stop, equals: .square)
                 // The arrows come to it below the fold, at the larger text sizes, and the hue is not made there yet
-                .onChange(of: onSquare) { if onSquare { proxy.scrollTo(Row.hue) } }
-                HueBar(hsb: hsb) { takeHsb(Hsb(hue: $0, saturation: hsb.saturation, brightness: hsb.brightness)) }
-                    .focused($stop, equals: .hue)
-                    .id(Row.hue)
+                .onChange(of: stop) { if stop == .square { proxy.scrollTo(Row.hue) } }
+                HueBar(
+                    hsb: hsb,
+                    onHue: { takeHsb(Hsb(hue: $0, saturation: hsb.saturation, brightness: hsb.brightness)) },
+                    onBack: { go(to: .square, proxy) }
+                )
+                .focused($stop, equals: .hue)
+                .id(Row.hue)
                 typedName
             } header: {
                 Text(.colourDialogCustom).sectionHeading().accessibilityAddTraits(.isHeader)
@@ -422,6 +430,8 @@ private struct SaturationBrightness: View {
 private struct HueBar: View {
     let hsb: Hsb
     let onHue: (Float) -> Void
+    /// Shift-Tab
+    let onBack: () -> Void
 
     @Environment(\.layoutDirection) private var direction
 
@@ -467,6 +477,12 @@ private struct HueBar: View {
         .focusable()
         .onKeyPress(keys: [.leftArrow, .rightArrow]) { press in
             stepHue(up: (press.key == .rightArrow) != rtl)
+            return .handled
+        }
+        // iPadOS's own Shift-Tab stays here
+        .onKeyPress(keys: [.tab]) { press in
+            guard press.modifiers.contains(.shift) else { return .ignored }
+            onBack()
             return .handled
         }
     }
