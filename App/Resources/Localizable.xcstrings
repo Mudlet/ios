@@ -13861,6 +13861,18 @@
         }
       }
     },
+    "scriptsAliasPatternHint" : {
+      "comment" : "Under an alias's pattern",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Perl regex the whole command is matched against"
+          }
+        }
+      }
+    },
     "scriptsApply" : {
       "comment" : "Saves the changes made on a script item's page",
       "extractionState" : "manual",
@@ -14245,6 +14257,18 @@
         }
       }
     },
+    "scriptsButtonPackage" : {
+      "comment" : "On the page of the folder a package's buttons came in, which has nothing to change",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This folder came with a package, and stays as the package made it."
+          }
+        }
+      }
+    },
     "scriptsButtonPushDown" : {
       "comment" : "A button's switch: it is a push-down button, with a command for when it comes up",
       "extractionState" : "manual",
@@ -14253,6 +14277,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stays down until pressed again"
+          }
+        }
+      }
+    },
+    "scriptsButtonPushDownHint" : {
+      "comment" : "Under a button's switch Stays down until pressed again: what more it does",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It sends a second command then"
           }
         }
       }
@@ -14455,6 +14491,18 @@
         }
       }
     },
+    "scriptsColorNone" : {
+      "comment" : "Under the two colours of a colour trigger's pattern, while both are Any",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick a text or background colour: with both any, this pattern does not run"
+          }
+        }
+      }
+    },
     "scriptsColorText" : {
       "comment" : "Which colour of text a colour trigger matches",
       "extractionState" : "manual",
@@ -14611,6 +14659,18 @@
         }
       }
     },
+    "scriptsEveryOccurrenceHint" : {
+      "comment" : "Under a trigger's switch Every occurrence: what it does. \"matches\" is the Lua table, not translated",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finds each match in a line, not just the first: all go to matches, and it fires once"
+          }
+        }
+      }
+    },
     "scriptsFolderEdit" : {
       "comment" : "Opens the page of the folder shown, to rename it, move it or change what it matches",
       "extractionState" : "manual",
@@ -14703,6 +14763,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Background colour"
+          }
+        }
+      }
+    },
+    "scriptsHighlightHint" : {
+      "comment" : "Under a trigger's switch Highlight: what it does",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colour what it matched"
           }
         }
       }
@@ -15211,6 +15283,18 @@
         }
       }
     },
+    "scriptsOnlyPassMatchesHint" : {
+      "comment" : "Under a trigger's switch Only pass matches: what it does to the triggers inside this one, not those beside it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The triggers in it see only what it matched"
+          }
+        }
+      }
+    },
     "scriptsOpen" : {
       "comment" : "The game screen's title bar button that opens the game's script library, read by VoiceOver and shown when the button is held; %@ is the game's name",
       "extractionState" : "manual",
@@ -15247,6 +15331,18 @@
         }
       }
     },
+    "scriptsPatternColorHint" : {
+      "comment" : "In the menu of a trigger pattern's types, under Colour trigger: what that type matches",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text in the colours it names"
+          }
+        }
+      }
+    },
     "scriptsPatternExact" : {
       "comment" : "A pattern type: the whole line, exactly",
       "extractionState" : "manual",
@@ -15259,6 +15355,18 @@
         }
       }
     },
+    "scriptsPatternExactHint" : {
+      "comment" : "In the menu of a trigger pattern's types, under Exact match: what that type matches",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The whole line, exactly"
+          }
+        }
+      }
+    },
     "scriptsPatternLua" : {
       "comment" : "A pattern type: Lua code that says whether a line matches",
       "extractionState" : "manual",
@@ -15267,6 +15375,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lua function"
+          }
+        }
+      }
+    },
+    "scriptsPatternLuaHint" : {
+      "comment" : "In the menu of a trigger pattern's types, under Lua function: what that type matches",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lua code that returns true to match"
           }
         }
       }
@@ -15295,6 +15415,18 @@
         }
       }
     },
+    "scriptsPatternPromptHint" : {
+      "comment" : "In the menu of a trigger pattern's types, under Prompt: what that type matches, and in place of a prompt pattern's text",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Any prompt the game marks as one"
+          }
+        }
+      }
+    },
     "scriptsPatternRegex" : {
       "comment" : "A pattern type: a regular expression",
       "extractionState" : "manual",
@@ -15303,6 +15435,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Perl regex"
+          }
+        }
+      }
+    },
+    "scriptsPatternRegexHint" : {
+      "comment" : "In the menu of a trigger pattern's types, under Perl regex: what that type matches. \"matches\" is the Lua table, not translated",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A regular expression; its groups go to matches"
           }
         }
       }
@@ -15319,6 +15463,18 @@
         }
       }
     },
+    "scriptsPatternSpacerHint" : {
+      "comment" : "In the menu of a trigger pattern's types, under Line spacer: what that type matches",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Any lines, as many as it says, between the patterns either side"
+          }
+        }
+      }
+    },
     "scriptsPatternStartOfLine" : {
       "comment" : "A pattern type: the text at the start of a line",
       "extractionState" : "manual",
@@ -15331,6 +15487,18 @@
         }
       }
     },
+    "scriptsPatternStartOfLineHint" : {
+      "comment" : "In the menu of a trigger pattern's types, under Start of line: what that type matches",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The text at the start of the line"
+          }
+        }
+      }
+    },
     "scriptsPatternSubstring" : {
       "comment" : "A pattern type: the text anywhere in a line",
       "extractionState" : "manual",
@@ -15339,6 +15507,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Substring"
+          }
+        }
+      }
+    },
+    "scriptsPatternSubstringHint" : {
+      "comment" : "In the menu of a trigger pattern's types, under Substring: what that type matches",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The text anywhere in the line"
           }
         }
       }
@@ -15619,6 +15799,18 @@
         }
       }
     },
+    "scriptsStyleSheetHint" : {
+      "comment" : "Under the style sheet of a button or a toolbar",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qt style sheet (CSS), as in Mudlet"
+          }
+        }
+      }
+    },
     "scriptsTimeHours" : {
       "comment" : "A part of a timer's time",
       "extractionState" : "manual",
@@ -15663,6 +15855,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Seconds"
+          }
+        }
+      }
+    },
+    "scriptsTimerOffset" : {
+      "comment" : "Under the time of a timer that is in another timer",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An offset timer: it fires this long after the timer it is in."
           }
         }
       }
