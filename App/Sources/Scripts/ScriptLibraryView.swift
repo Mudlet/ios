@@ -460,7 +460,11 @@ struct ScriptFolderView: View {
                 ScriptAddMenu(kind: kind, parent: folder, start: startAdding)
             }
         }
-        .background {
+        .overlay {
+                // The words of the unseen one, to be seen
+                Text(.scriptsNewItem).opacity(0.25).offset(y: 120)
+            }
+            .background {
             if onTop {
                 ScriptAddKeys(kind: kind, parent: folder, start: startAdding)
             }

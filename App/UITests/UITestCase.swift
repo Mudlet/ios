@@ -355,7 +355,7 @@ class UITestCase: XCTestCase {
             }
             print(
                 "audit: \(ignored ? "ignored" : "FOUND") \(issue.compactDescription) on",
-                issue.element.map { "\($0.elementType.rawValue) '\($0.label)' \($0.frame)" } ?? "no element")
+                issue.element.map { "\($0.elementType.rawValue) '\($0.label)' id '\($0.identifier)' \($0.frame)" } ?? "no element")
             return ignored
         }
     }
