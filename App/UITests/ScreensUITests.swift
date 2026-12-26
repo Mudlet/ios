@@ -545,6 +545,39 @@ final class ScreensUITests: UITestCase {
     }
 
     @MainActor
+    func testLivesDropping() throws {
+        let app = launch(["-uiTestScreen", "errorConsoleDropping"])
+        XCTAssertTrue(app.navigationBars["Error Console"].waitForExistence(timeout: 60))
+        for second in 0..<18 {
+            Thread.sleep(forTimeInterval: 5)
+            print("LOOK Dropping", second * 5, app.state == .runningForeground)
+            XCTAssertEqual(app.state, .runningForeground)
+        }
+    }
+
+    @MainActor
+    func testLivesCleared() throws {
+        let app = launch(["-uiTestScreen", "errorConsoleCleared"])
+        XCTAssertTrue(app.navigationBars["Error Console"].waitForExistence(timeout: 60))
+        for second in 0..<18 {
+            Thread.sleep(forTimeInterval: 5)
+            print("LOOK Cleared", second * 5, app.state == .runningForeground)
+            XCTAssertEqual(app.state, .runningForeground)
+        }
+    }
+
+    @MainActor
+    func testLivesFlood() throws {
+        let app = launch(["-uiTestScreen", "errorConsoleFlood"])
+        XCTAssertTrue(app.navigationBars["Error Console"].waitForExistence(timeout: 60))
+        for second in 0..<18 {
+            Thread.sleep(forTimeInterval: 5)
+            print("LOOK Flood", second * 5, app.state == .runningForeground)
+            XCTAssertEqual(app.state, .runningForeground)
+        }
+    }
+
+    @MainActor
     func testMakingATriggerFromALine() throws {
         try checkScreen(uiTestScreen: "triggerFromLine", ready: "Make a Trigger")
     }
