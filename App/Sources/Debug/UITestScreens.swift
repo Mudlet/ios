@@ -528,6 +528,7 @@
                 []: Variables(variables: [
                     Variable(key: gmcp, type: .table, members: 1),
                     Variable(key: VariableKey(name: "target"), type: .string, value: "rat"),
+                    Variable(key: VariableKey(name: "timerID"), type: .number, value: "7", hidden: true),
                 ]),
                 [gmcp]: Variables(variables: [Variable(key: char, type: .table, members: 1)]),
                 [gmcp, char]: Variables(variables: [
