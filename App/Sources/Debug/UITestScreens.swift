@@ -77,8 +77,8 @@
             "settingsSecurity": { context in
                 context.game.certificateRefused(
                     RefusedCertificate(
-                        issuedTo: "fake.example", issuer: "Fake CA", serial: "01",
-                        errors: ["The certificate is self-signed, and untrusted"], selfSigned: true))
+                        issuedTo: "fake.example", issuer: "Fake CA", serial: "01", selfSigned: true,
+                        errors: ["The certificate is self-signed, and untrusted"]))
                 return AnyView(
                     NavigationStack { SettingsPageView(page: .security, owner: context.game.settings) }
                         .environment(context.engine))
