@@ -3,7 +3,7 @@ import XCTest
 
 /// A probe, never to be merged: which way has a Command key reach the app after a field was typed into, with the app
 /// hung for 4 s as its on-screen keyboard goes, and without
-final class StallProbe: UITestCase {
+final class TipProbe: UITestCase {
     private enum Way: String, CaseIterable {
         /// As main: F19, 0.5 s
         case f19
@@ -55,16 +55,27 @@ final class StallProbe: UITestCase {
         app.typeKey("g", modifierFlags: .command)
     }
 
+    /// Whether iOS has shown its keyboard's tip on sliding a finger over the letters
+    private static func setTip(shown: Bool) {
+        let domain = "com.apple.keyboard.preferences" as CFString
+        let key = "DidShowContinuousPathIntroduction" as CFString
+        CFPreferencesSetAppValue(key, shown ? kCFBooleanTrue : kCFBooleanFalse, domain)
+        let kept = CFPreferencesAppSynchronize(domain)
+        say("tip shown before: \(String(describing: CFPreferencesCopyAppValue(key, domain))), kept \(kept)")
+    }
+
     @MainActor
     private func compare(_ part: Int) {
         continueAfterFailure = true
-        let end = Date().addingTimeInterval(690)
+        let end = Date().addingTimeInterval(560)
+        let ways: [Way] = [.attachF19, .attach]
         var turn = part
         while Date() < end {
-            let way = Way.allCases[turn % 4]
-            let stall = (turn / 4) % 2 == 0 ? 4 : 0
+            let way = ways[turn % 2]
+            let tip = (turn / 2) % 2 == 0
             turn += 1
-            let app = launch(["-uiTestScreen", "game", "-keyProbe", "YES", "-keyStall", "\(stall)"])
+            Self.setTip(shown: !tip)
+            let app = launch(["-uiTestScreen", "game", "-keyProbe", "YES"])
             let line = app.textFields["Command"]
             guard line.waitForExistence(timeout: 30) else {
                 Self.say("no line")
@@ -75,9 +86,12 @@ final class StallProbe: UITestCase {
             line.typeText("welcome")
             press(way, in: app)
             // Whatever comes late too
-            Thread.sleep(forTimeInterval: stall == 0 ? 2.5 : 7)
-            Self.say("KEY \(way.rawValue)\(stall): done")
+            Thread.sleep(forTimeInterval: 2.5)
+            let seen = app.buttons["Continue"].exists
+            if seen || !tip { Thread.sleep(forTimeInterval: seen ? 6 : 0) }
+            Self.say("KEY \(way.rawValue)\(tip ? "Tip" : "")\(seen ? "Seen" : ""): done")
             for line in Self.log() { print("ATTACH     \(line)") }
+            if turn < part + 5 { screenshot(app, named: "tip-\(turn)") }
             app.terminate()
         }
         XCTFail("a probe, failed to keep its log")
@@ -85,6 +99,5 @@ final class StallProbe: UITestCase {
 
     @MainActor func testA() { compare(0) }
     @MainActor func testB() { compare(1) }
-    @MainActor func testC() { compare(4) }
-    @MainActor func testD() { compare(6) }
+    @MainActor func testC() { compare(2) }
 }
