@@ -263,6 +263,44 @@ final class ScreensUITests: UITestCase {
         XCTAssertTrue(app.buttons["Close"].firstMatch.waitForNonExistence(timeout: 5))
     }
 
+    // As on Android: over the switches, the one of them that would let it through marked
+    @MainActor
+    func testTheSecuritySettingsSayARefusedCertificate() throws {
+        try checkScreen(uiTestScreen: "settingsSecurity", ready: "Certificate refused")
+        let app = launch(["-uiTestScreen", "settingsSecurity"])
+        XCTAssertTrue(app.staticTexts["The certificate is self-signed, and untrusted"].waitForExistence(timeout: 30))
+        let marked = app.switches.matching(
+            NSPredicate(
+                format: "label CONTAINS 'Lets the refused certificate through' AND label CONTAINS 'self-signed'")
+        ).firstMatch
+        scrollTo(marked, in: app)
+        XCTAssertTrue(marked.exists)
+        XCTAssertEqual(
+            app.switches.matching(NSPredicate(format: "label CONTAINS 'Lets the refused'")).count, 1, "and no other")
+    }
+
+    @MainActor
+    func testTheLoggingSettingsListTheGamesLogs() throws {
+        let app = launch(["-uiTestScreen", "settingsLogging"])
+        let log = app.staticTexts.matching(NSPredicate(format: "label CONTAINS '2026-12-26#10-00-00.html'")).firstMatch
+        XCTAssertTrue(app.navigationBars["Logging"].waitForExistence(timeout: 30))
+        scrollTo(log, in: app)
+        XCTAssertTrue(log.exists)
+        screenshot(app, named: "settings-logging")
+        try audit(app)
+        // The list's last text, which was not audited
+        var heights: [CGFloat] = []
+        for size in [[], Self.largestText] {
+            let app = launch(["-uiTestScreen", "settingsLogging"] + size)
+            let footer = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'The logs of this'")).firstMatch
+            XCTAssertTrue(app.navigationBars["Logging"].waitForExistence(timeout: 30))
+            for _ in 0..<30 where !footer.exists { app.swipeUp() }
+            XCTAssertTrue(footer.exists)
+            heights.append(footer.frame.height)
+        }
+        XCTAssertGreaterThan(heights[1], heights[0] * 1.5, "it grows")
+    }
+
     @MainActor
     func testCancellingTheCertificateQuestionOpensNoSettings() throws {
         let app = launch(["-uiTestScreen", "gameRefusedCertificate"])

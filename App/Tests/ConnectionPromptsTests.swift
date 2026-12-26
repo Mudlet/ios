@@ -26,6 +26,16 @@ struct ConnectionPromptsTests {
         #expect(game.refusedCertificate == certificate)
     }
 
+    @Test func theLastRefusedCertificateStaysForTheSettingsUntilOneIsLetThrough() {
+        let game = game()
+        let certificate = RefusedCertificate(issuedTo: "fake.example", selfSigned: true)
+        game.certificateRefused(certificate)
+        game.dismissCertificate(certificate)
+        #expect(game.lastRefusedCertificate == certificate)
+        game.certificateRefused(nil)
+        #expect(game.lastRefusedCertificate == nil)
+    }
+
     @Test func aCertificateAcceptedIsPutAwayAsOnAndroid() throws {
         let engine = FakeEngine(game: .demo)
         engine.configValues = ["sslIgnoreSelfSigned": .bool(false)]

@@ -64,7 +64,7 @@ struct ListedGameDetail: View {
     }
 }
 
-extension Text {
+extension View {
     /// A list section's heading in the body's colour and a text style that follows Dynamic Type all the way: the
     /// system's grey heading falls short of the contrast the accessibility audit asks, and its size stops growing
     func sectionHeading() -> some View {
@@ -73,9 +73,7 @@ extension Text {
             .textCase(nil)
             .accessibilityIdentifier(AccessibilityIDs.sectionHeading)
     }
-}
 
-extension View {
     /// A list section's footer in the body's colour: the system's grey, about 3.3 to 1 on the list's background, falls
     /// short of the contrast the accessibility audit asks. The colour, not the hierarchical .primary, which a footer
     /// resolves to its own grey

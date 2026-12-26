@@ -74,6 +74,31 @@
                     }
                     .environment(context.engine))
             },
+            "settingsSecurity": { context in
+                context.game.certificateRefused(
+                    RefusedCertificate(
+                        issuedTo: "fake.example", issuer: "Fake CA", serial: "01", selfSigned: true,
+                        errors: ["The certificate is self-signed, and untrusted"]))
+                return AnyView(
+                    NavigationStack { SettingsPageView(page: .security, owner: context.game.settings) }
+                        .environment(context.engine))
+            },
+            "settingsLogging": { context in
+                let folder = context.game.logFolder
+                try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                // Enough that the page is not at its foot where the newest is in view, as the audit takes a list's last
+                // text there for one that does not grow
+                for day in 15...26 {
+                    let file = folder.appending(path: "2026-12-\(day)#10-00-00.html")
+                    try? Data("<p>Welcome</p>".utf8).write(to: file)
+                    try? FileManager.default.setAttributes(
+                        [.modificationDate: Date(timeIntervalSince1970: 1_796_000_000 + Double(day) * 86_400)],
+                        ofItemAtPath: file.path)
+                }
+                return AnyView(
+                    NavigationStack { SettingsPageView(page: .logging, owner: context.game.settings) }
+                        .environment(context.engine))
+            },
             "gameLinkNotSent": { context in
                 // The longest of its messages
                 AnyView(
@@ -502,6 +527,9 @@
         static func context() throws -> Context? {
             // What another check of the screens left decided, which a game reads as it opens
             MapAutoDownloadStore().forget(profile: "Fake")
+            // And the log `settingsLogging` made
+            try? FileManager.default.removeItem(
+                at: LogFiles.folder(profiles: ReportCollector.profilesFolder, profile: "Fake"))
             let control = FakeEngineControl(host: nil, profiles: [Profile(name: "Fake", host: "fake.example")])
             let settings = AppSettings(store: MemorySettingsStore())
             // A folder of each check's own, as the fonts one adds would be another's

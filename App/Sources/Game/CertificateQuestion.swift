@@ -7,6 +7,34 @@ struct IdentifiedCertificate: Identifiable {
     var id: String { certificate.serial + certificate.issuedTo + certificate.errors.joined() }
 }
 
+/// Qt's reasons for refusing the certificate, in its English
+struct CertificateErrors: View {
+    let certificate: RefusedCertificate
+
+    var body: some View {
+        ForEach(certificate.errors, id: \.self) { error in
+            Text(verbatim: error)
+        }
+    }
+}
+
+/// Who a refused certificate was issued to and by, when it runs out and its serial number
+struct CertificateFacts: View {
+    let certificate: RefusedCertificate
+
+    var body: some View {
+        Text(.certificateIssuedTo(certificate.issuedTo))
+        Text(.certificateIssuer(certificate.issuer))
+        if let expires = certificate.expires {
+            Text(.certificateExpires(expires.formatted(date: .long, time: .shortened)))
+        } else {
+            Text(.certificateExpires(String(localized: .certificateExpiryUnknown)))
+        }
+        Text(.certificateSerial(certificate.serial))
+            .textSelection(.enabled)
+    }
+}
+
 /// Why a secure connection was refused: the certificate's names, expiry, serial number and Qt's reasons, in its
 /// English. "Accept and connect" turns on the game's setting for each error and connects again; a certificate only
 /// "Ignore all certificate errors" lets through gets no such button, so ignoring every error is never one tap away; one
@@ -35,20 +63,10 @@ struct CertificateQuestion: View {
                         .font(.headline)
                         .accessibilityAddTraits(.isHeader)
                     Text(.certificateRefusedText)
-                    ForEach(certificate.errors, id: \.self) { error in
-                        Text(verbatim: error)
-                    }
+                    CertificateErrors(certificate: certificate)
                 }
                 Section {
-                    Text(.certificateIssuedTo(certificate.issuedTo))
-                    Text(.certificateIssuer(certificate.issuer))
-                    if let expires = certificate.expires {
-                        Text(.certificateExpires(expires.formatted(date: .long, time: .shortened)))
-                    } else {
-                        Text(.certificateExpires(String(localized: .certificateExpiryUnknown)))
-                    }
-                    Text(.certificateSerial(certificate.serial))
-                        .textSelection(.enabled)
+                    CertificateFacts(certificate: certificate)
                 }
                 Section {
                     if certificate.switches.isEmpty {
