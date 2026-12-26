@@ -18,7 +18,7 @@ struct FontRow: View {
             VStack(alignment: .leading, spacing: 4) {
                 SettingsRowLayout {
                     SettingsRowLabel(row: row)
-                    font.label.foregroundStyle(.secondary)
+                    font.label.foregroundStyle(Color.primary)
                 }
                 if fonts?.lost == true { FontWarning(text: .fontLost) }
                 if !font.monospaced { FontWarning(text: .fontNotMonospaced) }

@@ -6,6 +6,7 @@ import SwiftUI
 /// opens and with Refresh, as the values change all the time. The values are the player's data: nothing logs them.
 struct VariablesView: View {
     let variables: LuaVariables
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var query = ""
     @State private var whole: Set<[VariableKey]> = []
     @FocusState private var searching: Bool
@@ -33,7 +34,12 @@ struct VariablesView: View {
             }
         }
         .navigationTitle(Text(.scriptsVariables))
-        .searchable(text: $query, prompt: Text(.variablesSearchPrompt))
+        // On an iPad the title bar's end has too little room for the prompt at the largest text sizes
+        .searchable(
+            text: $query,
+            placement: sizeClass == .regular ? .navigationBarDrawer(displayMode: .always) : .automatic,
+            prompt: Text(.variablesSearchPrompt)
+        )
         .searchFocused($searching)
         .background {
             // Command-F, as a search field takes it in Apple's apps: a button no one sees, for its key command alone
@@ -43,6 +49,8 @@ struct VariablesView: View {
                 Text(.variablesSearchPrompt)
             }
             .keyboardShortcut("f", modifiers: .command)
+            // Of no size, as an accessibility audit takes its words for text over the row in front of it
+            .frame(width: 0, height: 0)
             .opacity(0)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
