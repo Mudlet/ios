@@ -267,6 +267,25 @@
                             path: .constant([]))
                     })
             },
+            // Of a trigger, of none and of a trigger again
+            "errorConsoleLinks": { context in
+                let errors = ErrorConsole(engine: context.game.engine)
+                for (n, name) in [(Int64(1), "First"), (2, ""), (3, "Last")] {
+                    errors.entryAdded(
+                        ErrorConsoleEntry(
+                            n: n, object: name, message: "error \(n)", kind: name.isEmpty ? "" : "trigger",
+                            item: name.isEmpty ? 0 : Int(n)))
+                }
+                return AnyView(
+                    NavigationStack {
+                        ErrorConsoleView(
+                            errors: errors, library: ScriptLibrary(engine: context.game.engine), path: .constant([])
+                        )
+                        .navigationDestination(for: ScriptRoute.self) { _ in
+                            Text(verbatim: "The item").navigationTitle(Text(verbatim: "Item"))
+                        }
+                    })
+            },
             "triggerFromLine": { context in
                 AnyView(
                     NavigationStack {
