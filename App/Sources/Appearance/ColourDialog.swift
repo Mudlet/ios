@@ -7,7 +7,8 @@ import SwiftUI
 /// `onPick` takes it as OK, or Return in the field, is pressed.
 struct ColourDialog: View {
     let title: Text
-    private let initial: Int
+    /// The colour as this opened: a script may change it meanwhile
+    @State private var initial: Int
     let mudlets: Int
     let preview: ColourPreview
     /// The colour of `preview.other`.
@@ -39,7 +40,7 @@ struct ColourDialog: View {
         self.preview = preview
         self.otherRgb = otherRgb
         self.onPick = onPick
-        self.initial = initial
+        _initial = State(initialValue: initial)
         _rgb = State(initialValue: initial)
         _hsb = State(initialValue: Hsb.of(initial))
         _typed = State(initialValue: colourName(initial))
