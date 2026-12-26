@@ -181,18 +181,17 @@ final class ScriptDesignsUITests: UITestCase {
         name.typeText("s")
         let lua = app.textViews["Lua"]
         scrollTo(lua, in: app)
+        let code = lua.value as? String
         lua.tap()
         lua.typeText("(")
         app.pressKey("s", modifierFlags: .command)
-        XCTAssertTrue(name.waitForNonExistence(timeout: 5), "folded")
+        // Undo at once, as it goes with its notice after 8 s, which a slow simulator can take over one more look
         XCTAssertTrue(
             app.staticTexts["Saved “You hits”"].waitForExistence(timeout: 5), "which applied it, with Undo offered")
-        let problem = app.buttons.matching(
-            NSPredicate(format: "label BEGINSWITH 'You hits' AND label CONTAINS 'Line 1 does not compile'"))
-        XCTAssertTrue(problem.firstMatch.waitForExistence(timeout: 5), "its row says what is wrong with its Lua")
-        screenshot(app, named: "one-page-folded")
         app.buttons["Undo"].tap()
-        XCTAssertTrue(problem.firstMatch.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(name.waitForNonExistence(timeout: 5), "folded")
+        let renamed = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'You hits'")).firstMatch
+        XCTAssertTrue(renamed.waitForNonExistence(timeout: 5), "undone")
         XCTAssertTrue(hit.exists)
 
         let search = app.searchFields.firstMatch
@@ -207,6 +206,17 @@ final class ScriptDesignsUITests: UITestCase {
         found.tap()
         XCTAssertTrue(name.waitForExistence(timeout: 5), "what the search found unfolds in the list")
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "and the search is over")
+
+        scrollTo(lua, in: app)
+        XCTAssertEqual(lua.value as? String, code, "Undo took its Lua back too")
+        lua.tap()
+        lua.typeText("(")
+        app.pressKey("s", modifierFlags: .command)
+        let problem = app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH 'You hit' AND label CONTAINS 'Line 1 does not compile'")
+        ).firstMatch
+        XCTAssertTrue(problem.waitForExistence(timeout: 30), "its row says what is wrong with its Lua")
+        screenshot(app, named: "one-page-folded")
     }
 
     @MainActor
