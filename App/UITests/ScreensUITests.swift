@@ -319,6 +319,130 @@ final class ScreensUITests: UITestCase {
         XCTAssertEqual((first...last).filter { !read.contains($0) }, [], "each error that came is next")
     }
 
+    // With an error a second, the newest is followed until the player scrolls back to read, and again from the end
+    @MainActor
+    func testTheErrorConsoleStaysWhereThePlayerReads2() throws {
+        let app = launch(["-uiTestScreen", "errorConsoleFilling"])
+        XCTAssertTrue(app.navigationBars["Error Console"].waitForExistence(timeout: 30))
+        let first = try errorsShown(in: app).max() ?? 0
+        Thread.sleep(forTimeInterval: 3)
+        XCTAssertGreaterThan(
+            try errorsShown(in: app).max() ?? 0, first, "the newest is followed: does ListFollower find the list?")
+        app.swipeDown()
+        app.swipeDown()
+        Thread.sleep(forTimeInterval: 1)
+        let read = try errorsShown(in: app)
+        XCTAssertFalse(read.isEmpty)
+        Thread.sleep(forTimeInterval: 4)
+        XCTAssertEqual(try errorsShown(in: app), read, "the list stays")
+        screenshot(app, named: "error-console-reading2")
+        for _ in 0..<6 { app.swipeUp(velocity: .fast) }
+        Thread.sleep(forTimeInterval: 1)
+        let end = try errorsShown(in: app).max() ?? 0
+        XCTAssertGreaterThan(end, read.max() ?? 0)
+        Thread.sleep(forTimeInterval: 4)
+        XCTAssertGreaterThan(try errorsShown(in: app).max() ?? 0, end, "and followed again")
+    }
+
+    // Five errors a second, and a scroll that is not a finger's on the list, as VoiceOver's and a keyboard's are not
+    @MainActor
+    func testTheErrorConsoleGoesToItsTopWhileErrorsPourIn2() throws {
+        let app = launch(["-uiTestScreen", "errorConsoleFlooded"])
+        XCTAssertTrue(app.navigationBars["Error Console"].waitForExistence(timeout: 30))
+        let first = try errorsShown(in: app).max() ?? 0
+        Thread.sleep(forTimeInterval: 3)
+        XCTAssertGreaterThan(try errorsShown(in: app).max() ?? 0, first + 10, "the newest is followed")
+        // The status bar
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).withOffset(CGVector(dx: 0, dy: 10)).tap()
+        Thread.sleep(forTimeInterval: 3)
+        let top = try errorsShown(in: app)
+        XCTAssertLessThan(top.max() ?? .max, 100)
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertEqual(try errorsShown(in: app), top, "the list stays")
+    }
+
+    @MainActor
+    func testReadingOnInTheErrorConsolePassesOverNone2() throws {
+        let app = launch(["-uiTestScreen", "errorConsoleFlooded"])
+        XCTAssertTrue(app.navigationBars["Error Console"].waitForExistence(timeout: 30))
+        app.swipeDown()
+        Thread.sleep(forTimeInterval: 10)
+        var read = Set(try errorsShown(in: app))
+        let first = try XCTUnwrap(read.max())
+        // Without a fling, less than the screen at a time
+        for _ in 0..<8 {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75)).press(
+                forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)),
+                withVelocity: .default, thenHoldForDuration: 0.3)
+            read.formUnion(try errorsShown(in: app))
+        }
+        let last = try XCTUnwrap(read.max())
+        XCTAssertGreaterThan(last, first + 20)
+        XCTAssertEqual((first...last).filter { !read.contains($0) }, [], "each error that came is next")
+    }
+
+    // With an error a second, the newest is followed until the player scrolls back to read, and again from the end
+    @MainActor
+    func testTheErrorConsoleStaysWhereThePlayerReads3() throws {
+        let app = launch(["-uiTestScreen", "errorConsoleFilling"])
+        XCTAssertTrue(app.navigationBars["Error Console"].waitForExistence(timeout: 30))
+        let first = try errorsShown(in: app).max() ?? 0
+        Thread.sleep(forTimeInterval: 3)
+        XCTAssertGreaterThan(
+            try errorsShown(in: app).max() ?? 0, first, "the newest is followed: does ListFollower find the list?")
+        app.swipeDown()
+        app.swipeDown()
+        Thread.sleep(forTimeInterval: 1)
+        let read = try errorsShown(in: app)
+        XCTAssertFalse(read.isEmpty)
+        Thread.sleep(forTimeInterval: 4)
+        XCTAssertEqual(try errorsShown(in: app), read, "the list stays")
+        screenshot(app, named: "error-console-reading3")
+        for _ in 0..<6 { app.swipeUp(velocity: .fast) }
+        Thread.sleep(forTimeInterval: 1)
+        let end = try errorsShown(in: app).max() ?? 0
+        XCTAssertGreaterThan(end, read.max() ?? 0)
+        Thread.sleep(forTimeInterval: 4)
+        XCTAssertGreaterThan(try errorsShown(in: app).max() ?? 0, end, "and followed again")
+    }
+
+    // Five errors a second, and a scroll that is not a finger's on the list, as VoiceOver's and a keyboard's are not
+    @MainActor
+    func testTheErrorConsoleGoesToItsTopWhileErrorsPourIn3() throws {
+        let app = launch(["-uiTestScreen", "errorConsoleFlooded"])
+        XCTAssertTrue(app.navigationBars["Error Console"].waitForExistence(timeout: 30))
+        let first = try errorsShown(in: app).max() ?? 0
+        Thread.sleep(forTimeInterval: 3)
+        XCTAssertGreaterThan(try errorsShown(in: app).max() ?? 0, first + 10, "the newest is followed")
+        // The status bar
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).withOffset(CGVector(dx: 0, dy: 10)).tap()
+        Thread.sleep(forTimeInterval: 3)
+        let top = try errorsShown(in: app)
+        XCTAssertLessThan(top.max() ?? .max, 100)
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertEqual(try errorsShown(in: app), top, "the list stays")
+    }
+
+    @MainActor
+    func testReadingOnInTheErrorConsolePassesOverNone3() throws {
+        let app = launch(["-uiTestScreen", "errorConsoleFlooded"])
+        XCTAssertTrue(app.navigationBars["Error Console"].waitForExistence(timeout: 30))
+        app.swipeDown()
+        Thread.sleep(forTimeInterval: 10)
+        var read = Set(try errorsShown(in: app))
+        let first = try XCTUnwrap(read.max())
+        // Without a fling, less than the screen at a time
+        for _ in 0..<8 {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75)).press(
+                forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)),
+                withVelocity: .default, thenHoldForDuration: 0.3)
+            read.formUnion(try errorsShown(in: app))
+        }
+        let last = try XCTUnwrap(read.max())
+        XCTAssertGreaterThan(last, first + 20)
+        XCTAssertEqual((first...last).filter { !read.contains($0) }, [], "each error that came is next")
+    }
+
     @MainActor
     func testMakingATriggerFromALine() throws {
         try checkScreen(uiTestScreen: "triggerFromLine", ready: "Make a Trigger")
