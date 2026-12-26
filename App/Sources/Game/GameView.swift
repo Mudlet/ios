@@ -114,7 +114,10 @@ struct GameView: View {
                 settingsShown = false
                 aboutShown = false
             }
-            .task(id: overMap) { await giveMapKeysBack() }
+            .onChange(of: overMap) { before, now in
+                // One of them closes
+                if zip(before, now).contains(where: { $0 && !$1 }) { Task { await giveMapKeysBack() } }
+            }
     }
 
     /// Apart from the rest of the body, as the two in one are more than the compiler takes
@@ -671,13 +674,16 @@ struct GameView: View {
     /// Once nothing is over this screen: iPadOS then gives the focus back to a field or a list's row that had
     /// it, but not to the map, which takes it only where nothing has a moment later
     private func giveMapKeysBack() async {
+        // A keyboard connected meanwhile, or the map come to the front, has the map take the focus itself (`MapCanvas`)
+        guard mapInFront, PadConditions.shared.hardwareKeyboard, !voiceOver else { return }
         var clear = 0
-        while clear < 4 {
+        // What closes is gone well within that. What comes up in its place, a question say, asks again as it closes
+        for _ in 0..<50 where clear < 4 {
             guard (try? await Task.sleep(for: .milliseconds(100))) != nil else { return }
             // Under what covers the whole screen this is in no window
             clear = cover.covered || !cover.inWindow ? 0 : clear + 1
         }
-        guard mapInFront, PadConditions.shared.hardwareKeyboard, !voiceOver, !cover.hasFocus else { return }
+        guard clear == 4, mapInFront, !cover.hasFocus else { return }
         mapFocusRequests += 1
     }
 
