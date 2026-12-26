@@ -94,6 +94,50 @@ final class ScriptDesignsUITests: UITestCase {
         XCTAssertTrue(app.buttons["Apply"].wait(for: \.isEnabled, toEqual: true, timeout: 10), "the change is kept")
     }
 
+    // Mudlet's trigger folders let through only the lines their own patterns match, which many packages use
+    @MainActor
+    func testAFoldersOwnPatternIsOnItsPage() throws {
+        let app = launch(["-uiTestScreen", "scripts"])
+        func open(_ row: String) {
+            let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", row)).firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 30), row)
+            tapOnceStill(button)
+        }
+        open("Triggers")
+        open("Combat")
+        let edit = app.buttons["Edit Folder"]
+        if !edit.waitForExistence(timeout: 5) { app.navigationBars.buttons["More"].firstMatch.tap() }
+        tapOnceStill(edit)
+        XCTAssertTrue(app.textFields["Name"].waitForExistence(timeout: 10), "the folder's page")
+        let add = app.buttons["Add Pattern"]
+        XCTAssertTrue(add.exists)
+        add.tap()
+        let pattern = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Text to match'"))
+            .firstMatch
+        XCTAssertTrue(pattern.waitForExistence(timeout: 5))
+        pattern.tap()
+        pattern.typeText("You are fighting")
+        screenshot(app, named: "script-folder")
+        app.buttons["Apply"].tap()
+        XCTAssertTrue(app.buttons["Apply"].wait(for: \.isEnabled, toEqual: false, timeout: 5), "saved")
+        XCTAssertEqual(pattern.value as? String, "You are fighting")
+    }
+
+    @MainActor
+    func testAFoldersOwnPatternAndOptionsAreInOnePage() throws {
+        let app = launch(["-uiTestScreen", "scriptsOnePage"])
+        let menu = app.buttons["More for Triggers › Combat"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 30))
+        menu.tap()
+        tapOnceStill(app.buttons["Edit Folder"])
+        XCTAssertTrue(app.textFields["Name"].waitForExistence(timeout: 5), "the folder unfolds")
+        scrollTo(app.buttons["Add Pattern"], in: app)
+        let more = app.buttons["More options"]
+        scrollTo(more, in: app)
+        more.tap()
+        scrollTo(app.switches["Only pass matches"], in: app)
+    }
+
     // The search the player was in is still there under the question, and must not take the tap
     @MainActor
     func testOneTapCancelsANewItemAskedForFromTheSearch() throws {

@@ -78,13 +78,11 @@ struct ScriptKindFields: View {
     var body: some View {
         switch item.kind {
         case .trigger:
-            if !item.folder {
-                TriggerFields(trigger: $item.trigger, only: only)
-                if triggerOptions && only != .when { TriggerOptions(trigger: $item.trigger, only: only) }
-            }
-        case .alias: if !item.folder { AliasFields(alias: $item.alias, only: only) }
-        case .script:
-            if !item.folder && shows(.when) { EventHandlerFields(handlers: $item.scriptDetails.eventHandlers) }
+            TriggerFields(trigger: $item.trigger, only: only)
+            if triggerOptions && only != .when { TriggerOptions(trigger: $item.trigger, only: only) }
+        case .alias: AliasFields(alias: $item.alias, only: only)
+        case .script: if shows(.when) { EventHandlerFields(handlers: $item.scriptDetails.eventHandlers) }
+        // Mudlet has a folder of these run nothing of its own
         case .timer: if !item.folder { TimerFields(timer: $item.timer, only: only) }
         case .key: if !item.folder { KeyFields(key: $item.keyBinding, only: only) }
         case .button: ButtonFields(button: $item.button, part: part, only: only)
