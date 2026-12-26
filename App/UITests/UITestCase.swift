@@ -193,7 +193,8 @@ class UITestCase: XCTestCase {
     ///   attached to the result for a person to check (`keepsCrop`).
     /// - with `notice`, the frame of a notice the app shows over a list, the contrast of text partly under it, which
     ///   the audit measures against the notice.
-    /// - on an iPad, the contrast of `misreadContrastsOnAnIPad`, each one's crop attached.
+    /// - on an iPad, the contrast of `misreadContrastsOnAnIPad`, and of `unseenKeys` where nothing is drawn, each one's
+    ///   crop attached.
     /// - with `atTheLargest`, the contrast of `misreadContrastsAtTheLargest`, each one's crop attached.
     /// - with `growing`, the text size of those rows, which leave the screen as the audit draws the text larger and are
     ///   then taken for text that does not grow: only for rows a test sees grow at the largest size, in double length too
@@ -308,6 +309,9 @@ class UITestCase: XCTestCase {
                         || (onAnIPad && Self.misreadContrastsOnAnIPad.contains(element.label)
                             && app.frame.contains(element.frame)
                             && Self.contrast(in: element.screenshot().image) >= 4.5
+                            && self.keepsCrop(of: element, waived: "Contrast"))
+                        || (onAnIPad && Self.unseenKeys.contains(element.label)
+                            && Self.contrast(in: element.screenshot().image) == 1
                             && self.keepsCrop(of: element, waived: "Contrast"))
                         || (atTheLargest && Self.misreadContrastsAtTheLargest.contains { element.label.hasPrefix($0) }
                             && self.keepsCrop(of: element, waived: "Contrast"))
@@ -484,6 +488,12 @@ class UITestCase: XCTestCase {
     static let misreadContrastsOnAnIPad: Set<String> = [
         "Aliases 0", "You hit", "A line starts with “You hit”", "Carrion Fields",
         "Pick a game to play it, or add one. Pick a game to play it, or add one.",
+    ]
+
+    /// The words of buttons no one sees, there for their keyboard shortcut alone. The audit takes them for text on an
+    /// iPad now and then, though VoiceOver does not: in runs 51950913902 and 51969125733 each one's crop was one colour
+    static let unseenKeys: Set<String> = [
+        "New Item", "New Folder", "New Menu", "New Toolbar", "Search all scripts",
     ]
 
     /// The starts of texts whose contrast the audit misread at the largest size: the profile editor's proxy note, named
