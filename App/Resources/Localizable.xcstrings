@@ -2401,6 +2401,42 @@
         }
       }
     },
+    "errorsAnnounceCount" : {
+      "comment" : "How many errors came at once while the error console shows, two or more, as VoiceOver says it: the first placeholder of errorsAnnounceLast",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld new error"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld new errors"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "errorsAnnounceLast" : {
+      "comment" : "What VoiceOver says when several errors come at once while the error console shows: how many (errorsAnnounceCount), then the last one's message",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, the last: %2$@"
+          }
+        }
+      }
+    },
     "errorsClear" : {
       "comment" : "Empties the error console",
       "extractionState" : "manual",
