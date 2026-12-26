@@ -310,6 +310,30 @@ final class ScriptDesignsUITests: UITestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "the field has the focus")
     }
 
+    /// The one audit of the library's notice, which any other waits to see gone
+    @MainActor
+    func testTheSavedNoticeOverTheLibrary() throws {
+        let app = launch(["-uiTestScreen", "scriptsWorkbenchItem", "-toastStays", "YES"])
+        let lua = app.textViews["Lua"]
+        XCTAssertTrue(lua.waitForExistence(timeout: 30))
+        lua.tap()
+        lua.typeText(" ")
+        app.buttons["Apply"].tap()
+        XCTAssertTrue(app.staticTexts["Saved “You hit”"].waitForExistence(timeout: 5))
+        // Over the item's settings, the audit measures the row wholly behind the notice too. The library has none there.
+        // An iPad has the item beside it, with none behind the notice either
+        let back = app.navigationBars.buttons["Scripts"]
+        if back.exists {
+            back.tap()
+            XCTAssertTrue(lua.waitForNonExistence(timeout: 5))
+        }
+        screenshot(app, named: "workbench-saved")
+        try audit(app, waiving: true)
+        XCTAssertTrue(app.buttons["Undo"].exists, "there for the whole of the audit")
+        app.buttons["Dismiss"].tap()
+        XCTAssertTrue(app.buttons["Undo"].waitForNonExistence(timeout: 5))
+    }
+
     @MainActor
     func testWorkbenchsItemPage() throws {
         try checkScreen(uiTestScreen: "scriptsWorkbenchItem", ready: "Lua", waiving: true)
