@@ -69,7 +69,8 @@ extension View {
     /// system's grey heading falls short of the contrast the accessibility audit asks, and its size stops growing
     func sectionHeading() -> some View {
         font(.headline)
-            .foregroundColor(.primary)
+            // Not foregroundColor, which leaves a stack of texts, as a settings row's label, in the heading's own grey
+            .foregroundStyle(Color.primary)
             .textCase(nil)
             .accessibilityIdentifier(AccessibilityIDs.sectionHeading)
     }
@@ -85,6 +86,8 @@ extension View {
 /// What the UI tests find elements by where no label tells them apart
 enum AccessibilityIDs {
     static let sectionHeading = "sectionHeading"
+    /// The settings' list of pages, an iPad's sidebar
+    static let settingsPages = "settingsPages"
     static let consoleLine = "consoleLine"
     /// A row of a script's console, in the colours the game's scripts chose
     static let windowLine = "windowLine"

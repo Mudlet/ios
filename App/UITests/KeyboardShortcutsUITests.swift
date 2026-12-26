@@ -31,6 +31,18 @@ final class KeyboardShortcutsUITests: UITestCase {
     }
 
     @MainActor
+    func testCommandFGoesToTheSearchOfTheSettingsAndOfTheVariables() throws {
+        for screen in ["settingsHub", "variables"] {
+            let app = launch(["-uiTestScreen", screen])
+            let search = app.searchFields.firstMatch
+            XCTAssertTrue(search.waitForExistence(timeout: 30), screen)
+            app.pressKey("f", modifierFlags: .command)
+            app.typeText("zz")
+            waitForText("zz", in: search)
+        }
+    }
+
+    @MainActor
     func testTheGameScreensShortcutsAreDesktopMudletsMacKeys() throws {
         let app = openGame()
         send(app, "Ann")
