@@ -483,11 +483,24 @@ class UITestCase: XCTestCase {
     /// 51209245096 and 51231994220, and not on a phone; in the screenshot it is (124, 88, 13) on (252, 253, 252), 6.3:1.
     /// And in 51288211091 an item's name in its selected row, and a Recipes card's line, each black in its crop on the
     /// row's pale beige or grey. And in 51285148652 two black ones: the last game in view on the start screen's "Find a
-    /// game", at the foot of its glass over a game, 17.9:1, and the double-length hint beside it, 13.1:1. Waived only
-    /// while the crop's own contrast is enough (`contrast(in:)`)
+    /// game", at the foot of its glass over a game, 17.9:1, and the double-length hint beside it, 13.1:1. And in
+    /// 51950913902 and 51969125733 a page's line in the settings' sidebar, another in each, black in its crop. Waived
+    /// only while the crop's own contrast is enough (`contrast(in:)`)
     static let misreadContrastsOnAnIPad: Set<String> = [
         "Aliases 0", "You hit", "A line starts with “You hit”", "Carrion Fields",
         "Pick a game to play it, or add one. Pick a game to play it, or add one.",
+    ].union(settingsPagesLines)
+
+    /// The line under each page's title in the settings' sidebar
+    private static let settingsPagesLines: Set<String> = [
+        "Scrollback, the game's links, new text notifications and its own wrapping",
+        "The game's text colours and the sixteen ANSI colours",
+        "Room and line sizes, the player's marker and the map's colours",
+        "Screen reader, blank lines, captions and blinking text", "What you send and how it is sent",
+        "Game protocols and secure connections", "Mute sounds and music",
+        "Certificates, and what the game may install or play", "How the game's logs are written and named",
+        "Workarounds for games that need them", "Text size and font, the movement pad and the map",
+        "Scripts' speech while VoiceOver is on", "Game text on notifications",
     ]
 
     /// The words of buttons no one sees, there for their keyboard shortcut alone. The audit takes them for text on an
