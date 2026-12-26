@@ -59,6 +59,10 @@ final class LinkRowsUITests: UITestCase {
     @MainActor
     func testRecipes() throws { try check("scriptsRecipes", row: "Combat") }
 
+    // An error of a script item is a link to it, over and under one of none
+    @MainActor
+    func testTheErrorConsole() throws { try check("errorConsoleLinks", row: "Error at", stepsAfter: 5) }
+
     // Beside the library, where the arrows go on from it
     @MainActor
     func testAnItemsPartsInRecipes() throws {
