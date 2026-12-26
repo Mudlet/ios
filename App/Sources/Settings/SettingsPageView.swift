@@ -11,6 +11,7 @@ struct SettingsPageView: View {
     @Environment(AppEngine.self) private var appEngine: AppEngine?
     @State private var refusal: EngineRefusal?
     @State private var refusals = 0
+    @State private var actions = 0
     @AccessibilityFocusState private var focusedRow: String?
 
     // VoiceOver takes the pushed page's first element as the push ends; this goes to the row after it
@@ -71,6 +72,7 @@ struct SettingsPageView: View {
                 }
             }
         }
+        .environment(\.settingsActions, $actions)
         .onAppear { owner.reread() }
         .navigationTitle(Text(SettingsText.title(page)))
         .navigationBarTitleDisplayMode(.inline)
