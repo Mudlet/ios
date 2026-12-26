@@ -35,7 +35,7 @@ beautify() {
 }
 
 # "-dirty" after it where the checkout has changes of its own; none in a copy of the source without its history
-commit=$(git describe --always --dirty --abbrev=40 --exclude='*' 2> /dev/null) || commit=""
+commit=$(git describe --always --dirty --abbrev=64 --exclude='*' 2> /dev/null) || commit=""
 
 # Unsigned, as no certificate or profile is ever in the repository or CI ("Rules"): the sideloading tool signs it
 xcodebuild build -project Mudlet.xcodeproj -scheme Mudlet -configuration Release \
@@ -43,6 +43,16 @@ xcodebuild build -project Mudlet.xcodeproj -scheme Mudlet -configuration Release
   MUDLET_REMOTE_PLAY="$MUDLET_REMOTE_PLAY" MUDLET_COMMIT="$commit" \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" 2>&1 \
   | tee build/ipa.log | beautify
+
+# This repository's commits have 64 digits, and GitHub has no page of one cut short, which Help and about links to
+if [ -n "$commit" ]; then
+  built=$(/usr/libexec/PlistBuddy -c "Print :MudletCommit" \
+    build/DerivedData/Build/Products/Release-iphoneos/Mudlet.app/Info.plist)
+  if [ "${built%-dirty}" != "$(git rev-parse HEAD)" ]; then
+    echo "the app holds the commit \"$built\", not $(git rev-parse HEAD)" >&2
+    exit 1
+  fi
+fi
 
 # OpenSSL, which Packages/MudletRtc links, is for no release until its export is settled (docs/release.md). Told by the
 # file name its errors carry, looked for in the library first, as a name it no longer has would find nothing in the app

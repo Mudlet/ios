@@ -174,9 +174,10 @@ struct HelpLink: Identifiable {
     /// LGPL-3.0's requirement that the player can relink the app with another Qt: CONTRIBUTING.md's steps
     static let qtRelink = page("https://github.com/Mudlet/ios/blob/main/CONTRIBUTING.md#relinking-with-your-own-qt")
 
-    /// The source this app was built from, its commit's tree, or the repository where no commit has just that
+    /// The source this app was built from, its commit's tree, or the repository where no commit has just that. This
+    /// repository's commits have 64 digits, and GitHub has no page of one cut short
     static func appSource(commit: String) -> URL {
-        guard commit.count == 40, commit.allSatisfy(\.isHexDigit) else { return appSource }
+        guard commit.count == 64, commit.allSatisfy(\.isHexDigit) else { return appSource }
         return URL(string: "https://github.com/Mudlet/ios/tree/\(commit)") ?? appSource
     }
 
