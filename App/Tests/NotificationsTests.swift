@@ -168,12 +168,17 @@ import UserNotifications
         let brought = BroughtForward()
         let form = UUID()
         brought.stays(form, inAGame: true)
-        brought.hold("Achaea")
-        #expect(brought.notice != nil)
+        brought.hold(front: "Aardwolf")
+        #expect(brought.notice?.text == "Aardwolf opens when you close this.")
+        brought.hold(tapped: "Achaea")
+        brought.hold(front: "Aardwolf")
+        #expect(brought.notice?.text == "Achaea opens when you close this.", "the player's own choice")
         brought.goes(form)
         #expect(brought.notice == nil)
-        #expect(brought.takeHeld() == "Achaea")
+        #expect(brought.takeHeld() == .tapped("Achaea"))
         #expect(brought.takeHeld() == nil)
+        brought.hold(front: "Aardwolf")
+        #expect(brought.takeHeld() == .front)
     }
 
     @Test func whatIsSentLeavesItsScreenUp() {

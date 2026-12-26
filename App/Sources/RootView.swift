@@ -180,10 +180,7 @@ struct RootView: View {
         .modifier(
             BringsGamesForward(
                 brought: brought, linkShown: transfers.linkShown, closeSwitcher: { showingGames = false },
-                show: { game in
-                    // One still loading is waited for
-                    if engine.game(game) != nil, !showTapped(game) { GameNotifications.shared.tapped(game) }
-                })
+                release: release)
         )
         // Shown as the app starts, as Android's MainActivity does before Android asks, once this window's notice of how
         // the last run ended is out of the way: asked again then, as another window may have had the answer meanwhile
@@ -253,7 +250,7 @@ struct RootView: View {
     /// while it is not open, or loads
     private func bringForward(_ name: String) -> Bool {
         if brought.gameStays, engine.game(name) != nil {
-            brought.hold(name)
+            brought.hold(tapped: name)
             return true
         }
         guard show(name, fromRight: nil, fromGame: false) else { return false }
@@ -311,9 +308,18 @@ struct RootView: View {
         guard brought.gameStays, let front, front.caseInsensitiveCompare(name) != .orderedSame,
             engine.game(front) != nil
         else { return false }
-        // Not in the place of one promised already
-        if brought.held == nil { brought.hold(name) }
+        brought.hold(front: name)
         return true
+    }
+
+    /// Nothing typed holds a game back any more
+    private func release(_ held: BroughtForward.Held) {
+        if case .tapped(let game) = held, engine.game(game) != nil {
+            // One still loading is waited for
+            if !showTapped(game) { GameNotifications.shared.tapped(game) }
+        } else if let next = engine.openGames.front, next != front {
+            follow(next)
+        }
     }
 
     private func showGame(

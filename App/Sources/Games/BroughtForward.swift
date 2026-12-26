@@ -13,8 +13,13 @@ final class BroughtForward {
     private var stayingInAGame: Set<UUID> = []
     /// A game was brought forward under what stays, whose own screens are still to close
     private var waits = false
-    /// The game to show once `gameStays` no longer holds
-    private(set) var held: String?
+    /// What to show once `gameStays` no longer holds
+    enum Held: Equatable {
+        case tapped(String)
+        /// What the engine has in front by then, as another game came to it
+        case front
+    }
+    private var held: Held?
     /// Says of a tapped game that it opens once the form in front is closed, for that form to show
     fileprivate(set) var notice: ToastMessage?
 
@@ -32,14 +37,21 @@ final class BroughtForward {
         if let game { say(game) }
     }
 
-    /// Has the game wait while `gameStays`
-    func hold(_ game: String) {
-        held = game
+    /// Has the tapped game wait while `gameStays`
+    func hold(tapped game: String) {
+        held = .tapped(game)
         say(game)
     }
 
-    /// The game held, no longer; nil without one, or once the player went to another
-    func takeHeld() -> String? {
+    /// Has the game that came to the front wait, but not in the place of a tapped one
+    func hold(front game: String) {
+        if case .tapped = held { return }
+        held = .front
+        say(game)
+    }
+
+    /// What was held, no longer; nil without any, or once the player went to another
+    func takeHeld() -> Held? {
         defer { held = nil }
         return held
     }
@@ -136,8 +148,8 @@ struct BringsGamesForward: ViewModifier {
     let linkShown: Int
     /// Closes the game switcher, which is this window's own
     let closeSwitcher: () -> Void
-    /// Shows a game that was held
-    let show: (String) -> Void
+    /// Shows what was held
+    let release: (BroughtForward.Held) -> Void
 
     func body(content: Content) -> some View {
         content
@@ -145,7 +157,7 @@ struct BringsGamesForward: ViewModifier {
             .onChange(of: linkShown) { brought.again() }
             .onChange(of: brought.times) { closeSwitcher() }
             .onChange(of: brought.gameStays) {
-                if !brought.gameStays, let game = brought.takeHeld() { show(game) }
+                if !brought.gameStays, let held = brought.takeHeld() { release(held) }
             }
     }
 }
