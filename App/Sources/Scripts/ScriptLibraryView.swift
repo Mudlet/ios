@@ -149,7 +149,9 @@ struct ScriptLibraryView: View {
     /// Nor round both columns beside each other, where it would lie over the library's own bar, as a split view gives its
     /// columns no room for one; and a page pushed in one may be given none of what is set on its stack, as in
     /// `ofLibrary`. Under them, where there is a `strip`, the game's last lines
-    private func withNotices(_ page: some View, shown: Bool = true, strip: GameStrip.Place? = nil) -> some View {
+    private func withNotices(
+        _ page: some View, shown: Bool = true, strip: GameStrip.Place? = nil, isList: Bool = false
+    ) -> some View {
         page.safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 0) {
                 if shown {
@@ -160,6 +162,9 @@ struct ScriptLibraryView: View {
                 if let strip { GameStrip(game: game, place: strip) { dismiss() } }
             }
         }
+        // iOS leaves a list come back to from an item where the keyboard was up the room that it took there. Not a page
+        // with an item's fields, as One page's list is too, which is to make room for them as the keyboard comes
+        .ignoresSafeArea(isList && !PadConditions.shared.keyboardUp ? .keyboard : [], edges: .bottom)
     }
 
     private var notices: ScriptNoticeBar { ScriptNoticeBar(library: library, path: $path, beside: beside) }
@@ -197,7 +202,7 @@ struct ScriptLibraryView: View {
 
     private var stack: some View {
         NavigationStack(path: inLibrary) {
-            ofLibrary(withNotices(top, shown: !beside, strip: strip))
+            ofLibrary(withNotices(top, shown: !beside, strip: strip, isList: design != .onePage))
                 .barTitle(Text(.scriptsTitle), short: true)
                 .searchable(text: $query, isPresented: $searchShown, prompt: Text(.scriptsSearchPrompt))
                 .searchFocused($searching)
@@ -232,7 +237,9 @@ struct ScriptLibraryView: View {
                     }
                 }
                 .navigationDestination(for: ScriptRoute.self) { route in
-                    ofLibrary(withNotices(page(route), shown: !beside, strip: route.isFolder ? .foot : nil))
+                    ofLibrary(
+                        withNotices(
+                            page(route), shown: !beside, strip: route.isFolder ? .foot : nil, isList: route.isFolder))
                 }
         }
         .background {
