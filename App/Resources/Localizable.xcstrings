@@ -15331,6 +15331,42 @@
         }
       }
     },
+    "scriptsPlaceEvent" : {
+      "comment" : "Under a result of the script library's search, what the text was found in: a script's event handler, counted from 1",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Event handler %lld"
+          }
+        }
+      }
+    },
+    "scriptsPlaceLua" : {
+      "comment" : "Under a result of the script library's search, what the text was found in: a line of the item's Lua, counted from 1",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lua, line %lld"
+          }
+        }
+      }
+    },
+    "scriptsPlaceStyleSheet" : {
+      "comment" : "Under a result of the script library's search, what the text was found in: a line of a button's style sheet (CSS), counted from 1",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Style sheet, line %lld"
+          }
+        }
+      }
+    },
     "scriptsRowDraft" : {
       "comment" : "Under an item's name in the script library: the player changed it and has not applied the change",
       "extractionState" : "manual",
@@ -15411,6 +15447,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Match Case"
+          }
+        }
+      }
+    },
+    "scriptsSearchMore" : {
+      "comment" : "Over the results of the script library's search, which stopped at that many places",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Only the first %lld place is shown. Type more to narrow the search."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Only the first %lld places are shown. Type more to narrow the search."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "scriptsSearchMorePlaces" : {
+      "comment" : "Under a result of the script library's search, after the first places found in the item: how many more there are",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more place"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more places"
+                }
+              }
+            }
           }
         }
       }
