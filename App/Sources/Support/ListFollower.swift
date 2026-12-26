@@ -32,6 +32,13 @@ final class ListFollower {
     /// How far a finger that rests moves the list
     private static let slack: CGFloat = 10
 
+    static var said: [String] = []
+    private static func say(_ line: String) {
+        let now = Date().timeIntervalSince1970.truncatingRemainder(dividingBy: 100)
+        said.append(String(format: "%.3f ", now) + line)
+        if said.count > 400 { said.removeFirst(100) }
+    }
+
     /// Goes to the end again, as for a list that starts afresh
     func follow() {
         follows = true
@@ -83,6 +90,7 @@ final class ListFollower {
     private func sized() {
         guard let list, list.contentSize.height != height else { return }
         height = list.contentSize.height
+        Self.say("sized \(Int(height)) toTop \(list.scrollsToTop)")
         // Rows of another height than guessed move the list with them, in the same turn
         movesItself = true
         Task { movesItself = false }
@@ -105,6 +113,9 @@ final class ListFollower {
         let end = end(of: list)
         let was = offset
         offset = min(end, list.contentOffset.y)
+        if abs(offset - was) > 1 {
+            Self.say("moved \(Int(was)) to \(Int(offset)) end \(Int(end)) itself \(movesItself) settled \(.now > settled) follows \(follows)")
+        }
         let byTouch = list.isTracking || list.isDragging || list.isDecelerating
         // VoiceOver's, a keyboard's and the scroll bar's scrolls, and a tap on the status bar
         let byOther = !movesItself && .now > settled && (offset < was || !follows)
@@ -141,6 +152,7 @@ final class ListFollower {
             going = nil
             guard follows, let list else { return }
             heightGoneTo = list.contentSize.height
+            Self.say("goes")
             let end = end(of: list)
             let was = movesItself
             movesItself = true

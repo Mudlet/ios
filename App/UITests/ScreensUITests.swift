@@ -528,6 +528,27 @@ final class ScreensUITests: UITestCase {
     }
 
     @MainActor
+    func testTopWhere() throws {
+        for round in 0..<24 {
+            let app = launch(["-uiTestScreen", "errorConsoleFlooded"])
+            XCTAssertTrue(app.navigationBars["Error Console"].waitForExistence(timeout: 60))
+            Thread.sleep(forTimeInterval: 2 + 0.037 * Double(round))
+            let x = [0.5, 0.15, 0.85][round % 3]
+            let tapped = Date().timeIntervalSince1970.truncatingRemainder(dividingBy: 100)
+            app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0)).withOffset(CGVector(dx: 0, dy: 10)).tap()
+            Thread.sleep(forTimeInterval: 2)
+            let top = try errorsShown(in: app).max() ?? .max
+            print("LOOK round", round, "x", x, top < 100 ? "TOP" : "LOST", top, String(format: "tapped %.3f", tapped))
+            if top >= 100 || round < 3 {
+                app.buttons["look"].tap()
+                let said = app.buttons["look"].value as? String ?? ""
+                print("LOOK", said.replacingOccurrences(of: "|", with: "\nLOOK "))
+            }
+        }
+        XCTFail("for the log")
+    }
+
+    @MainActor
     func testStorm() throws {
         let app = launch(["-uiTestScreen", "errorConsoleStorm"])
         XCTAssertTrue(app.navigationBars["Error Console"].waitForExistence(timeout: 60))

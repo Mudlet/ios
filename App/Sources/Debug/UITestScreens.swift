@@ -394,6 +394,14 @@
             }
         }
 
+        private struct FollowLook: View {
+            @State private var text = ""
+            var body: some View {
+                Button("look") { text = ListFollower.said.suffix(120).joined(separator: "|") }
+                    .accessibilityValue(Text(verbatim: text)).accessibilityIdentifier("look")
+            }
+        }
+
         /// The error console as full as it gets, and then an error each so often, as of a trigger failing on each line
         private struct FillingErrorConsole: View {
             let engine: any IEngine
@@ -411,6 +419,7 @@
                         ErrorConsoleView(errors: errors, library: ScriptLibrary(engine: engine), path: .constant([]))
                     }
                 }
+                .overlay(alignment: .bottomTrailing) { FollowLook() }
                 .task {
                     let filling = ErrorConsole(engine: engine)
                     // Rows of two heights, which the list guesses until each is drawn
