@@ -23953,6 +23953,18 @@
         }
       }
     },
+    "variablesHidden" : {
+      "comment" : "The mark beside a hidden variable's name, shown with \"Show hidden variables\" on",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hidden"
+          }
+        }
+      }
+    },
     "variablesHiddenLeftOut" : {
       "comment" : "How many of Mudlet's own variables the list leaves out",
       "extractionState" : "manual",
@@ -24013,6 +24025,18 @@
         }
       }
     },
+    "variablesNone" : {
+      "comment" : "In place of the variables' list, when the profile has none",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No variables."
+          }
+        }
+      }
+    },
     "variablesQuoted" : {
       "comment" : "A string variable's value, quoted",
       "extractionState" : "manual",
@@ -24033,6 +24057,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Refresh"
+          }
+        }
+      }
+    },
+    "variablesSearchNone" : {
+      "comment" : "In place of the variables' list, when a search finds no name; %@ is the text searched for. Only the variables already read are searched: a table not opened yet is not",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No variable read so far has “%@” in its name."
           }
         }
       }

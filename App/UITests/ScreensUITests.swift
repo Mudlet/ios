@@ -194,6 +194,28 @@ final class ScreensUITests: UITestCase {
     }
 
     @MainActor
+    func testTheVariablesSayWhatIsHiddenAndThatASearchFoundNone() throws {
+        let app = launch(["-uiTestScreen", "variables"])
+        let target = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'target'"))
+            .firstMatch
+        XCTAssertTrue(target.waitForExistence(timeout: 30))
+        let hidden = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label BEGINSWITH 'timerID' AND label CONTAINS 'hidden'")
+        ).firstMatch
+        XCTAssertFalse(hidden.exists)
+        app.switches["Show hidden variables"].switches.firstMatch.tap()
+        XCTAssertTrue(hidden.waitForExistence(timeout: 5), "said, not shown by a colour alone")
+        try audit(app)
+
+        let search = app.searchFields.firstMatch
+        search.tap()
+        search.typeText("zzz")
+        let none = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'zzz'")).firstMatch
+        XCTAssertTrue(none.waitForExistence(timeout: 5), "that nothing was found")
+        screenshot(app, named: "variables-search-none")
+    }
+
+    @MainActor
     func testTheVariables() throws {
         try checkScreen(uiTestScreen: "variables", ready: "Variables")
     }
