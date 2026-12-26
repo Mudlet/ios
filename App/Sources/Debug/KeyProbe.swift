@@ -20,6 +20,8 @@
             }
         }
 
+        private static var stalled = false
+
         static func note(_ entry: String) {
             guard on else { return }
             let line = Data(String(format: "%.3f %@\n", Date().timeIntervalSince1970, entry).utf8)
@@ -50,6 +52,31 @@
                 }
             }
             follow()
+            for name in [
+                UIResponder.keyboardWillShowNotification, UIResponder.keyboardDidShowNotification,
+                UIResponder.keyboardWillHideNotification, UIResponder.keyboardDidHideNotification,
+                UITextField.textDidChangeNotification,
+            ] {
+                NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { _ in
+                    let text = name.rawValue
+                    MainActor.assumeIsolated { note(text) }
+                }
+            }
+            // A main thread that hangs as the on-screen keyboard goes, as one did in run 51932106976
+            let stall = UserDefaults.standard.double(forKey: "keyStall")
+            if stall > 0 {
+                NotificationCenter.default.addObserver(
+                    forName: UIResponder.keyboardWillHideNotification, object: nil, queue: nil
+                ) { _ in
+                    MainActor.assumeIsolated {
+                        guard !stalled else { return }
+                        stalled = true
+                        note("stalls")
+                        Thread.sleep(forTimeInterval: stall)
+                        note("goes on")
+                    }
+                }
+            }
             if UserDefaults.standard.bool(forKey: "keyKeep") {
                 Task {
                     while !Task.isCancelled {
