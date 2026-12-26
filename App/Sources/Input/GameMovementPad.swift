@@ -38,6 +38,7 @@ final class PadConditions {
         /// takes the keyboard away
         static func setKeyboardForUITests() {
             guard keepsKeyboard || UserDefaults.standard.bool(forKey: "resetForUITests") else { return }
+            if UserDefaults.standard.bool(forKey: "leaveHardwareKeyboard") { return }
             let path = "/System/Library/PrivateFrameworks/GraphicsServices.framework/GraphicsServices"
             guard let library = dlopen(path, RTLD_NOW),
                 let symbol = dlsym(library, "GSEventSetHardwareKeyboardAttached")

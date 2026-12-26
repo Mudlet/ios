@@ -14,6 +14,7 @@ struct MudletApp: App {
         #if DEBUG
             let engineFolder = Self.resetForUITests()
             PadConditions.setKeyboardForUITests()
+            KeyProbe.start()
             // XCTest waits for the app to be still before each step, which every sheet's and push's animation delays
             if UserDefaults.standard.bool(forKey: "resetForUITests") {
                 UIView.setAnimationsEnabled(false)
