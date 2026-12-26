@@ -245,10 +245,9 @@ struct RootView: View {
     }
 
     /// Switches to the open game a notification was tapped for, out from behind what this window has up; false while it
-    /// loads, or the game in front has something typed up that would go with its screen
+    /// loads, or a game has something typed up that would go with its screen, or with the map in front of its own text
     private func bringForward(_ name: String) -> Bool {
-        let another = front?.caseInsensitiveCompare(name) != .orderedSame
-        guard !(another && brought.gameStays), show(name, fromRight: nil, fromGame: false) else { return false }
+        guard !brought.gameStays, show(name, fromRight: nil, fromGame: false) else { return false }
         brought.again()
         return true
     }

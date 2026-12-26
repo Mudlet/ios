@@ -3,7 +3,8 @@ import SwiftUI
 /// The games shown in a window for something that came from outside it: a notification's tap, or a link in another app.
 /// What such a game would be hidden behind closes then (`putAwayForAGame`), as Android's screens go, but for what holds
 /// something the player typed (`staysForAGame`): the start screen's, a game's editor say, stays up over the game, which
-/// shows as it is closed. A game's own would go with that game's screen, so another game waits until it is closed.
+/// shows as it is closed. A game's own would go with that game's screen, or with its map as the text comes to the
+/// front, so the game to show waits until it is closed.
 @MainActor @Observable
 final class BroughtForward {
     /// How many there were, for what is up to close at each
@@ -13,7 +14,8 @@ final class BroughtForward {
     /// A game was brought forward under what stays, whose own screens are still to close
     private var waits = false
 
-    /// Whether another game's screen in this one's place would lose the player something
+    /// Whether another game's screen in this one's place, or this one's text over its map, would lose the player
+    /// something
     var gameStays: Bool { !stayingInAGame.isEmpty }
 
     func again() {
@@ -25,7 +27,7 @@ final class BroughtForward {
         if inAGame { stayingInAGame.insert(view) }
     }
 
-    /// `closes` where the view goes, and what it was over with it
+    /// `closes` where what the view was over is to go with it
     func goes(_ view: UUID, closes: Bool = true) {
         guard staying.remove(view) != nil else { return }
         stayingInAGame.remove(view)
@@ -45,7 +47,8 @@ extension View {
     func putAwayForAGame(_ close: @escaping () -> Void) -> some View { modifier(PutAwayForAGame(close: close)) }
 
     /// Keeps what is open up as a game is brought forward, once something was typed in it and until it closes: what was
-    /// typed and cleared again is still being typed. What it was over closes with it then, for the game brought forward.
+    /// typed and cleared again is still being typed. What it was over closes with it then, for the game brought
+    /// forward.
     func staysForAGame(open: Bool = true, typed: Bool) -> some View {
         modifier(StaysForAGame(open: open, typed: typed, closes: true))
     }
@@ -83,7 +86,7 @@ private struct StaysForAGame: ViewModifier {
                 if open, typed { brought?.stays(id, inAGame: inAGame) }
             }
             .onChange(of: open) { if !open { brought?.goes(id, closes: closes) } }
-            .onDisappear { brought?.goes(id) }
+            .onDisappear { brought?.goes(id, closes: closes) }
     }
 }
 

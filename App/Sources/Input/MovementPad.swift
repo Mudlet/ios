@@ -333,6 +333,7 @@ private struct SwipeStrip: View {
                     .padding(4)
                     .allowsHitTesting(false)
             }
+            .putAwayForAGame { listing = false }
             .confirmationDialog(Text(.movementPadWays), isPresented: $listing) {
                 ForEach(ways, id: \.self) { key in
                     Button {

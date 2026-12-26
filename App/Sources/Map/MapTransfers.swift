@@ -294,6 +294,10 @@ struct MapFilesMenu: View {
         // A saved map waiting for its mover or the share sheet holds nothing back: one for which that never came is
         // given up by the next
         .disabled(model.files.busy && model.files.saved == nil && model.files.shared == nil)
+        .putAwayForAGame {
+            picking = false
+            sharing = false
+        }
         .fileImporter(isPresented: $picking, allowedContentTypes: [.data]) { result in
             guard case .success(let picked) = result, model.files.beginLoad() else { return }
             let folder = model.filesFolder

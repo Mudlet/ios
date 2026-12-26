@@ -33,6 +33,10 @@ struct RoomEditActions: View {
         .sensoryFeedback(.success, trigger: placed)
         // Closed for another room, as a room added beside this one is shown in its place
         .onChange(of: room.id) { _, _ in sheet = nil }
+        .putAwayForAGame {
+            sheet = nil
+            deleting = false
+        }
         .sheet(item: $sheet) { which in
             NavigationStack {
                 switch which {
