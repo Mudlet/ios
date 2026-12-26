@@ -16,10 +16,20 @@ import UIKit
     static let variant = UserDefaults.standard.integer(forKey: "errVariant")
 }
 
+struct PhaseDirect: ViewModifier {
+    func body(content: Content) -> some View {
+        if ErrLook.variant >= 2 {
+            content.onScrollPhaseChange { _, phase in ErrLook.say("DIRECT phase \(phase)") }
+        } else {
+            content
+        }
+    }
+}
+
 struct WheelIf: ViewModifier {
     let turned: () -> Void
     func body(content: Content) -> some View {
-        if ErrLook.variant == 1 { content } else { content.gesture(WheelTurn { turned() }) }
+        if ErrLook.variant % 2 == 1 { content } else { content.gesture(WheelTurn { turned() }) }
     }
 }
 
@@ -87,6 +97,7 @@ struct ErrorConsoleView: View {
                     EntryView(entry: entry)
                 }
             }
+            .modifier(PhaseDirect())
             .overlay {
                 if shown.isEmpty {
                     ContentUnavailableView {
