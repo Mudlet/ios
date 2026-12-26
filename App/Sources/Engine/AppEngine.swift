@@ -315,6 +315,11 @@ final class AppEngine: IEngineHost {
         Set(openGames.names.filter(awaitsLoad))
     }
 
+    /// Whether a game the player asked for is still to be shown, once it has closed or loaded, unless they choose another
+    var showsAnother: Bool {
+        openings.values.contains { $0.frontsChosen == frontsChosen }
+    }
+
     /// Whether the game is on its way out, when a connect waits to open it again
     func closes(_ name: String) -> Bool {
         closingHere.contains(name.lowercased()) || states[name.lowercased()] == .closing
