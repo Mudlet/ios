@@ -195,7 +195,7 @@ extension View {
     /// as on Android, so help is in reach from inside a game. Done, or Escape, puts it away. `showTour`, once the tour
     /// was asked for, shows the screen it is of, or says when it will, where this view is not that screen.
     func aboutScreen(
-        isPresented: Binding<Bool>, engine: AppEngine, showTour: @escaping () -> Void = {}
+        isPresented: Binding<Bool>, engine: AppEngine, showTour: (() -> Void)? = nil
     ) -> some View {
         modifier(AboutScreen(isPresented: isPresented, engine: engine, showTour: showTour))
     }
@@ -204,15 +204,14 @@ extension View {
 private struct AboutScreen: ViewModifier {
     @Binding var isPresented: Bool
     let engine: AppEngine
-    let showTour: () -> Void
+    let showTour: (() -> Void)?
 
     @State private var tourAsked = false
 
     func body(content: Content) -> some View {
-        // Once the sheet is gone: VoiceOver would not go to the tour, or say a notice, that comes as it closes
         content.sheet(isPresented: $isPresented, onDismiss: tour) {
             NavigationStack {
-                AboutView(engine: engine, tourAsked: { tourAsked = true })
+                AboutView(engine: engine, tourAsked: askTour)
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {
                             Button {
@@ -227,10 +226,18 @@ private struct AboutScreen: ViewModifier {
         }
     }
 
+    private func askTour() {
+        // The game's screen may go for another game's as the sheet closes, and this with it: the tour waits for one that
+        // nothing is over
+        if showTour == nil { GameTourShown(defaults: .standard).takeAgain() } else { tourAsked = true }
+    }
+
+    /// Once the start screen's sheet is gone: a game beside the list has nothing over it that the tour waits for, and
+    /// VoiceOver would not say a notice that comes as the sheet closes
     private func tour() {
         guard tourAsked else { return }
         tourAsked = false
-        showTour()
+        showTour?()
         GameTourShown(defaults: .standard).takeAgain()
     }
 }
