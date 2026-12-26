@@ -55,10 +55,13 @@ struct GameView: View {
         aboutShown || settingsShown || scriptsShown || extrasShown || selectingLines || filesPicking
             || game.secureOffered || game.refusedCertificate != nil
     }
-    /// The same of what does not give the map in front its keys back itself, as Select text does
-    private var presentingOverMap: Bool {
-        aboutShown || settingsShown || scriptsShown || packagesShown || extrasShown || filesPicking
-            || game.secureOffered || game.refusedCertificate != nil
+    /// What may be over the map in front, each by itself, as one may wait under another. Select text gives the map its
+    /// keys back itself
+    private var overMap: [Bool] {
+        [
+            aboutShown, settingsShown, scriptsShown, packagesShown, extrasShown, filesPicking, refusal != nil,
+            game.secureOffered, game.refusedCertificate != nil,
+        ]
     }
     @State private var settingsShown = false
     /// Whether the console's caret has the keyboard (the game's caret key)
@@ -544,9 +547,7 @@ struct GameView: View {
             opening: settingsOpening
         )
         .onChange(of: settingsShown) { if !settingsShown { settingsOpening = nil } }
-        .onChange(of: presentingOverMap) { _, up in
-            if !up { Task { await giveMapKeysBack() } }
-        }
+        .task(id: overMap) { await giveMapKeysBack() }
         .refusalAlert($refusal)
     }
 
@@ -650,15 +651,15 @@ struct GameView: View {
         }
     }
 
-    /// Once what this screen presented has gone: iPadOS then gives the focus back to a field or a list's row that had
+    /// Once nothing is over this screen: iPadOS then gives the focus back to a field or a list's row that had
     /// it, but not to the map, which takes it only where nothing has a moment later
     private func giveMapKeysBack() async {
         var clear = 0
-        for _ in 0..<30 where clear < 4 {
+        while clear < 4 {
             guard (try? await Task.sleep(for: .milliseconds(100))) != nil else { return }
             clear = cover.covered ? 0 : clear + 1
         }
-        guard clear == 4, mapInFront, PadConditions.shared.hardwareKeyboard, !voiceOver, !cover.hasFocus else { return }
+        guard mapInFront, PadConditions.shared.hardwareKeyboard, !voiceOver, !cover.hasFocus else { return }
         mapFocusRequests += 1
     }
 
