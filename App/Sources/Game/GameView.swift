@@ -26,7 +26,7 @@ struct GameView: View {
     @State private var heardConnection: ConnectionState?
     // ⌘↓ on the input line, which is outside the console's ScrollViewReader: each one scrolls to the newest
     @State private var jumpRequests = 0
-    // The keys to the map in front, once Select text has closed over it
+    // The keys to the map in front, once what was over it has closed
     @State private var mapFocusRequests = 0
     // ⌘C there, while lines of the console are selected
     @State private var copyRequests = 0
@@ -54,6 +54,14 @@ struct GameView: View {
     private var presenting: Bool {
         aboutShown || settingsShown || scriptsShown || extrasShown || selectingLines || filesPicking
             || game.secureOffered || game.refusedCertificate != nil
+    }
+    /// What may be over the map in front, each by itself, as one may wait under another. Select text gives the map its
+    /// keys back itself
+    private var overMap: [Bool] {
+        [
+            aboutShown, settingsShown, scriptsShown, packagesShown, extrasShown, filesPicking, refusal != nil,
+            game.secureOffered, game.refusedCertificate != nil,
+        ]
     }
     @State private var settingsShown = false
     /// Whether the console's caret has the keyboard (the game's caret key)
@@ -551,6 +559,7 @@ struct GameView: View {
             settingsShown = false
             aboutShown = false
         }
+        .task(id: overMap) { await giveMapKeysBack() }
         .refusalAlert($refusal)
     }
 
@@ -652,6 +661,19 @@ struct GameView: View {
         } else {
             Task { await giveLineFocus() }
         }
+    }
+
+    /// Once nothing is over this screen: iPadOS then gives the focus back to a field or a list's row that had
+    /// it, but not to the map, which takes it only where nothing has a moment later
+    private func giveMapKeysBack() async {
+        var clear = 0
+        while clear < 4 {
+            guard (try? await Task.sleep(for: .milliseconds(100))) != nil else { return }
+            // Under what covers the whole screen this is in no window
+            clear = cover.covered || !cover.inWindow ? 0 : clear + 1
+        }
+        guard mapInFront, PadConditions.shared.hardwareKeyboard, !voiceOver, !cover.hasFocus else { return }
+        mapFocusRequests += 1
     }
 
     /// Asks for the input line's focus until it stays: a request made while the last game's line, or the switcher, is

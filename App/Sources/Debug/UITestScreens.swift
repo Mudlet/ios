@@ -141,6 +141,18 @@
                     Color(uiColor: .systemBackground).ignoresSafeArea()
                         .sheet(isPresented: .constant(true)) { AppLanguageSheet() })
             },
+            "settingsHub": { context in
+                AnyView(
+                    SettingsView(settings: context.engine.settings, games: [context.game.settings], close: {})
+                        .environment(context.engine))
+            },
+            // As in an iPad's window too narrow for two columns, which XCTest cannot make
+            "settingsNarrow": { context in
+                AnyView(
+                    SettingsView(settings: context.engine.settings, games: [context.game.settings], close: {})
+                        .environment(\.horizontalSizeClass, .compact)
+                        .environment(context.engine))
+            },
             "fontList": { context in
                 // One added too, with its button to remove it and what came of adding it. Once: the closure runs again as
                 // the host's view does, and an added font is the one picked
