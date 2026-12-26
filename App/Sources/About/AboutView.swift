@@ -193,7 +193,7 @@ extension LicenceGroup {
 extension View {
     /// Opens Help and about over this view while `isPresented`: from the start screen's top bar and from the game menu,
     /// as on Android, so help is in reach from inside a game. Done, or Escape, puts it away. `showTour`, once the tour
-    /// was asked for, shows the screen it is of, or says when it will, where this view is not that screen.
+    /// was asked for and this has closed, makes it due over the screen it is of, where this view is not that screen.
     func aboutScreen(
         isPresented: Binding<Bool>, engine: AppEngine, showTour: (() -> Void)? = nil
     ) -> some View {
@@ -232,13 +232,12 @@ private struct AboutScreen: ViewModifier {
         if showTour == nil { GameTourShown(defaults: .standard).takeAgain() } else { tourAsked = true }
     }
 
-    /// Once the start screen's sheet is gone: a game beside the list has nothing over it that the tour waits for, and
-    /// VoiceOver would not say a notice that comes as the sheet closes
+    /// Once the start screen's sheet is gone: a game beside the list does not have the tour wait for it, and VoiceOver
+    /// would not say a notice that comes as the sheet closes
     private func tour() {
         guard tourAsked else { return }
         tourAsked = false
         showTour?()
-        GameTourShown(defaults: .standard).takeAgain()
     }
 }
 

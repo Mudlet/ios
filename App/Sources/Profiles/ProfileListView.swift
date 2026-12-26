@@ -49,6 +49,8 @@ struct ProfileListView: View {
     @State private var showingSettings = false
     @State private var showingAbout = false
     @State private var tourWaits: ToastMessage?
+    /// The tour is due once another game is shown in place of the one beside the list
+    @State private var tourOwed = false
     @State private var cover = CoverProbe()
     @State private var taps = RowTaps()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -385,7 +387,12 @@ struct ProfileListView: View {
         )
         .aboutScreen(isPresented: $showingAbout, engine: engine, showTour: showTour)
         .toastNotice($tourWaits)
-        .onChange(of: engine.shown) { tourWaits = nil }
+        .onChange(of: engine.shown) {
+            tourWaits = nil
+            guard tourOwed else { return }
+            tourOwed = false
+            GameTourShown(defaults: .standard).takeAgain()
+        }
         // Not under what is presented over this screen, an editor say, which would drop it and leave its flag set
         .focusedSceneValue(\.openAbout, { if !cover.covered { showingAbout = true } })
         .focusedSceneValue(\.startScreen, inView ? actions : nil)
@@ -621,24 +628,29 @@ struct ProfileListView: View {
     /// Android shows a game screen with no game
     private func showTour() {
         used()
-        if engine.showsAnother {
-            // It is not to lose its turn: over the game beside the list till then, where one is
-            if isColumn, front != nil { return }
-        } else if let game = ([front, engine.openGames.front].compactMap { $0 } + engine.openGames.names)
-            .first(where: engine.isOpen)
-        {
-            return bringToFront(game)
+        tourOwed = false
+        let games = [front, engine.openGames.front].compactMap { $0 } + engine.openGames.names
+        // One the player asked for is not to lose its turn
+        if !engine.showsAnother, let game = games.first(where: engine.isOpen) {
+            bringToFront(game, chosen: false)
+        } else {
+            tourWaits = ToastMessage(String(localized: .helpTourWaits))
+            // It would start over the game beside the list, which is to go
+            if front != nil {
+                tourOwed = true
+                return
+            }
         }
-        tourWaits = ToastMessage(String(localized: .helpTourWaits))
+        GameTourShown(defaults: .standard).takeAgain()
     }
 
-    private func bringToFront(_ name: String) {
+    private func bringToFront(_ name: String, chosen: Bool = true) {
         // One closing opens again once it has closed, and one still loading is shown once it has
         guard engine.isOpen(name) else { return connect(name) }
         let other = !isFront(name)
         guard engine.setFront(name) else { return }
         // As Android's: bringing another game to the front from here is a switch the player knows of
-        if other { FeatureCallouts.shared.dismiss(.gameSwitching) }
+        if other, chosen { FeatureCallouts.shared.dismiss(.gameSwitching) }
         used()
         open(name)
     }
