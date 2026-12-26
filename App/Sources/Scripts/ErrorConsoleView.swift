@@ -78,10 +78,12 @@ struct ErrorConsoleView: View {
                     }
                 }
             }
+            .onScrollPhaseChange { _, phase in look("phase \(phase)") }
             .onScrollGeometryChange(for: Extent.self) {
                 Extent($0, newest: shown.last?.n)
             } action: { was, now in
                 atEnd = now.atEnd
+                if abs(now.above - was.above) > 25 { look("geo \(Int(now.above)) below \(Int(now.below)) held \(held != nil) settling \(settling != nil)") }
                 if playerScrolls || notch != nil { return }
                 if atEnd {
                     held = nil
@@ -179,7 +181,14 @@ struct ErrorConsoleView: View {
     }
 
     /// Keeps the list as it is; an empty one has nothing to be read
+    private func look(_ line: String) {
+        #if DEBUG
+            UITestScreens.VoiceLook.say(line)
+        #endif
+    }
+
     private func hold() {
+        look("hold was \(held != nil)")
         if held == nil, !errors.entries.isEmpty { held = errors.entries }
     }
 

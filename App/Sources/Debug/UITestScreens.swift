@@ -378,8 +378,48 @@
                     for n in (EngineLimits.maxErrorConsoleEntries + 1)... {
                         guard (try? await Task.sleep(for: .seconds(1))) != nil else { return }
                         filling.entryAdded(ErrorConsoleEntry(n: Int64(n), message: "error \(n)"))
+                        let wait = UserDefaults.standard.integer(forKey: "voiceAfter")
+                        if wait > 0, n == EngineLimits.maxErrorConsoleEntries + 5 {
+                            try? await Task.sleep(for: .milliseconds(wait))
+                            VoiceLook.scroll()
+                        }
                     }
                 }
+                .overlay(alignment: .topLeading) { VoiceLookText() }
+            }
+        }
+
+        @MainActor @Observable final class VoiceLook {
+            static let shared = VoiceLook()
+            var lines: [String] = []
+            static func say(_ line: String) {
+                let now = Date().timeIntervalSince1970.truncatingRemainder(dividingBy: 100)
+                shared.lines.append(String(format: "%.2f ", now) + line)
+            }
+            /// What VoiceOver's swipe with three fingers asks of a list
+            static func scroll() {
+                func find(_ view: UIView) -> UICollectionView? {
+                    if let list = view as? UICollectionView { return list }
+                    for sub in view.subviews { if let list = find(sub) { return list } }
+                    return nil
+                }
+                let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+                var found: UICollectionView?
+                for window in scenes.flatMap(\.windows) where found == nil { found = find(window) }
+                guard let list = found else { return say("no list") }
+                let before = list.contentOffset.y
+                // Which way goes back is not said alike everywhere: the other where the first did nothing
+                let did = list.accessibilityScroll(.down)
+                say("down did \(did) \(Int(before)) to \(Int(list.contentOffset.y))")
+                if !did { say("up did \(list.accessibilityScroll(.up)) to \(Int(list.contentOffset.y))") }
+            }
+        }
+
+        private struct VoiceLookText: View {
+            @State private var text = ""
+            var body: some View {
+                Button("look") { text = VoiceLook.shared.lines.joined(separator: "|") }
+                    .accessibilityValue(Text(verbatim: text)).accessibilityIdentifier("look")
             }
         }
 

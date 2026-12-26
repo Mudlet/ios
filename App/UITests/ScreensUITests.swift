@@ -242,6 +242,175 @@ final class ScreensUITests: UITestCase {
         XCTAssertGreaterThan(try shown().max() ?? 0, end, "and followed again")
     }
 
+    // With an error a second, the newest is followed until the player scrolls back to read, and again from the end
+    @MainActor
+    func testStays2() throws {
+        let app = launch(["-uiTestScreen", "errorConsoleFilling"])
+        XCTAssertTrue(app.navigationBars["Error Console"].waitForExistence(timeout: 30))
+        // In one go, as a row can be gone by the time it is asked about
+        func shown() throws -> [Int] {
+            let list = try app.collectionViews.firstMatch.snapshot()
+            var numbers: Set<Int> = []
+            func read(_ element: any XCUIElementSnapshot) {
+                if list.frame.contains(element.frame), element.label.contains("error "),
+                    let number = element.label.components(separatedBy: "error ").last.flatMap({ Int($0) })
+                {
+                    numbers.insert(number)
+                }
+                element.children.forEach(read)
+            }
+            list.children.forEach(read)
+            return numbers.sorted()
+        }
+        let first = try shown().max() ?? 0
+        Thread.sleep(forTimeInterval: 3)
+        XCTAssertGreaterThan(try shown().max() ?? 0, first, "the newest is followed")
+        app.swipeDown()
+        app.swipeDown()
+        Thread.sleep(forTimeInterval: 1)
+        let read = try shown()
+        XCTAssertFalse(read.isEmpty)
+        Thread.sleep(forTimeInterval: 4)
+        XCTAssertEqual(try shown(), read, "the list stays")
+        screenshot(app, named: "error-console-reading2")
+        for _ in 0..<6 { app.swipeUp(velocity: .fast) }
+        Thread.sleep(forTimeInterval: 1)
+        let end = try shown().max() ?? 0
+        XCTAssertGreaterThan(end, read.max() ?? 0)
+        Thread.sleep(forTimeInterval: 4)
+        XCTAssertGreaterThan(try shown().max() ?? 0, end, "and followed again")
+    }
+
+    // With an error a second, the newest is followed until the player scrolls back to read, and again from the end
+    @MainActor
+    func testStays3() throws {
+        let app = launch(["-uiTestScreen", "errorConsoleFilling"])
+        XCTAssertTrue(app.navigationBars["Error Console"].waitForExistence(timeout: 30))
+        // In one go, as a row can be gone by the time it is asked about
+        func shown() throws -> [Int] {
+            let list = try app.collectionViews.firstMatch.snapshot()
+            var numbers: Set<Int> = []
+            func read(_ element: any XCUIElementSnapshot) {
+                if list.frame.contains(element.frame), element.label.contains("error "),
+                    let number = element.label.components(separatedBy: "error ").last.flatMap({ Int($0) })
+                {
+                    numbers.insert(number)
+                }
+                element.children.forEach(read)
+            }
+            list.children.forEach(read)
+            return numbers.sorted()
+        }
+        let first = try shown().max() ?? 0
+        Thread.sleep(forTimeInterval: 3)
+        XCTAssertGreaterThan(try shown().max() ?? 0, first, "the newest is followed")
+        app.swipeDown()
+        app.swipeDown()
+        Thread.sleep(forTimeInterval: 1)
+        let read = try shown()
+        XCTAssertFalse(read.isEmpty)
+        Thread.sleep(forTimeInterval: 4)
+        XCTAssertEqual(try shown(), read, "the list stays")
+        screenshot(app, named: "error-console-reading3")
+        for _ in 0..<6 { app.swipeUp(velocity: .fast) }
+        Thread.sleep(forTimeInterval: 1)
+        let end = try shown().max() ?? 0
+        XCTAssertGreaterThan(end, read.max() ?? 0)
+        Thread.sleep(forTimeInterval: 4)
+        XCTAssertGreaterThan(try shown().max() ?? 0, end, "and followed again")
+    }
+
+    // With an error a second, the newest is followed until the player scrolls back to read, and again from the end
+    @MainActor
+    func testStays4() throws {
+        let app = launch(["-uiTestScreen", "errorConsoleFilling"])
+        XCTAssertTrue(app.navigationBars["Error Console"].waitForExistence(timeout: 30))
+        // In one go, as a row can be gone by the time it is asked about
+        func shown() throws -> [Int] {
+            let list = try app.collectionViews.firstMatch.snapshot()
+            var numbers: Set<Int> = []
+            func read(_ element: any XCUIElementSnapshot) {
+                if list.frame.contains(element.frame), element.label.contains("error "),
+                    let number = element.label.components(separatedBy: "error ").last.flatMap({ Int($0) })
+                {
+                    numbers.insert(number)
+                }
+                element.children.forEach(read)
+            }
+            list.children.forEach(read)
+            return numbers.sorted()
+        }
+        let first = try shown().max() ?? 0
+        Thread.sleep(forTimeInterval: 3)
+        XCTAssertGreaterThan(try shown().max() ?? 0, first, "the newest is followed")
+        app.swipeDown()
+        app.swipeDown()
+        Thread.sleep(forTimeInterval: 1)
+        let read = try shown()
+        XCTAssertFalse(read.isEmpty)
+        Thread.sleep(forTimeInterval: 4)
+        XCTAssertEqual(try shown(), read, "the list stays")
+        screenshot(app, named: "error-console-reading4")
+        for _ in 0..<6 { app.swipeUp(velocity: .fast) }
+        Thread.sleep(forTimeInterval: 1)
+        let end = try shown().max() ?? 0
+        XCTAssertGreaterThan(end, read.max() ?? 0)
+        Thread.sleep(forTimeInterval: 4)
+        XCTAssertGreaterThan(try shown().max() ?? 0, end, "and followed again")
+    }
+
+    // With an error a second, the newest is followed until the player scrolls back to read, and again from the end
+    @MainActor
+    func testStays5() throws {
+        let app = launch(["-uiTestScreen", "errorConsoleFilling"])
+        XCTAssertTrue(app.navigationBars["Error Console"].waitForExistence(timeout: 30))
+        // In one go, as a row can be gone by the time it is asked about
+        func shown() throws -> [Int] {
+            let list = try app.collectionViews.firstMatch.snapshot()
+            var numbers: Set<Int> = []
+            func read(_ element: any XCUIElementSnapshot) {
+                if list.frame.contains(element.frame), element.label.contains("error "),
+                    let number = element.label.components(separatedBy: "error ").last.flatMap({ Int($0) })
+                {
+                    numbers.insert(number)
+                }
+                element.children.forEach(read)
+            }
+            list.children.forEach(read)
+            return numbers.sorted()
+        }
+        let first = try shown().max() ?? 0
+        Thread.sleep(forTimeInterval: 3)
+        XCTAssertGreaterThan(try shown().max() ?? 0, first, "the newest is followed")
+        app.swipeDown()
+        app.swipeDown()
+        Thread.sleep(forTimeInterval: 1)
+        let read = try shown()
+        XCTAssertFalse(read.isEmpty)
+        Thread.sleep(forTimeInterval: 4)
+        XCTAssertEqual(try shown(), read, "the list stays")
+        screenshot(app, named: "error-console-reading5")
+        for _ in 0..<6 { app.swipeUp(velocity: .fast) }
+        Thread.sleep(forTimeInterval: 1)
+        let end = try shown().max() ?? 0
+        XCTAssertGreaterThan(end, read.max() ?? 0)
+        Thread.sleep(forTimeInterval: 4)
+        XCTAssertGreaterThan(try shown().max() ?? 0, end, "and followed again")
+    }
+
+    @MainActor
+    func testVoice() throws {
+        for wait in [20, 100, 250, 500, 800] {
+            let app = launch(["-uiTestScreen", "errorConsoleFilling", "-voiceAfter", String(wait)])
+            XCTAssertTrue(app.navigationBars["Error Console"].waitForExistence(timeout: 30))
+            Thread.sleep(forTimeInterval: 9)
+            app.buttons["look"].tap()
+            let said = (app.buttons["look"].value as? String ?? "").replacingOccurrences(of: "|", with: "\nLOOK ")
+            print("LOOK wait \(wait)\nLOOK", said)
+        }
+        XCTFail("for the log")
+    }
+
     @MainActor
     func testMakingATriggerFromALine() throws {
         try checkScreen(uiTestScreen: "triggerFromLine", ready: "Make a Trigger")
