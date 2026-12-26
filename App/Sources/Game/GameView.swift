@@ -180,7 +180,8 @@ struct GameView: View {
                                 // another size as each selection comes and goes
                                 if selectionShown {
                                     LineSelectionBar(
-                                        game: game, place: kept.place, copyRequests: copyRequests, takesEscape: !caret)
+                                        game: game, place: kept.place, copyRequests: copyRequests, takesEscape: !caret,
+                                        makeTrigger: makeTrigger)
                                 }
                                 if map.placement.place(fits: map.fits) == .none {
                                     MapAutoDownloadNotice(auto: game.mapAutoDownload, model: game.mapModel)
@@ -490,7 +491,8 @@ struct GameView: View {
         .modifier(
             SelectLinesPresenter(
                 shown: $selectingLines, up: $linesSheetUp, game: game, cover: cover, copyRequests: sheetCopies,
-                selectAllRequests: sheetSelectAlls, toGame: giveKeysBack)
+                selectAllRequests: sheetSelectAlls, makeTrigger: makeTrigger, scriptsUp: scriptsUp,
+                toGame: giveKeysBack)
         )
         // The whole screen, as Android's package manager is a screen of its own
         .fullScreenCover(isPresented: $packagesShown) {
@@ -584,6 +586,10 @@ struct GameView: View {
         Task { scriptsShown = true }
     }
 
+    private func makeTrigger(from line: String) {
+        openScripts([.triggerFromLine(line, recent: game.lines.map(\.text))])
+    }
+
     /// Brings an open game to the front from the keyboard, its title coming in from the side the swipe would bring it
     private func switchTo(_ name: String) {
         let games = engine.openGames.names
@@ -622,9 +628,7 @@ struct GameView: View {
             game: game, place: kept.place, atBottom: $atBottom, jumpRequests: jumpRequests,
             searchFound: kept.searchFound,
             searchSteps: searchSteps, searchQuery: kept.searching ? kept.search.query : "", padOverText: padOverText,
-            lineActions: ConsoleLineActions(
-                search: openSearch,
-                makeTrigger: { openScripts([.triggerFromLine($0, recent: game.lines.map(\.text))]) }),
+            lineActions: ConsoleLineActions(search: openSearch, makeTrigger: makeTrigger),
             caret: caret, onCaretLeft: leaveCaret)
     }
 

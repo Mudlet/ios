@@ -16021,6 +16021,18 @@
         }
       }
     },
+    "selectLinesMakeTrigger" : {
+      "comment" : "A button of the bar over or under the game's selected lines, on while one line is selected: opens the page making a trigger from it. Keep it short",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make a trigger"
+          }
+        }
+      }
+    },
     "selectLinesOpen" : {
       "comment" : "The game screen's menu item that opens a sheet of the game's text, to select whole lines of it and copy, share or put them on the command line",
       "extractionState" : "manual",

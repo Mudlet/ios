@@ -8,15 +8,18 @@ import UIKit
 ///
 /// A tap on a line selects it, and once some are selected, takes the selection from the line it began on to that one,
 /// as Android's handles and TalkBack's "Select to here" do. A line's context menu and VoiceOver's actions on it have
-/// Select from here, Select to here and Stop selecting. Copy (⌘C) and Put on command line close the sheet, as each
-/// ends Android's selection; too much text for Android to copy at once says so and keeps the selection, to be made
-/// shorter. Select all (⌘A) is off once every line is selected. VoiceOver says how many lines are selected as it
-/// changes. Lines numbered by their `ConsoleLine.id`, so the selection stays on its lines as new ones come.
+/// Select from here, Select to here and Stop selecting. Copy (⌘C) and Put on command line close the sheet, as each ends
+/// Android's selection; too much text for Android to copy at once says so and keeps the selection, to be made shorter.
+/// Make a trigger, of one line that reads text, closes it too, for the page that makes it. Select all (⌘A) is off once
+/// every line is selected. VoiceOver says how many lines are selected as it changes. Lines numbered by their
+/// `ConsoleLine.id`, so the selection stays on its lines as new ones come.
 struct SelectLinesSheet: View {
     let game: GameSession
     /// Each of the input line's ⌘C and ⌘A, which has the focus under the sheet where a keyboard came since it opened
     var copyRequests = 0
     var selectAllRequests = 0
+    /// Opens the page that makes a trigger from the line's text once the sheet has gone
+    let makeTrigger: (String) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @Environment(AppEngine.self) private var appEngine: AppEngine?
@@ -248,6 +251,19 @@ struct SelectLinesSheet: View {
             }
         }
         .disabled(!items.contains(.toCommandLine) || game.hidesInput)
+        Spacer()
+        Button {
+            guard let line = picked.triggerLine else { return }
+            makeTrigger(line)
+            dismiss()
+        } label: {
+            Label {
+                Text(.selectLinesMakeTrigger)
+            } icon: {
+                Image(systemName: "bolt")
+            }
+        }
+        .disabled(!items.contains(.makeTrigger))
     }
 
     private var shareLabel: some View {
@@ -326,10 +342,17 @@ struct SelectedLines {
     /// Every line
     var all: LineSelection? { LineSelection.allLines(firstLine: firstLine, count: count) }
 
-    /// What the sheet's bar offers for selection: with none, Select all alone. A trigger cannot be made on iOS yet.
+    /// The text a trigger can be made from: of the one line selected, unless it is blank, which matches nothing
+    var triggerLine: String? {
+        guard lines.count == 1, let text = lines.first?.text, ConsoleLineMenu.offered(for: text) else { return nil }
+        return text
+    }
+
+    /// What the sheet's bar offers for selection: with none, Select all alone
     func items(_ selection: LineSelection?) -> [SelectionItem] {
         guard let selection else { return count > 0 ? [.selectAll] : [] }
-        return LineSelection.selectionItems(selection, firstLine: firstLine, count: count, oneTriggerLine: false)
+        return LineSelection.selectionItems(
+            selection, firstLine: firstLine, count: count, oneTriggerLine: triggerLine != nil)
     }
 }
 
@@ -344,32 +367,69 @@ struct SelectLinesPresenter: ViewModifier {
     let cover: CoverProbe
     let copyRequests: Int
     let selectAllRequests: Int
+    let makeTrigger: (String) -> Void
+    /// The scripts, with the trigger's page, are over the game screen
+    let scriptsUp: Bool
     /// Gives the keys to the line, or to the map in front of it: the field they were taken from is no more, as a password
     /// is asked for in its place, or there was none, as with the console's caret, which ends as a line of the sheet takes
     /// the focus
     let toGame: () -> Void
 
     @State private var keyboard = SwitcherKeyboard()
+    /// The line picked for a trigger, whose page can come up only once the sheet has gone
+    @State private var triggerLine: String?
+    /// The game has its keys back once the trigger's page has gone: before, it and what gives them would race
+    @State private var keysWait = false
+    /// `scriptsUp`, as it is once a task here has waited
+    @State private var pageUp = false
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
     func body(content: Content) -> some View {
         content
             .sheet(isPresented: $shown) {
-                if keyboard.owed {
-                    keyboard.giveBack(over: cover, listShown: true, closing: { false }, gone: toGame)
-                } else if cover.typingInWindow == nil {
-                    toGame()
+                if let line = triggerLine {
+                    triggerLine = nil
+                    keysWait = true
+                    makeTrigger(line)
+                    Task {
+                        // Dropped, as where a question that waited for the sheet to go comes up in its place
+                        try? await Task.sleep(for: .seconds(2))
+                        if !pageUp { giveWaitingKeysBack() }
+                    }
+                } else {
+                    giveKeysBack()
                 }
             } content: {
-                SelectLinesSheet(game: game, copyRequests: copyRequests, selectAllRequests: selectAllRequests)
-                    .onAppear {
-                        up = true
-                        // Not as it is asked for: one dropped is not dismissed either, and would keep the keys
-                        // And not with VoiceOver, which goes over the lines by its own keys: the field's focus coming
-                        // back would cut off what it says of the lines copied
-                        if !voiceOver { keyboard.lend(from: cover, listShown: true) }
-                    }
-                    .onDisappear { up = false }
+                SelectLinesSheet(
+                    game: game, copyRequests: copyRequests, selectAllRequests: selectAllRequests,
+                    makeTrigger: { triggerLine = $0 }
+                )
+                .onAppear {
+                    up = true
+                    // Not as it is asked for: one dropped is not dismissed either, and would keep the keys
+                    // And not with VoiceOver, which goes over the lines by its own keys: the field's focus coming
+                    // back would cut off what it says of the lines copied
+                    if !voiceOver { keyboard.lend(from: cover, listShown: true) }
+                }
+                .onDisappear { up = false }
             }
+            .onChange(of: scriptsUp) {
+                pageUp = scriptsUp
+                if !scriptsUp { giveWaitingKeysBack() }
+            }
+    }
+
+    private func giveWaitingKeysBack() {
+        guard keysWait else { return }
+        keysWait = false
+        giveKeysBack()
+    }
+
+    private func giveKeysBack() {
+        if keyboard.owed {
+            keyboard.giveBack(over: cover, listShown: true, closing: { false }, gone: toGame)
+        } else if cover.typingInWindow == nil {
+            toGame()
+        }
     }
 }

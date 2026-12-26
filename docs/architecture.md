@@ -1569,18 +1569,19 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   and the prompt by the id it takes once ended, as Android numbers its tail). A tap selects a line, then takes the
   selection to the line tapped; a line's context menu and VoiceOver's actions have Select from here, Select to here and
   Stop selecting. The bar copies (⌘C), shares, selects all (⌘A) and puts the lines on the command line on one line, off
-  while the game hides input. Copy and Put on command line close the sheet, as they end Android's selection, and too
-  much text for one copy says so and keeps the selection. Android's Make a trigger on a selection of one line is the
-  line's own menu here, and its apps that take text are the share sheet's on iOS.
-- A drag with a mouse's or a trackpad's button held selects whole lines of the main console, as Android's
+  while the game hides input, and makes a trigger from the one line selected, as the line's own menu does. Copy, Put on
+  command line and Make a trigger close the sheet, as they end Android's selection, and too much text for one copy says
+  so and keeps the selection. The apps that take text in Android's toolbar are the share sheet's on iOS.
+  - A drag with a mouse's or a trackpad's button held selects whole lines of the main console, as Android's
   `mouseSelect` does (`ConsoleMouseDrag`, whose pan the scroll view's own waits for), and scrolls at the console's top
-  and bottom (`edgeScroll`) once it is moved towards them. The lines say where they are only while the mouse is
-  dragged, as places that change with each scroll would cost every scroll. `ConsolePlace` keeps the selection, so a game
-  switched back to has it, and `LineSelectionBar` (`App/Sources/GameExtras`) stands for Android's floating toolbar, over
-  the top of the text, so that the size told to the game and its scripts stays: it copies (⌘C), shares, selects all
-  (⌘A), puts the lines on the command line and stops selecting (Esc), as a click or a tap on the text does. The input
-  line passes its ⌘C on while lines are selected, as desktop's command line does. A finger selects in "Select text", as
-  its drag scrolls. The game played through Mudlet on a PC (`RemotePlayView`) has the bar too.
+  and bottom (`edgeScroll`) once it is moved towards them. The lines say where they are only while the mouse is dragged,
+  as places that change with each scroll would cost every scroll. `ConsolePlace` keeps the selection, so a game switched
+  back to has it, and `LineSelectionBar` (`App/Sources/GameExtras`) stands for Android's floating toolbar, over the top
+  of the text, so that the size told to the game and its scripts stays: it copies (⌘C), shares, selects all (⌘A), puts
+  the lines on the command line, makes a trigger of one, but for a game played on a PC, and stops selecting (Esc), as a
+  click or a tap on the text does. The input line passes its ⌘C on while lines are selected, as desktop's command line
+  does. A finger selects in "Select text", as its drag scrolls. The game played through Mudlet on a PC
+  (`RemotePlayView`) has the bar too.
 - A right click on a line of the main console with a mouse or trackpad, or a long press, opens the line's menu
   (`ConsoleLineMenu`, `App/Sources/GameExtras`): Copy line, Share, Make a trigger from this line and Search the text, as
   desktop's console opens its menu off a link (`RightClick`); VoiceOver has Copy line and Make a trigger from this line
