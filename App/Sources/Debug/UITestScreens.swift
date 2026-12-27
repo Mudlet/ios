@@ -310,6 +310,41 @@
                     })
             },
             "packages": { context in packages(context, tab: .installed) },
+            "packageDetail": { _ in
+                let markdown = """
+                    # Generic Mapper
+
+                    Maps **most** games. Read [its manual](https://wiki.mudlet.org/w/Mapping_script) first.
+
+                    ## Commands
+
+                    * `map basics` - How to start,
+                      in a few steps
+                    * `map help`
+                        1. Lists each command
+
+                    > It needs a map.
+
+                    ---
+
+                    ```lua
+                    send("look")
+                    echo("done")
+                    ```
+
+                    | Key | Does |
+                    | --- | --- |
+                    | F1 | Help |
+                    """
+                return AnyView(
+                    NavigationStack {
+                        PackageDetailView(
+                            package: PackageInfo(
+                                name: "generic_mapper", title: "Generic Mapper", author: "Mudlet", version: "1.0",
+                                description: markdown)
+                        ) {}
+                    })
+            },
             "packagesExplore": { context in packages(context, tab: .explore) },
             "packagesUpdates": { context in packages(context, tab: .updates) },
             "history": { context in
