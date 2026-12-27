@@ -1,6 +1,5 @@
 #include "MudletEngine.h"
 
-#include "MudletApp.h"
 #include "THeadlessSession.h"
 
 #include <QCoreApplication>
@@ -85,7 +84,7 @@ MudletEngine::MudletEngine(IEngineHost* host, int heartbeatMs, QObject* parent)
         dictionaries = QCoreApplication::applicationDirPath() + QStringLiteral("/Dictionaries");
     }
     if (QFileInfo(dictionaries).isDir()) {
-        MudletApp::setAppDictionaryFolder(dictionaries);
+        THeadlessSession::setDictionaryFolder(dictionaries);
     }
     // On Android the app sizes it from the device (ScrollbackBudget.kt); unset, 0 keeps Mudlet's estimate from the
     // machine's memory
