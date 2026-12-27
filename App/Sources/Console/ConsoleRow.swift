@@ -21,6 +21,11 @@ struct ConsoleRow: View, @MainActor Equatable {
         }
     }
 
+    #if DEBUG
+        /// How often rows have been drawn, any console's: the tests check that a line from the game draws its own alone
+        static var drawings = 0
+    #endif
+
     let line: ConsoleLine
     /// The line's number in a selection
     let number: Int64
@@ -52,6 +57,9 @@ struct ConsoleRow: View, @MainActor Equatable {
     }
 
     var body: some View {
+        #if DEBUG
+            let _ = Self.drawings += 1
+        #endif
         ConsoleLineView(
             line: line, colors: colors, links: links, timeStamps: timeStamps, blinkText: blinkText,
             searchQuery: searchQuery, actions: actions

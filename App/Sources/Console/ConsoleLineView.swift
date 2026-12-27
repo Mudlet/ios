@@ -35,15 +35,7 @@ struct ConsoleLineView: View {
     @Environment(\.consoleFace) private var face
     @State private var inView = false
 
-    #if DEBUG
-        /// How often lines have been drawn, any console's: the tests check that a line from the game draws itself alone
-        static var drawings = 0
-    #endif
-
     var body: some View {
-        #if DEBUG
-            let _ = Self.drawings += 1
-        #endif
         let spans = ConsoleLinks.linkSpans(line.runs, length: line.text.utf16.count)
         let stamp = timeStamps.flatMap { line.time > 0 ? timeStamp(Int(line.time), zone: $0) : nil }
         if spans.isEmpty {
