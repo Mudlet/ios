@@ -479,17 +479,24 @@ private struct ExitGrid: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        // At the accessibility sizes a compass's cells are too narrow for a word, so the ways go one under another
+        // Where a compass has no room for its words, in large text or a longer language, the ways go one under another
         if dynamicTypeSize.isAccessibilitySize {
-            VStack(spacing: 4) {
-                ForEach(MapEditing.exitWays.flatMap { $0.compactMap { $0 } }, id: \.self) { way in
-                    cell(way)
-                }
-            }
-            .buttonStyle(.borderless)
+            list
         } else {
-            compass
+            ViewThatFits(in: .horizontal) {
+                compass
+                list
+            }
         }
+    }
+
+    private var list: some View {
+        VStack(spacing: 4) {
+            ForEach(MapEditing.exitWays.flatMap { $0.compactMap { $0 } }, id: \.self) { way in
+                cell(way)
+            }
+        }
+        .buttonStyle(.borderless)
     }
 
     private var compass: some View {
@@ -498,7 +505,7 @@ private struct ExitGrid: View {
                 GridRow {
                     ForEach(MapEditing.exitWays[row].indices, id: \.self) { column in
                         if let way = MapEditing.exitWays[row][column] {
-                            cell(way)
+                            cell(way, wordWhole: true)
                         } else {
                             Color.clear
                                 .gridCellUnsizedAxes([.horizontal, .vertical])
@@ -513,7 +520,8 @@ private struct ExitGrid: View {
         .environment(\.layoutDirection, .leftToRight)
     }
 
-    private func cell(_ way: String) -> some View {
+    /// wordWhole keeps the way's word on one line, as wide as it needs
+    private func cell(_ way: String, wordWhole: Bool = false) -> some View {
         let exit = exits[way]
         let picked = way == chosen
         return Button {
@@ -522,6 +530,7 @@ private struct ExitGrid: View {
             VStack(spacing: 2) {
                 Text(verbatim: MapWords.way(way))
                     .fontWeight(exit != nil ? .bold : .regular)
+                    .fixedSize(horizontal: wordWhole, vertical: false)
                 if let exit {
                     HStack(spacing: 2) {
                         if exit.locked { Image(systemName: "lock.fill").imageScale(.small) }
@@ -529,6 +538,8 @@ private struct ExitGrid: View {
                             .font(.caption)
                             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                     }
+                    // A room's long name is cut rather than count in whether the compass fits
+                    .frame(minWidth: 0, idealWidth: wordWhole ? 0 : nil, maxWidth: .infinity)
                 } else {
                     Image(systemName: "plus").imageScale(.small)
                 }
