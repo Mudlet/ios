@@ -130,6 +130,8 @@ private final class HostedConsole {
         }
     }
 
+    func status(_ name: String, _ value: String) { context.game.status(name, value: value) }
+
     /// Lines from the game of one link each, numbered as the line
     func linkedLines(_ numbers: Range<Int>) throws {
         try nameLinks(numbers, "first")
@@ -311,42 +313,53 @@ struct ConsoleLinkAskingTests {
     }
 }
 
-/// A blinking line pulses only while it is in view
+/// What a console that keeps many lines draws as the game goes on
 @MainActor
 @Suite(.serialized)
-struct ConsoleCostTests {
-    /// The main thread's own milliseconds, which a busy Mac does not add to
-    private static func worked() -> Double {
-        Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)) / 1e6
-    }
-
-    /// The main thread's milliseconds for a line that comes to a console that has kept lines: the least of ten, as other
-    /// suites' tests do their work on it between
-    private static func cost(kept: Int) async throws -> Double {
-        let console = try await HostedConsole()
-        defer { console.close() }
-        console.fight(0..<kept)
-        _ = try await console.settled()
-        var least = Double.infinity
-        for line in kept..<kept + 10 {
-            let before = worked()
-            console.fight(line..<line + 1)
+struct ConsoleDrawingTests {
+    /// How many lines are drawn as change is shown: the least of ten, as other suites' tests draw lines of theirs between
+    private static func drawn(in console: HostedConsole, by change: () -> Void) async throws -> Int {
+        var least = Int.max
+        for _ in 0..<10 {
+            let before = ConsoleLineView.drawings
+            change()
             try await console.shown()
-            least = min(least, worked() - before)
+            least = min(least, ConsoleLineView.drawings - before)
         }
         return least
     }
 
-    /// In a fight a game sends some thirty lines a second, and 10,000 are kept: a line that cost as many lines' work
-    /// stopped the app for as long as the fight went on
-    @Test func aLineCostsAsLittleInALongGame() async throws {
-        let short = try await Self.cost(kept: 150)
-        let long = try await Self.cost(kept: 10_000)
-        print("a line costs \(short) ms with 150 kept, \(long) ms with 10,000")
-        #expect(long < short * 4)
+    // In a fight a game sends some thirty lines a second, and 10,000 are kept: where each line drew those before it
+    // again, the app stood still for as long as the fight went on
+    @Test func aLineFromTheGameIsDrawnAlone() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<500)
+        _ = try await console.settled()
+        var next = 500
+        let drawn = try await Self.drawn(in: console) {
+            console.fight(next..<next + 1)
+            next += 1
+        }
+        // Itself, and one more that leaves the newest, which are laid out whole
+        #expect((1..<10).contains(drawn), "\(drawn) lines drawn for one")
+    }
+
+    @Test func aStatusFromTheGameDrawsNoLine() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<500)
+        _ = try await console.settled()
+        var lag = 0
+        let drawn = try await Self.drawn(in: console) {
+            lag += 1
+            console.status("lag", "\(lag)")
+        }
+        #expect(drawn == 0)
     }
 }
 
+/// A blinking line pulses only while it is in view
 @MainActor
 struct ConsolePulseTests {
     @MainActor
