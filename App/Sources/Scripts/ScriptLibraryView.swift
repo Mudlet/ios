@@ -160,6 +160,7 @@ struct ScriptLibraryView: View {
                         .padding(.vertical, 8)
                 }
                 if let strip { GameStrip(game: game, place: strip) { dismiss() } }
+                LuaKeysGap()
             }
         }
         // iOS leaves a list come back to from an item where the keyboard was up the room that it took there. Not a page
