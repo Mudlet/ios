@@ -120,6 +120,17 @@
       ]
     },
     {
+      "id": "scowl-en-us",
+      "group": "native",
+      "name": "English spelling dictionary (SCOWL)",
+      "version": "2020.12.07",
+      "licence": "LicenseRef-SCOWL",
+      "copyright": "Copyright 2000-2018 by Kevin Atkinson\nCopyright 1993, Geoff Kuenning, Granada Hills, CA",
+      "url": "http://wordlist.aspell.net/",
+      "source": "https://github.com/en-wl/wordlist/tree/rel-2020.12.07",
+      "ownText": true
+    },
+    {
       "id": "sqlite",
       "group": "native",
       "name": "SQLite",

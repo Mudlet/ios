@@ -40,6 +40,8 @@ APP_LOG = os.path.join("Library", "EngineSmoke.log")
 #     -flags:a +bitexact -c:a libvorbis -q:a 0 tone.ogg
 # makes, so that no runner needs ffmpeg
 SOUNDS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sounds")
+# The dictionary the app carries, which MudletEngine otherwise looks for beside its program
+DICTIONARIES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "App", "Resources", "Dictionaries")
 # Every path the engine fetched from SOUNDS
 FETCHED = []
 
@@ -182,6 +184,8 @@ def main():
     print(f"fake game over TLS, its certificate self-signed, on 127.0.0.1:{tls_port}", flush=True)
     sound_port = serve_sounds()
     print(f"the game's sounds on http://127.0.0.1:{sound_port}", flush=True)
+    # simctl gives an app what is named SIMCTL_CHILD_, without the prefix, and the app can read this machine's files
+    os.environ[("SIMCTL_CHILD_" if kind == "simulator" else "") + "MUDLET_DICTIONARIES"] = os.path.normpath(DICTIONARIES)
     with tempfile.TemporaryDirectory() as config:
         if kind == "program":
             cmd = [target, "127.0.0.1", str(port), config, str(tls_port), str(sound_port)]

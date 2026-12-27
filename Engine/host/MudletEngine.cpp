@@ -1,5 +1,6 @@
 #include "MudletEngine.h"
 
+#include "MudletApp.h"
 #include "THeadlessSession.h"
 
 #include <QCoreApplication>
@@ -77,6 +78,15 @@ MudletEngine::MudletEngine(IEngineHost* host, int heartbeatMs, QObject* parent)
     THeadlessSession::setScriptSpeech([host](const QString& text) {
         return host->speakForScripts(text);
     });
+    // The app's own files, as iOS has no Hunspell dictionaries for Mudlet to find: without the one a profile uses,
+    // Mudlet says so in the console at each start, and Lua's spellCheckWord() has no answer
+    QString dictionaries = qEnvironmentVariable("MUDLET_DICTIONARIES");
+    if (dictionaries.isEmpty()) {
+        dictionaries = QCoreApplication::applicationDirPath() + QStringLiteral("/Dictionaries");
+    }
+    if (QFileInfo(dictionaries).isDir()) {
+        MudletApp::setAppDictionaryFolder(dictionaries);
+    }
     // On Android the app sizes it from the device (ScrollbackBudget.kt); unset, 0 keeps Mudlet's estimate from the
     // machine's memory
     THeadlessSession::setMaxConsoleBufferSize(qEnvironmentVariableIntValue("MUDLET_SCROLLBACK_MAX_LINES"));
