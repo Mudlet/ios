@@ -1443,7 +1443,8 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   row that reads the game itself observes it by itself, and one more line is then 10,000 updates
   (`ConsoleDrawingTests`). While the newest line is followed only the newest hundred or two are given to SwiftUI
   (`WholeLines`), as its lazy stack goes through every line it has for each that comes; the older ones come once the
-  player scrolls back, in a list (`ConsoleLineList`) compared by its ends rather than line by line.
+  player scrolls back, in a list (`ConsoleLineList`) compared by its ends rather than line by line. They stand in space
+  held for them all along, from its bottom up, so that the text being read stays where it is as they come.
 - The game screen (`App/Sources/Game/GameView.swift`) shows the main console (`ConsoleView`) and sends the input
   line, masked while the game hides input (`sendHidden`). The up and down arrows of a hardware keyboard walk the input
   history (MudletCore's `HistoryPosition`), newest first, and back to what was being typed. The title holds the game's

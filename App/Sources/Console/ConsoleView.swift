@@ -51,6 +51,8 @@ struct ConsoleView: View {
     @State private var consoleSize = CGSize.zero
     @State private var scroll = ScrollPosition()
     @State private var laidOut = LaidOut()
+    // Whether the older lines stand in as much space as they take, rather than in what was held for them
+    @State private var spaceFits = false
     @State private var wheel = ConsoleWheel()
     @State private var wheelRoom: WheelRoom?
     // Whether a drag of the mouse selects lines, which has them say where they are, and those it has selected so far
@@ -91,6 +93,7 @@ struct ConsoleView: View {
                 WheelRoom($0)
             } action: { _, room in
                 wheelRoom = room
+                fitSpace(at: room.offset)
             }
             .gesture(ConsoleWheelScroll { notches, shift, control in turned(notches, shift: shift, control: control) })
             .coordinateSpace(.named(Self.space))
@@ -138,6 +141,7 @@ struct ConsoleView: View {
             .onChange(of: caretLine) {
                 caretMenu = false
                 guard caret, let caretLine else { return }
+                if caretAt == game.lines.first?.id { spaceFits = true }
                 // The last line is followed as new ones come; a line above it stays in view
                 setFollowing(caretAt == nil)
                 follow(caretLine, proxy)
@@ -183,6 +187,7 @@ struct ConsoleView: View {
             }
             .onChange(of: following, initial: true) {
                 atBottom = following
+                if following { spaceFits = false }
             }
             // A tenth of a line: a line taller than the view shows no more of itself than that
             .onScrollTargetVisibilityChange(idType: Int.self, threshold: 0.1) { ids in
@@ -203,6 +208,7 @@ struct ConsoleView: View {
             .onChange(of: searchSteps) {
                 guard let searchFound else { return }
                 placed = true
+                spaceFits = true
                 setFollowing(false)
                 proxy.scrollTo(searchFound, anchor: .center)
             }
@@ -251,17 +257,31 @@ struct ConsoleView: View {
     }
 
     /// The lines kept, the older only while the player is scrolled back: a list of thousands costs as many for each line
-    /// that comes, though none of them show while the newest is followed
+    /// that comes, though none of them show while the newest is followed.
+    ///
+    /// Space is held for the older ones, which they then stand in from its bottom up. A scroll view keeps how far down
+    /// from the text's top it is, so lines put in above those being read would move them, and end a drag or an animated
+    /// scroll somewhere else.
     private func text(_ rows: ConsoleRows) -> some View {
         let whole = laidOut.whole.among(game.lines.lazy.map(\.id), following: following)
+        let older = game.lines[..<whole.lowerBound]
+        if following, let first = older.isEmpty ? nil : game.lines[whole.lowerBound].id {
+            laidOut.holdSpace(
+                for: older.count, above: first, rowHeight: ConsoleMetrics.cell(font, points: points).height)
+        }
+        let holds = !older.isEmpty && (following || !spaceFits)
         return VStack(alignment: .leading, spacing: 0) {
-            if !following {
-                ConsoleLineList(lines: game.lines[..<whole.lowerBound], rewrites: game.rewrites, rows: rows).equatable()
-            }
+            olderLines(following ? older.prefix(0) : older, rows)
+                .frame(height: holds ? laidOut.space : nil, alignment: .bottom)
             VStack(alignment: .leading, spacing: 0) {
                 rows.views(of: game.lines[whole])
             }
             .scrollTargetLayout()
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.height
+            } action: { [count = whole.count] height in
+                laidOut.lineHeight = height / CGFloat(max(count, 1))
+            }
             if !following {
                 ConsoleLineList(lines: game.lines[whole.upperBound...], rewrites: game.rewrites, rows: rows).equatable()
             }
@@ -275,6 +295,27 @@ struct ConsoleView: View {
         .textSelection(.enabled)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Self.sidePadding / 2)
+    }
+
+    private func olderLines(_ lines: ArraySlice<ConsoleLine>, _ rows: ConsoleRows) -> some View {
+        ConsoleLineList(lines: lines, rewrites: game.rewrites, rows: rows)
+            .equatable()
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.height
+            } action: { height in
+                laidOut.olderHeight = height
+                if let wheelRoom { fitSpace(at: wheelRoom.offset) }
+            }
+    }
+
+    /// Near the first line: the space held for the older lines was a guess, which would end short of the first or go on
+    /// past it
+    private func fitSpace(at offset: Double) {
+        guard !following, !spaceFits, let space = laidOut.space, laidOut.olderHeight > 0 else { return }
+        let missing = laidOut.olderHeight - space
+        guard min(offset, offset + missing) < 2 * consoleSize.height else { return }
+        spaceFits = true
+        if abs(missing) >= 1 { scroll.scrollTo(y: offset + missing) }
     }
 
     /// What makes the lines' rows. The game is read here and not in the function, which every row made calls: each would
@@ -610,6 +651,14 @@ private struct ConsoleLinkTaps: ViewModifier {
 private final class LaidOut {
     /// As the view's state it would be one layout late, and a long game's first would lay out every line
     var whole = WholeLines()
+    /// The space held for the lines older than the whole ones; nil until the newest line is first followed
+    private(set) var space: CGFloat?
+    /// The first whole line as the space was measured, and whether by the height the whole lines have
+    private var spaceIsAbove: (line: Int, measured: Bool)?
+    /// The height the older lines take, as far as the list of them knows
+    var olderHeight: CGFloat = 0
+    /// The whole lines' height each, on average; nil until they are laid out
+    var lineHeight: CGFloat?
     /// The line at the view's top, by its id
     var top: Int?
     /// The whole lines in view, by their ids
@@ -620,6 +669,14 @@ private final class LaidOut {
     var pressedAt: MouseSelection.ScrolledTo?
     /// Where the lines are while the mouse is dragged, by their numbers
     var drawn: [Int64: DrawnLine] = [:]
+
+    /// Holds space for this many older lines, above the first of the whole ones. Kept until that is another, as each
+    /// line that comes changes the average a little, which times thousands would move the text by screens.
+    func holdSpace(for older: Int, above line: Int, rowHeight: CGFloat) {
+        guard spaceIsAbove?.line != line || spaceIsAbove?.measured != (lineHeight != nil) else { return }
+        spaceIsAbove = (line, lineHeight != nil)
+        space = CGFloat(older) * (lineHeight ?? rowHeight)
+    }
 }
 
 /// Whether a console's view shows its text's end, how tall its text is and how far down it shows

@@ -106,6 +106,47 @@ final class ScreensUITests: UITestCase {
             XCTWaiter().wait(for: [back], timeout: 5), .completed, "the field holds \(field.value ?? "nothing")")
     }
 
+    // The first lines of a long game are not listed while the newest are followed
+    @MainActor
+    func testTheCaretGoesToTheFirstLineOfALongGameAndBack() throws {
+        let app = launch(["-uiTestScreen", "gameCaretTabLong"])
+        let field = app.textFields["Command"]
+        XCTAssertTrue(field.waitForExistence(timeout: 30))
+        field.tap()
+        app.pressKey(.tab)
+        let left = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == false"), object: field)
+        XCTAssertEqual(XCTWaiter().wait(for: [left], timeout: 5), .completed, "the caret has the keys")
+        let first = app.staticTexts["Line 0 of a long game"]
+        XCTAssertFalse(first.exists)
+        app.pressKey(.upArrow, modifierFlags: .command)
+        XCTAssertTrue(first.waitForExistence(timeout: 10))
+        XCTAssertTrue(first.isHittable)
+        app.pressKey(.downArrow, modifierFlags: .command)
+        let last = app.staticTexts["Line 1999 of a long game"]
+        XCTAssertTrue(last.waitForExistence(timeout: 10))
+        XCTAssertTrue(last.isHittable)
+        XCTAssertTrue(first.waitForNonExistence(timeout: 10))
+    }
+
+    // The older lines come in above as the finger moves, which must not move the text
+    @MainActor
+    func testAFlickBackInALongGameGoesAsFarAsItGoes() throws {
+        let app = launch(["-uiTestScreen", "gameCaretTabLong"])
+        let last = app.staticTexts["Line 1999 of a long game"]
+        XCTAssertTrue(last.waitForExistence(timeout: 30))
+        let console = app.scrollViews.containing(.staticText, identifier: "consoleLine").firstMatch
+        let middle = console.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        middle.press(
+            forDuration: 0.05, thenDragTo: console.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)),
+            withVelocity: .slow, thenHoldForDuration: 0.5)
+        XCTAssertTrue(app.buttons["Jump to newest"].waitForExistence(timeout: 5))
+        let shown = app.staticTexts.matching(identifier: "consoleLine").allElementsBoundByIndex
+            .filter { console.frame.intersects($0.frame) }
+            .compactMap { $0.label.split(separator: " ").dropFirst().first.flatMap { Int($0) } }
+        XCTAssertGreaterThan(try XCTUnwrap(shown.min()), 1900)
+        XCTAssertLessThan(try XCTUnwrap(shown.max()), 1999)
+    }
+
     // Return on the caret's line: its menu, which Esc closes, the caret keeping the keys
     @MainActor
     func testEnterOnTheCaretsLineOpensItsMenuAndEscapeKeepsTheCaret() throws {
