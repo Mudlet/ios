@@ -155,11 +155,13 @@ struct OnePageLibrary: View {
     private var addMenu: some View {
         Menu {
             ForEach(ScriptItemKind.allCases, id: \.self) { kind in
+                // The buttons' top level takes only a toolbar
+                let request = ScriptAddRequest(kind: kind, parent: 0, folder: kind == .button)
                 Button {
-                    startAdding(kind, 0, folder: ScriptAdds(kind: kind, parent: nil) == .toolbar)
+                    adding = request
                 } label: {
                     Label {
-                        Text(kind.newTitle)
+                        Text(ScriptNew(request, parent: nil).title)
                     } icon: {
                         Image(systemName: kind.symbol)
                     }
@@ -178,20 +180,6 @@ struct OnePageLibrary: View {
 
     private func startAdding(_ kind: ScriptItemKind, _ parent: Int, folder: Bool) {
         adding = ScriptAddRequest(kind: kind, parent: parent, folder: folder)
-    }
-}
-
-extension ScriptItemKind {
-    /// What the Add menu calls a new one at the kind's top level, where the buttons take only a toolbar
-    fileprivate var newTitle: LocalizedStringResource {
-        switch self {
-        case .trigger: .scriptsNewTrigger
-        case .alias: .scriptsNewAlias
-        case .script: .scriptsNewScript
-        case .timer: .scriptsNewTimer
-        case .key: .scriptsNewKey
-        case .button: .scriptsNewToolbar
-        }
     }
 }
 

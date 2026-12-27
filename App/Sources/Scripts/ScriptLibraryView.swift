@@ -497,6 +497,52 @@ struct ScriptAddRequest: Identifiable, Hashable {
     var id: Self { self }
 }
 
+/// What a request makes, as the menus and the question for its name call it
+enum ScriptNew {
+    case item(ScriptItemKind)
+    case folder, toolbar, menu
+
+    /// parent is what request adds to, nil for the top level
+    init(_ request: ScriptAddRequest, parent: ScriptItemInfo?) {
+        if !request.folder {
+            self = .item(request.kind)
+        } else if request.kind != .button {
+            self = .folder
+        } else {
+            self = ScriptAdds(kind: .button, parent: parent) == .toolbar ? .toolbar : .menu
+        }
+    }
+
+    var title: LocalizedStringResource {
+        switch self {
+        case .item(.trigger): .scriptsNewTrigger
+        case .item(.alias): .scriptsNewAlias
+        case .item(.script): .scriptsNewScript
+        case .item(.timer): .scriptsNewTimer
+        case .item(.key): .scriptsNewKey
+        case .item(.button): .scriptsNewButton
+        case .folder: .scriptsNewFolder
+        case .toolbar: .scriptsNewToolbar
+        case .menu: .scriptsNewMenu
+        }
+    }
+
+    /// What it is named where the player gives no name, as on the desktop. Nil for an alias or a key, which Mudlet then
+    /// names by its pattern or its keys as it is saved
+    var name: LocalizedStringResource? {
+        switch self {
+        case .item(.trigger): .scriptsNamedTrigger
+        case .item(.script): .scriptsNamedScript
+        case .item(.timer): .scriptsNamedTimer
+        case .item(.button): .scriptsNamedButton
+        case .item(.alias), .item(.key): nil
+        case .folder: .scriptsNamedFolder
+        case .toolbar: .scriptsNamedToolbar
+        case .menu: .scriptsNamedMenu
+        }
+    }
+}
+
 /// What can be added to parent, nil for the top level, among the items of kind, as a menu's buttons; start is given
 /// whether a folder is to be added
 struct ScriptAddButtons: View {
@@ -601,7 +647,7 @@ struct ScriptAddKeys: View {
 }
 
 extension View {
-    /// Asks the name of what request adds, then adds it; added is given its key. The notice that it was added is
+    /// Asks the name of what request adds, by what it is, then adds it; added is given its key. The notice that it was added is
     /// added's to act on, as it goes into a new folder or opens a new item.
     func scriptAddAlert(
         _ request: Binding<ScriptAddRequest?>, library: ScriptLibrary,
@@ -622,12 +668,12 @@ private struct ScriptAddAlert: ViewModifier {
         content
             .staysForAGame(open: request != nil, typed: !name.isEmpty)
             .alert(
-                Text(request?.folder == true ? LocalizedStringResource.scriptsNewFolder : .scriptsNewItem),
+                Text(request.map { new($0).title } ?? .scriptsNewItem),
                 isPresented: Binding(get: { request != nil }, set: { if !$0 { request = nil } }),
                 presenting: request
             ) { request in
                 TextField(text: $name) {
-                    Text(.scriptsName)
+                    Text(new(request).name ?? .scriptsName)
                 }
                 Button {
                     add(request)
@@ -651,8 +697,13 @@ private struct ScriptAddAlert: ViewModifier {
             }
     }
 
+    private func new(_ request: ScriptAddRequest) -> ScriptNew {
+        ScriptNew(request, parent: library.lists[request.kind]?.first { $0.id == request.parent })
+    }
+
     private func add(_ request: ScriptAddRequest) {
-        let name = name.trimmingCharacters(in: .whitespaces)
+        var name = name.trimmingCharacters(in: .whitespaces)
+        if name.isEmpty, let given = new(request).name { name = String(localized: given) }
         guard let key = library.add(request.kind, parent: request.parent, folder: request.folder, name: name) else {
             return
         }
