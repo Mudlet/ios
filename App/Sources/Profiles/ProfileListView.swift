@@ -391,7 +391,9 @@ struct ProfileListView: View {
         .onChange(of: tourShown) { if tourShown { tourWaits = nil } }
         // Not under what is presented over this screen, an editor say, which would drop it and leave its flag set
         .focusedSceneValue(
-            \.openAbout, inView ? AboutAction(open: { if !cover.covered { showingAbout = true } }) : nil
+            \.openAbout,
+            inView || UserDefaults.standard.bool(forKey: "probeHelpUngated")
+                ? AboutAction(open: { if !cover.covered { showingAbout = true } }) : nil
         )
         .focusedSceneValue(\.startScreen, inView ? actions : nil)
         .coverProbe(cover)

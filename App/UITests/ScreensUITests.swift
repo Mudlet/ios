@@ -163,8 +163,13 @@ final class ScreensUITests: UITestCase {
 
     /// With the focus nowhere, and the start screen, where the key is Help's, under the game or put away beside it
     @MainActor
-    func testABindingOnHelpsKeyRunsOverTheStartScreen() throws {
-        let app = launch(["-uiTestScreen", "startBindsHelpsKey"])
+    func testABindingOnHelpsKeyRunsOverTheStartScreen() throws { try overTheStartScreen([]) }
+    @MainActor
+    func testProbeUngated() throws { try overTheStartScreen(["-probeHelpUngated", "YES"]) }
+
+    @MainActor
+    private func overTheStartScreen(_ more: [String]) throws {
+        let app = launch(["-uiTestScreen", "startBindsHelpsKey"] + more)
         profileRow(app, "Fake").tap()
         XCTAssertTrue(app.buttons["Scripts of Fake"].waitForExistence(timeout: 30))
         app.pressHelpKey()
