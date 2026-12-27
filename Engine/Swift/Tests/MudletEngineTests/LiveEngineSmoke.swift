@@ -554,6 +554,9 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
         check(false, "pointer() on the mini console: \(error)")
     }
 
+    checkScriptItemMoves(control, host: host, folder: configDir + "/moves", check: { check($0, $1) },
+                         wait: { wait(seconds: $0, until: $1) })
+
     // For the profile's next load, in which a script reads the main window from its first line, as a package's does
     session?.runLua("""
         permScript('Reads the size', '', [[
@@ -1016,4 +1019,167 @@ private func checkMap(_ session: (any IEngine)?, answering: ReenteringHost,
     } catch {
         check(!error.reason.contains("not carried"), "cancelMapDownload reaches the engine: \(error)")
     }
+}
+
+/// A package's folder moved and reordered in each kind of script item, as the desktop editor's drag does it, and a
+/// module's own folder, which scriptItems says is pinned, refused; the places kept by the save; and desktop's
+/// uninstall, which takes a package's folder at the top level, wherever it is there, and leaves one moved into another
+/// folder, so that installing the package again adds a second copy. Android's script_item_moves.
+@MainActor
+private func checkScriptItemMoves(_ control: LiveEngineControl, host: RecordingEngineHost, folder: String,
+                                  check: (Bool, String) -> Void, wait: (TimeInterval, () -> Bool) -> Bool) {
+    let profile = "Moves"
+    let kinds = ScriptItemKind.allCases
+    let ours = ["mine", "shared", "synced"]
+
+    // A package or module with a folder of each kind in it, and one item in each, off
+    func itemsXML(_ name: String) -> String {
+        let packages = ["Trigger", "Timer", "Alias", "Action", "Script", "Key"].map { tag in
+            let item = "<\(tag) isActive=\"no\" isFolder=\"no\"><name>\(name) item</name><script></script></\(tag)>"
+            return "<\(tag)Package><\(tag)Group isActive=\"no\" isFolder=\"yes\"><name>\(name) folder</name>"
+                + "<script></script>\(item)</\(tag)Group></\(tag)Package>"
+        }
+        return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE MudletPackage>\n<MudletPackage version=\"1.001\">"
+            + packages.joined() + "</MudletPackage>\n"
+    }
+
+    var opens = 0
+    var closes = 0
+    func open() {
+        opens += 1
+        do {
+            try control.openProfile(profile, passwords: ProfilePasswords(), connect: false, alongside: true)
+        } catch {
+            check(false, "openProfile for the moves: \(error)")
+        }
+        _ = wait(30) {
+            host.events.count { if case .opened(profile, _, _) = $0 { true } else { false } } == opens
+        }
+    }
+    func close() {
+        closes += 1
+        do {
+            try control.closeProfile(profile)
+        } catch {
+            check(false, "closeProfile for the moves: \(error)")
+        }
+        check(wait(30) { host.events.count { $0 == .closed(profile) } == closes }, "the profile of the moves closed")
+    }
+    func listed(_ kind: ScriptItemKind) -> [ScriptItemInfo] { (try? host.sessions[profile]?.scriptItems(kind)) ?? [] }
+    func named(_ kind: ScriptItemKind, _ name: String) -> ScriptItemInfo? { listed(kind).first { $0.name == name } }
+    // What this made there, in order: a new profile has packages of its own
+    func children(_ kind: ScriptItemKind, _ parent: Int?) -> [String] {
+        listed(kind).filter { $0.parent == parent && ours.contains($0.name) }.map(\.name)
+    }
+    /// Checks that each kind has these folders at the top level, and those in its folder mine
+    func checkTree(_ top: [String], mine: [String], _ what: String) {
+        let wrong = kinds.filter { children($0, 0) != top || children($0, named($0, "mine")?.id) != mine }
+        let found = wrong.map { "\($0): \(children($0, 0)), \(children($0, named($0, "mine")?.id))" }
+        check(wrong.isEmpty, "\(what)\(found.isEmpty ? "" : ": \(found)")")
+    }
+    /// The refusal of a move, or nil
+    func move(_ kind: ScriptItemKind, _ item: Int?, into parent: Int?, at position: Int) -> String? {
+        do {
+            guard let item, let parent else { return "not listed" }
+            try host.sessions[profile]?.moveScriptItem(kind, item: item, parent: parent, position: position)
+            return nil
+        } catch {
+            return error.reason
+        }
+    }
+    /// Checks that a move of each kind is taken
+    func checkMoves(_ what: String, _ move: (ScriptItemKind) -> String?) {
+        let refused = kinds.compactMap { kind in move(kind).map { "\(kind): \($0)" } }
+        check(refused.isEmpty, "\(what)\(refused.isEmpty ? "" : ": \(refused)")")
+    }
+    let package = folder + "/shared.xml"
+    let module = folder + "/synced.xml"
+    func install() {
+        func answers() -> [FrontendEvent] {
+            (host.frontends[profile]?.events ?? []).filter {
+                if case .packageInstalled(package, _, _) = $0 { true } else { false }
+            }
+        }
+        let before = answers().count
+        do {
+            try host.sessions[profile]?.installPackage(package)
+        } catch {
+            check(false, "installPackage: \(error)")
+        }
+        _ = wait(30) { answers().count > before }
+        check(answers().last == .packageInstalled(path: package, result: .installed, error: ""),
+              "the package is installed: \(String(describing: answers().last))")
+    }
+    func uninstall() {
+        do {
+            try host.sessions[profile]?.uninstallPackage("shared")
+        } catch {
+            check(false, "uninstallPackage: \(error)")
+        }
+    }
+
+    do {
+        try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+        try itemsXML("shared").write(toFile: package, atomically: true, encoding: .utf8)
+        try itemsXML("synced").write(toFile: module, atomically: true, encoding: .utf8)
+        try control.saveProfile(Profile(name: profile, host: "127.0.0.1", port: 23))
+    } catch {
+        check(false, "the package, the module and the profile of the moves: \(error)")
+    }
+    open()
+    for kind in kinds {
+        _ = try? host.sessions[profile]?.addScriptItem(kind, parent: 0, position: 9999, folder: true, name: "mine")
+    }
+    install()
+    host.sessions[profile]?.runLua("installModule([[\(module)]])")
+    _ = wait(30) { kinds.allSatisfy { named($0, "synced") != nil } }
+    checkTree(ours, mine: [], "a package and a module each bring a folder of every kind")
+    let pinned = kinds.map { listed($0).filter(\.pinned).map(\.name) }
+    check(pinned == kinds.map { _ in ["synced"] },
+          "only the module's own folder is pinned, not what is in it nor a package's: \(pinned)")
+
+    let refusals = kinds.map { move($0, named($0, "synced")?.id, into: 0, at: 0) }
+    check(refusals.allSatisfy { $0?.hasPrefix("A module's own folder stays") == true }, "and it is not moved: \(refusals)")
+    checkMoves("a package's folder moves up a place") { kind in
+        let top = listed(kind).filter { $0.parent == 0 }
+        return move(kind, named(kind, "shared")?.id, into: 0, at: top.firstIndex { $0.name == "mine" } ?? -1)
+    }
+    checkTree(["shared", "mine", "synced"], mine: [], "in every kind")
+    checkMoves("and into a folder") { move($0, named($0, "shared")?.id, into: named($0, "mine")?.id, at: 0) }
+    checkTree(["mine", "synced"], mine: ["shared"], "in every kind")
+
+    close()
+    open()
+    checkTree(["mine", "synced"], mine: ["shared"], "the save keeps where it was moved")
+    check(kinds.allSatisfy { named($0, "shared").map { $0.package == "shared" && !$0.pinned } == true
+              && named($0, "synced")?.pinned == true }, "and whose it is, and the module's is still pinned")
+
+    uninstall()
+    checkTree(["mine", "synced"], mine: ["shared"],
+              "an uninstall leaves the folder in the one it was moved into, as on the desktop")
+    install()
+    checkTree(["mine", "synced", "shared"], mine: ["shared"], "and installed again, it is there twice")
+    checkMoves("the new one moves to the top of the list") { kind in
+        move(kind, listed(kind).first { $0.name == "shared" && $0.parent == 0 }?.id, into: 0, at: 0)
+    }
+    checkTree(["shared", "mine", "synced"], mine: ["shared"], "in every kind")
+    uninstall()
+    checkTree(["mine", "synced"], mine: ["shared"], "from where an uninstall still takes it")
+
+    checkMoves("a folder moves into a module's") { move($0, named($0, "shared")?.id, into: named($0, "synced")?.id, at: 0) }
+    checkMoves("one past it") { move($0, named($0, "mine")?.id, into: 0, at: 9999) }
+    checkMoves("and an item out of it") { move($0, named($0, "synced item")?.id, into: named($0, "mine")?.id, at: 0) }
+    checkTree(["synced", "mine"], mine: [], "in every kind")
+    close()
+    open()
+    checkTree(["mine", "synced"], mine: [], "but of a module not synced none of it is kept, as on the desktop")
+    check(kinds.allSatisfy { named($0, "shared") == nil }, "nor what was moved into it")
+    let copies = kinds.map { kind in
+        let items = listed(kind)
+        return items.filter { $0.name == "synced item" }
+            .map { copy in items.first { $0.id == copy.parent }?.name ?? "" }.sorted()
+    }
+    check(copies == kinds.map { _ in ["mine", "synced folder"] },
+          "and what was moved out of it is there again beside the one moved: \(copies)")
+    close()
 }
