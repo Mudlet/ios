@@ -306,12 +306,67 @@ struct ConsoleView: View {
         }
     }
 
-    private func pageViews(
+    private func mainLineViews(_ lines: ArraySlice<ConsoleLine>, blinkText: Bool, boxed: Int?) -> some View {
+        ForEach(lines) { line in
+            lineView(line, blinkText: blinkText, boxed: boxed)
+                .id(line.id)
+        }
+    }
+
+    /// boxed is the caret's line while the console has the keys
+    private func lineView(_ line: ConsoleLine, blinkText: Bool, boxed: Int?) -> some View {
+        ConsoleLineView(
+            line: line, colors: colors, links: game.links, timeStamps: game.timeStampsShown, blinkText: blinkText,
+            searchQuery: searchQuery, actions: lineActions
+        )
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background { selectionMark(line) }
+        .accessibilityAddTraits(isSelected(line) ? .isSelected : [])
+        .overlay {
+            if line.id == boxed {
+                Rectangle().stroke(Color(colors.foreground), lineWidth: 2)
+                    .popover(isPresented: $caretMenu) {
+                        VStack(alignment: .leading, spacing: 12) {
+                            ConsoleLineMenu.Items(text: line.text, actions: lineActions) { leaving in
+                                caretMenuLeaves = leaving
+                                caretMenu = false
+                                if leaving { onCaretLeft(nil) }
+                            }
+                        }
+                        .padding()
+                        .presentationCompactAdaptation(.popover)
+                    }
+            }
+        }
+        .accessibilityFocused($readLine, equals: line.id)
+    }
+
+    /// The line's number in a selection: the line still being written has the one it takes once ended
+    private func number(_ line: ConsoleLine) -> Int64 {
+        Int64(line.id == game.tailLine?.id ? game.linesAdded : line.id)
+    }
+
+    static var probeAsOnMain = way == "main"
+    static var probeAsPartOne = way == "fix"
+
+    @ViewBuilder private func pageViews(
         _ pages: Range<Int>, of lines: [ConsoleLine], row: @escaping (ConsoleLine) -> ConsoleRow
     ) -> some View {
+        if Self.probeAsOnMain || Self.probeAsPartOne {
+            let ids = lines.lazy.map(\.id)
+            let mine = lines[ids.place(of: pages.lowerBound * 10)..<ids.place(of: pages.upperBound * 10)]
+            if Self.probeAsOnMain {
+                let blinkText = game.blinkText
+                let boxed = caret ? caretLine : nil
+                mainLineViews(mine, blinkText: blinkText, boxed: boxed).scrollTargetLayout()
+            } else {
+                ForEach(mine) { line in row(line).equatable().id(line.id) }.scrollTargetLayout()
+            }
+        } else {
         ForEach(pages.lazy.map(LinePage.init(number:))) { page in
             ConsolePage(rows: lines[page.places(in: lines.lazy.map(\.id))].map(row))
                 .equatable()
+        }
         }
     }
 
