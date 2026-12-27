@@ -51,8 +51,8 @@ private final class HostedConsole {
         @State private var atBottom = true
 
         var body: some View {
-            // As the game screen, which reads them for the console's colours and so gives it other actions with each
-            let _ = context.game.statuses
+            // As the game screen, which gives the console other actions each time it is made
+            let _ = context.game.statuses["health"]
             if space.shown {
                 ConsoleView(
                     game: context.game, place: context.kept.place, atBottom: $atBottom, searchFound: space.searchFound,
@@ -192,6 +192,42 @@ private final class HostedConsole {
         try await until("the screen shows no frames") { frames.shown >= from + 3 }
     }
 
+    /// The console's text moves down by this much, as under a finger
+    func scrollBack(by distance: CGFloat) throws {
+        let scroll = try #require(Self.scrollView(in: window))
+        scroll.contentOffset.y -= distance
+    }
+
+    /// Where the console shows no text, from 0 at its top to 1 at its bottom: the longest stretch from top to bottom
+    /// with nothing but the background
+    func emptyStretch() throws -> CGFloat {
+        let scroll = try #require(Self.scrollView(in: window))
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let area = scroll.convert(scroll.bounds, to: window)
+        let image = UIGraphicsImageRenderer(bounds: area, format: format).image { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: false)
+        }
+        let drawn = try #require(image.cgImage)
+        let (width, height) = (drawn.width, drawn.height)
+        let context = try #require(
+            CGContext(
+                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.draw(drawn, in: CGRect(x: 0, y: 0, width: width, height: height))
+        let pixels = try #require(context.data).assumingMemoryBound(to: UInt8.self)
+        var (empty, longest) = (0, 0)
+        for row in 0..<height {
+            let text = (0..<width).contains { x in
+                let at = (row * width + x) * 4
+                return max(pixels[at], pixels[at + 1], pixels[at + 2]) > 60
+            }
+            empty = text ? 0 : empty + 1
+            longest = max(longest, empty)
+        }
+        return CGFloat(longest) / CGFloat(height)
+    }
+
     /// How far the text's end is below what shows
     func belowTheView() async throws -> CGFloat {
         let scroll = try await settled()
@@ -305,6 +341,25 @@ struct ConsoleFollowTests {
         #expect(top <= 2000 && 2000 < top + 40, "\(top) is at the top")
     }
 
+    @Test func aConsoleScrolledThroughInAFightShowsItsText() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<10_000)
+        _ = try await console.settled()
+        console.find(5000)
+        _ = try await console.settled()
+        var next = 10_000
+        for _ in 0..<20 {
+            try console.scrollBack(by: 300)
+            console.fight(next..<next + 3)
+            next += 3
+            try await console.shown()
+            let empty = try console.emptyStretch()
+            #expect(empty < 0.1, "\(empty) of the console is empty")
+        }
+        #expect(!console.following)
+    }
+
     // Once with all of its text in view, once with more than fits
     @Test(arguments: [184, 281])
     func aGameClearedWhileAwayIsAtItsNewestLine(upTo end: Int) async throws {
@@ -400,6 +455,26 @@ struct ConsoleDrawingTests {
         }
         // Itself, and one more that leaves the newest, which are laid out whole
         #expect((1..<10).contains(drawn), "\(drawn) lines drawn for one")
+    }
+
+    // The time of the main thread and not the clock's, which has the Mac's other work in it
+    @Test func aLineCostsNoMoreTheMoreAreKept() async throws {
+        var costs: [Double] = []
+        for kept in [1000, 10_000] {
+            let console = try await HostedConsole()
+            defer { console.close() }
+            console.fight(0..<kept)
+            _ = try await console.settled()
+            var least = Double.infinity
+            for next in kept..<kept + 20 {
+                let before = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
+                console.fight(next..<next + 1)
+                try await console.shown()
+                least = min(least, Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - before) / 1e6)
+            }
+            costs.append(least)
+        }
+        #expect(costs[1] < 2 * costs[0], "\(costs[1]) ms with 10,000 kept, \(costs[0]) with 1,000")
     }
 
     @Test func aStatusFromTheGameDrawsNoLine() async throws {
