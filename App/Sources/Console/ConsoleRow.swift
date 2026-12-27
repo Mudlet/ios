@@ -132,6 +132,11 @@ struct ConsoleRows {
 /// Lines of the main console laid out only as they come into view, for a player scrolled back. It is left alone while
 /// nothing in it changed: going through thousands of lines for each one the game sends holds up the scroll.
 struct ConsoleLineList: View, @MainActor Equatable {
+    #if DEBUG
+        /// How often lists have gone through their lines, any console's, for the tests
+        static var drawings = 0
+    #endif
+
     let lines: ArraySlice<ConsoleLine>
     /// How often the game's lines have been changed (`GameSession.rewrites`)
     let rewrites: Int
@@ -145,6 +150,9 @@ struct ConsoleLineList: View, @MainActor Equatable {
     }
 
     var body: some View {
+        #if DEBUG
+            let _ = Self.drawings += 1
+        #endif
         LazyVStack(alignment: .leading, spacing: 0) {
             rows.views(of: lines)
         }
