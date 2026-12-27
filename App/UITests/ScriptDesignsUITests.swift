@@ -366,6 +366,33 @@ final class ScriptDesignsUITests: UITestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "the field has the focus")
     }
 
+    @MainActor
+    func testANewToolbarAndMenuAreCalledSoAndNamedSo() throws {
+        let app = launch(["-uiTestScreen", "scripts"])
+        let buttons = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Buttons'")).firstMatch
+        XCTAssertTrue(buttons.waitForExistence(timeout: 30))
+        tapOnceStill(buttons)
+        tapOnceStill(app.navigationBars.buttons["New Toolbar"].firstMatch)
+        XCTAssertTrue(app.alerts["New Toolbar"].waitForExistence(timeout: 5))
+        screenshot(app, named: "new-toolbar")
+        app.alerts.buttons["Add"].tap()
+        XCTAssertTrue(app.navigationBars["New toolbar"].waitForExistence(timeout: 10), "named so where given no name")
+        app.navigationBars.buttons["Add"].firstMatch.tap()
+        tapOnceStill(
+            app.buttons.matching(NSPredicate(format: "label == 'New Menu' AND identifier == 'folder.badge.plus'"))
+                .firstMatch)
+        XCTAssertTrue(app.alerts["New Menu"].waitForExistence(timeout: 5))
+        app.alerts.buttons["Cancel"].tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: 5))
+        app.navigationBars.buttons["Add"].firstMatch.tap()
+        tapOnceStill(
+            app.buttons.matching(
+                NSPredicate(format: "label == 'New Item' AND identifier == %@", "button.horizontal")
+            ).firstMatch)
+        XCTAssertTrue(app.alerts["New Button"].waitForExistence(timeout: 5))
+        screenshot(app, named: "new-button")
+    }
+
     /// The one audit of the library's notice, which `audit` elsewhere waits to see gone
     @MainActor
     func testTheSavedNoticeOverTheLibrary() throws {

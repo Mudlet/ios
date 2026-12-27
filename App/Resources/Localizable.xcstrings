@@ -15187,14 +15187,110 @@
         }
       }
     },
+    "scriptsNamedButton" : {
+      "comment" : "The name of a new button whose player gave it none",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New button"
+          }
+        }
+      }
+    },
+    "scriptsNamedFolder" : {
+      "comment" : "The name of a new folder in the script library whose player gave it none",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New folder"
+          }
+        }
+      }
+    },
+    "scriptsNamedMenu" : {
+      "comment" : "The name of a new menu, a folder of buttons in a toolbar, whose player gave it none",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New menu"
+          }
+        }
+      }
+    },
+    "scriptsNamedScript" : {
+      "comment" : "The name of a new script whose player gave it none",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New script"
+          }
+        }
+      }
+    },
+    "scriptsNamedTimer" : {
+      "comment" : "The name of a new timer whose player gave it none",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New timer"
+          }
+        }
+      }
+    },
+    "scriptsNamedToolbar" : {
+      "comment" : "The name of a new toolbar, a folder of buttons, whose player gave it none",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New toolbar"
+          }
+        }
+      }
+    },
+    "scriptsNamedTrigger" : {
+      "comment" : "The name of a new trigger whose player gave it none",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New trigger"
+          }
+        }
+      }
+    },
     "scriptsNewAlias" : {
-      "comment" : "The One page design's Add menu: makes an alias",
+      "comment" : "The One page design's Add menu, and what asks for its name: makes an alias",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "New Alias"
+          }
+        }
+      }
+    },
+    "scriptsNewButton" : {
+      "comment" : "Asks for the name of a button to make in a toolbar",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Button"
           }
         }
       }
@@ -15224,7 +15320,7 @@
       }
     },
     "scriptsNewKey" : {
-      "comment" : "The One page design's Add menu: makes a key binding",
+      "comment" : "The One page design's Add menu, and what asks for its name: makes a key binding",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -15248,7 +15344,7 @@
       }
     },
     "scriptsNewScript" : {
-      "comment" : "The One page design's Add menu: makes a script",
+      "comment" : "The One page design's Add menu, and what asks for its name: makes a script",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -15260,7 +15356,7 @@
       }
     },
     "scriptsNewTimer" : {
-      "comment" : "The One page design's Add menu: makes a timer",
+      "comment" : "The One page design's Add menu, and what asks for its name: makes a timer",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -15284,7 +15380,7 @@
       }
     },
     "scriptsNewTrigger" : {
-      "comment" : "The One page design's Add menu: makes a trigger",
+      "comment" : "The One page design's Add menu, and what asks for its name: makes a trigger",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
