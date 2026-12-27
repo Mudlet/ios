@@ -8,7 +8,7 @@ import UIKit
 /// engine refused a request, the area and level shown with the button that centres the map on the player while it does
 /// not follow them, and the room picked (RoomCard). It asks the engine for the map at its own size, at the screen's
 /// scale. With takesFocus the map takes the keyboard's focus as it shows (MapCanvas). Command-F goes to the search,
-/// Command-= and Command-- zoom, and Command-L centres the map on the player. At regular width the search's results and
+/// but with besideText, Command-= and Command-- zoom, and Command-L centres the map on the player. At regular width the search's results and
 /// the room card keep to the leading side, as Maps' cards do. Without transfers, as a script's mapper on a page of the
 /// dock, as Android's: no map files menu, MapTransfers or MapOffer, which are the app's map's.
 struct MapScreen: View {
@@ -17,6 +17,8 @@ struct MapScreen: View {
     /// Each gives the map a hardware keyboard's focus
     var focusRequests = 0
     var transfers = true
+    /// Beside the console rather than over it, whose search Command-F then opens
+    var besideText = false
 
     @State private var searchText = ""
     /// Each time a hardware keyboard goes from the search to the rooms it found
@@ -31,7 +33,8 @@ struct MapScreen: View {
         let cardWidth: CGFloat? = sizeClass == .regular ? 420 : nil
         VStack(spacing: 0) {
             MapSearchBar(
-                model: model, text: $searchText, files: transfers, onTyping: { goesToFound = 0 }, onDown: goToFound
+                model: model, text: $searchText, files: transfers, besideText: besideText,
+                onTyping: { goesToFound = 0 }, onDown: goToFound
             ) {
                 // Return ends the typing, which leaves the focus nowhere. VoiceOver says how many were found first, which
                 // the first of them would cut off
@@ -96,6 +99,7 @@ private struct MapSearchBar: View {
     let model: AppMapModel
     @Binding var text: String
     let files: Bool
+    let besideText: Bool
     /// The field has the focus, which is not to go to the rooms then
     let onTyping: () -> Void
     /// A hardware keyboard's down arrow, false where it did nothing
@@ -187,6 +191,8 @@ private struct MapSearchBar: View {
                 .labelStyle(.iconOnly)
             }
             .keyboardShortcut("f", modifiers: .command)
+            // The text's own search is the key's there: two owners of a key command leave which one runs to chance
+            .disabled(besideText)
             .frame(width: 0, height: 0)
             .opacity(0)
             .accessibilityHidden(true)
