@@ -139,6 +139,7 @@ struct ConsoleView: View {
                 laidOut.drag = nil
                 laidOut.drawn = [:]
                 dragged = nil
+                caretAt = nil
                 // Not leaveSought: the line at the top is gone
                 if sought != nil { (sought, placed) = (nil, true) }
             }
@@ -164,6 +165,8 @@ struct ConsoleView: View {
             }
             .onChange(of: caretLine) {
                 caretMenu = false
+                // A script deleted the caret's line and all after it: the ones that come are followed
+                if let caretAt, game.lines.last.map({ $0.id < caretAt }) ?? true { self.caretAt = nil }
                 guard caret, let caretLine else { return }
                 leaveSought()
                 // The last line is followed as new ones come; a line above it stays in view
@@ -425,10 +428,13 @@ struct ConsoleView: View {
 
     private func startCaret(_ proxy: ScrollViewProxy) {
         laidOut.caretScroll?.cancel()
+        let wasAbove = caretAt != nil
         caretAt = nil
         caretMenu = false
         guard caret else {
             readLine = nil
+            // A caret above the last line kept the view from following, near its end or not
+            if wasAbove, placed, !playerScrolling, laidOut.atBottom { setFollowing(true) }
             return
         }
         // No line to read: the input line keeps the keys

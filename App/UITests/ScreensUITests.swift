@@ -156,6 +156,23 @@ final class ScreensUITests: UITestCase {
         XCTAssertLessThan(firstInView(), first)
     }
 
+    // The view still shows the last line, so new text is followed again without the caret above it
+    @MainActor
+    func testACaretLeftNearTheEndFollowsTheNewestLineAgain() throws {
+        let app = launch(["-uiTestScreen", "gameCaretTabLong"])
+        let field = app.textFields["Command"]
+        XCTAssertTrue(field.waitForExistence(timeout: 30))
+        field.tap()
+        app.pressKey(.tab)
+        let left = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == false"), object: field)
+        XCTAssertEqual(XCTWaiter().wait(for: [left], timeout: 5), .completed, "the caret has the keys")
+        app.pressKey(.upArrow)
+        let jump = app.buttons["Jump to newest"]
+        XCTAssertTrue(jump.waitForExistence(timeout: 10))
+        app.pressKey("l")
+        XCTAssertTrue(jump.waitForNonExistence(timeout: 10))
+    }
+
     // Return on the caret's line: its menu, which Esc closes, the caret keeping the keys
     @MainActor
     func testEnterOnTheCaretsLineOpensItsMenuAndEscapeKeepsTheCaret() throws {

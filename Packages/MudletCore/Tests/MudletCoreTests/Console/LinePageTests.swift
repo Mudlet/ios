@@ -52,8 +52,19 @@ struct LinePageTests {
     }
 
     @Test func linesKeptThatAreAllNewerThanTheWholeOnesAreAllShown() {
-        let parts = LinePage.parts(of: 300..<330, whole: 0..<0)
+        let parts = LinePage.parts(of: Array(300..<330), whole: 0..<0)
         #expect(parts.older.isEmpty && parts.whole.isEmpty)
         #expect(parts.newer == 30..<33)
+    }
+
+    // A player scrolled back keeps the views being read where they are
+    @Test func theOlderAndTheNewerKeepTheirPartOnceAScriptDeletesTheWholeLines() {
+        var whole = WholeLines()
+        _ = whole.among(0..<200, following: true)
+        let ids = Array(0..<100) + Array(200..<250)
+        let parts = LinePage.parts(of: ids, whole: whole.among(ids, following: false))
+        #expect(parts.older == 0..<20)
+        #expect(parts.whole.isEmpty)
+        #expect(parts.newer == 20..<25)
     }
 }

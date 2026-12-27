@@ -31,8 +31,11 @@ public struct LinePage: Hashable, Identifiable, Sendable {
             return (0..<0, 0..<0, 0..<0)
         }
         let end = last.number + 1
-        // None of the whole lines is left: they were before those kept
-        guard !whole.isEmpty else { return (first.number..<first.number, first.number..<first.number, first.number..<end) }
+        // None of the whole lines is left: the older ones and the newer keep their part
+        guard !whole.isEmpty else {
+            let at = whole.lowerBound < ids.endIndex ? LinePage(of: ids[whole.lowerBound]).number : end
+            return (first.number..<at, at..<at, at..<end)
+        }
         let from = LinePage(of: ids[whole.lowerBound]).number
         let to = LinePage(of: ids[whole.upperBound - 1]).number + 1
         return (first.number..<from, from..<to, to..<end)
