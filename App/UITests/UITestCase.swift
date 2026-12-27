@@ -204,8 +204,8 @@ class UITestCase: XCTestCase {
     ///   if audited in it. Anywhere on an iPhone's screen, as an audit that draws the text larger leaves the form
     ///   scrolled some way from its foot, for good, and says so of a row now and then, a pause before it or not (run
     ///   51745163400); on an iPad, low on it. Each one's crop is attached.
-    /// - on an iPhone, with `misread`, the one finding each names, on its own element, anywhere on the screen: only for
-    ///   what a test sees grow, or whole, at the largest size. Its crop is attached.
+    /// - on an iPhone, and an iPad where it says so, with `misread`, the one finding each names, on its own element,
+    ///   anywhere on the screen: only for what a test sees grow, or whole, at the largest size. Its crop is attached.
     /// Each finding is logged with its element, as the audit's own message does not name it.
     @MainActor
     func audit(
@@ -306,7 +306,7 @@ class UITestCase: XCTestCase {
             sidebar.contains(element.frame) && Self.misreadSettingsLines.contains(element.label)
         }
         func isMisread(_ element: XCUIElement, _ type: XCUIAccessibilityAuditType) -> Bool {
-            !onAnIPad && named.contains { $0.type == type && $0.label == element.label }
+            named.contains { $0.type == type && $0.label == element.label && ($0.onAnIPadToo || !onAnIPad) }
         }
         // The game's last lines at the script library's foot, cut on purpose: a tap shows them whole on the game's screen
         let strip = app.buttons["gameStrip"]
@@ -398,6 +398,7 @@ class UITestCase: XCTestCase {
     struct Misread {
         let type: XCUIAccessibilityAuditType
         let label: String
+        var onAnIPadToo = false
     }
 
     /// The note under an open game's Copy and Export, whole on its one line in runs 51617858430 and 51721748676.
@@ -492,10 +493,11 @@ class UITestCase: XCTestCase {
     /// And on an iPad, in the library beside an item, in run 51288211091: the double-length texts of the row that picks
     /// the design, each whole in its crop, and at the largest size "Variables" on one line and "Error Console" on two,
     /// and "Keys" on one in 52095558237.
-    /// And the design picked, "Current", in 51830325835 and 52080093731, whole on its one line in both screenshots
+    /// And the design picked, "Current", in 51830325835 and 52080093731, and in double length in 52137398432, whole on
+    /// its one line in each screenshot
     static let misreadOnAnIPad: Set<String> = [
         "Script editor design Script editor design", "Workbench Workbench", "Experimental Experimental",
-        "Current",
+        "Current", "Current Current",
     ]
     static let misreadOnAnIPadAtTheLargest: Set<String> = ["Variables", "Error Console", "Keys"]
 
