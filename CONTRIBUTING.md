@@ -110,9 +110,9 @@ side, of an hour or more each, on an iPhone in one run and an iPad in the next, 
 not changed since they last ran on either, it takes none, and fails if they failed then. A new failure there is from any
 of the pull requests merged since they last ran. `App/Scripts/ui-test-shards.py` splits them by each test's time on the
 device in `App/Scripts/ui-test-timings.json`, a new test taking the median; when the shards drift apart, replace that
-file with the `ui-test-timings` artifact of the newest scheduled run on that device. A pull request that changes what a UI test
-covers runs those tests for its branch by hand, naming them in the `only-testing` input as `xcodebuild -only-testing`
-takes them, and says so in its description:
+file with the `ui-test-timings` artifact of the newest scheduled run on that device. A pull request that changes what a
+UI test covers runs those tests for its branch by hand, naming them in the `only-testing` input as `xcodebuild
+-only-testing` takes them, and says so in its description:
 
 ```sh
 gh api -X POST repos/Mudlet/ios/actions/workflows/app.yml/dispatches -f ref=<branch> \

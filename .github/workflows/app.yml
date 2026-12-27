@@ -589,9 +589,9 @@ jobs:
     if: needs.when.outputs.test == 'true' && github.event_name != 'schedule'
     # Apple silicon, as the build job, whose arm64 build it runs
     runs-on: macos-26
-    # A pull request's unit tests and MudletCore take about 20 minutes; main's add the .ipa; the UI tests named in a run by hand take up to the two hours all of them took on one
-    # iPhone in December 2026
-    timeout-minutes: ${{ github.event_name == 'pull_request' && 75 || inputs.only-testing != '' && 240 || 120 }}
+    # A pull request's unit tests and MudletCore take about 20 minutes; main's add the .ipa; the UI tests named in a run
+    # by hand take as long as they are, and all of them over four hours on an iPad in December 2026
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 75 || inputs.only-testing != '' && 340 || 120 }}
     permissions:
       contents: read
       # scripts/fetch-engine.sh reads the Engine workflow's artifacts
@@ -669,7 +669,7 @@ jobs:
       # After the .ipa, whose failure leaves the tests to run
       - name: Tests on an ${{ needs.when.outputs.device == 'ipad' && 'iPad' || 'iPhone' }}
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: ${{ inputs.only-testing != '' && 200 || 25 }}
+        timeout-minutes: ${{ inputs.only-testing != '' && 300 || 25 }}
         env:
           ONLY_TESTING: ${{ inputs.only-testing || 'MudletTests' }}
           DEVICE: ${{ needs.when.outputs.device }}
@@ -742,9 +742,10 @@ jobs:
         || (github.event_name == 'workflow_dispatch' && inputs.only-testing == ''))
     # Apple silicon, as the test job
     runs-on: macos-26
-    # Each shard takes about an hour on the iPhone and a quarter longer on the iPad (December 2026): the tests' own limit
-    # fits inside the job's, so a step that hangs fails, and its shard's logs are still uploaded
-    timeout-minutes: 150
+    # Each shard's tests take about an hour on the iPhone and an hour and a quarter on the iPad (December 2026), and one
+    # that hangs 15 minutes more: the tests' own limit fits inside the job's, so a step that hangs fails, and its shard's
+    # logs are still uploaded
+    timeout-minutes: 170
     permissions:
       contents: read
       # scripts/fetch-engine.sh reads the Engine workflow's artifacts
@@ -810,7 +811,7 @@ jobs:
 
       # With no identifiers ci-test.sh would run every test, in each shard
       - name: UI tests on an ${{ needs.when.outputs.device == 'ipad' && 'iPad' || 'iPhone' }}
-        timeout-minutes: 110
+        timeout-minutes: 140
         env:
           SHARD: ${{ matrix.shard }}
           TESTS: ${{ steps.shard.outputs.tests }}
