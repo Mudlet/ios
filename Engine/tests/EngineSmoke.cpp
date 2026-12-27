@@ -455,8 +455,8 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     }
     check(events.hasStatus("Smoke", "connection=connected"), "the connection reported connected");
 
-    // Mudlet's Hunspell with the dictionary the app carries, which run_engine_smoke.py names
-    const std::string spelling = mb::runLua(engine, "Smoke", "assert(spellCheckWord('sword')) "
+    // Mudlet's Hunspell with the dictionary the app carries, which run_engine_smoke.py names, a word of its own added
+    const std::string spelling = mb::runLua(engine, "Smoke", "assert(spellCheckWord('mudletsmoke')) "
                                                              "assert(not spellCheckWord('swrod')) "
                                                              "assert(table.contains(spellSuggestWord('swrod'), 'sword'))");
     check(spelling.empty(), "runLua, the spelling of a word: " + said(spelling, "ran"));

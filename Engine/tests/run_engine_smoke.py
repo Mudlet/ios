@@ -21,6 +21,7 @@ import http.server
 import json
 import ssl
 import os
+import shutil
 import signal
 import subprocess
 import sys
@@ -40,7 +41,7 @@ APP_LOG = os.path.join("Library", "EngineSmoke.log")
 #     -flags:a +bitexact -c:a libvorbis -q:a 0 tone.ogg
 # makes, so that no runner needs ffmpeg
 SOUNDS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sounds")
-# The dictionary the app carries, which MudletEngine otherwise looks for beside its program
+# The dictionary the app carries, which MudletEngine looks for beside its program where nothing names another
 DICTIONARIES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "App", "Resources", "Dictionaries")
 # Every path the engine fetched from SOUNDS
 FETCHED = []
@@ -111,6 +112,14 @@ def serve_sounds():
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(SoundHandler, directory=SOUNDS))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server.server_address[1]
+
+
+def copy_dictionaries(folder):
+    """The app's dictionary in folder, with a word of its own: a Linux machine may have an en_US that Mudlet finds."""
+    for name in os.listdir(DICTIONARIES):
+        shutil.copy(os.path.join(DICTIONARIES, name), folder)
+    with open(os.path.join(folder, "en_US.dic"), "a", encoding="utf-8") as words:
+        words.write("mudletsmoke\n")
 
 
 def app_log():
@@ -184,9 +193,10 @@ def main():
     print(f"fake game over TLS, its certificate self-signed, on 127.0.0.1:{tls_port}", flush=True)
     sound_port = serve_sounds()
     print(f"the game's sounds on http://127.0.0.1:{sound_port}", flush=True)
-    # simctl gives an app what is named SIMCTL_CHILD_, without the prefix, and the app can read this machine's files
-    os.environ[("SIMCTL_CHILD_" if kind == "simulator" else "") + "MUDLET_DICTIONARIES"] = os.path.normpath(DICTIONARIES)
-    with tempfile.TemporaryDirectory() as config:
+    with tempfile.TemporaryDirectory() as config, tempfile.TemporaryDirectory() as dictionaries:
+        copy_dictionaries(dictionaries)
+        # simctl gives an app what is named SIMCTL_CHILD_, without the prefix, and the app can read this machine's files
+        os.environ[("SIMCTL_CHILD_" if kind == "simulator" else "") + "MUDLET_DICTIONARIES"] = dictionaries
         if kind == "program":
             cmd = [target, "127.0.0.1", str(port), config, str(tls_port), str(sound_port)]
         else:
