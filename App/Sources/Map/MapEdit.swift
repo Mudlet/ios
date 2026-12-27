@@ -167,12 +167,16 @@ private struct NamedField: View {
     }
 
     var body: some View {
+        if ProcessInfo.processInfo.environment["MUDLET_NAMELESS"] != nil {
+            TextField(text: $text, prompt: prompt) { Text(name) }
+        } else {
         LabeledContent {
             TextField(text: $text, prompt: prompt) { Text(name) }
                 .accessibilityLabel(Text(name))
         } label: {
             // The field says it
             Text(name).accessibilityHidden(true)
+        }
         }
     }
 }
