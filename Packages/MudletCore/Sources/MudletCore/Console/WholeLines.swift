@@ -25,7 +25,7 @@ public struct WholeLines {
         // Fewer than there were: another game's lines
         if let kept = whole, kept.lowerBound > last { whole = nil }
         if following || whole == nil {
-            var start = place(of: whole?.lowerBound ?? 0, in: ids)
+            var start = ids.place(of: whole?.lowerBound ?? 0)
             // Counted among the lines kept, not by their ids: a script that deletes many lines would leave few whole
             if !(Self.batch..<2 * Self.batch).contains(ids.endIndex - start) {
                 start = max(ids.endIndex - Self.batch, ids.startIndex)
@@ -33,17 +33,6 @@ public struct WholeLines {
             whole = ids[start]..<last + 1
         }
         guard let whole else { return ids.startIndex..<ids.startIndex }
-        return place(of: whole.lowerBound, in: ids)..<place(of: whole.upperBound, in: ids)
-    }
-
-    /// The place of the first line with this id or a later one
-    private func place<IDs: RandomAccessCollection<Int>>(of id: Int, in ids: IDs) -> Int where IDs.Index == Int {
-        var low = ids.startIndex
-        var high = ids.endIndex
-        while low < high {
-            let middle = (low + high) / 2
-            if ids[middle] < id { low = middle + 1 } else { high = middle }
-        }
-        return low
+        return ids.place(of: whole.lowerBound)..<ids.place(of: whole.upperBound)
     }
 }

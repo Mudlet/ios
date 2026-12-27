@@ -38,7 +38,8 @@ final class GameSession: IFrontend {
     /// How many times a script has changed the text of a line already added
     private(set) var rewrites = 0
     private(set) var tailLine: ConsoleLine?
-    private(set) var statuses: [String: String] = [:]
+    /// What the engine last said of the game by each name
+    let statuses = GameStatuses()
     private(set) var hidesInput = false
     private(set) var historyLines: [String] = []
     private(set) var connection = Connection.disconnected
