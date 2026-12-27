@@ -14,7 +14,7 @@ Coding agents' instructions are in [`docs/ai-instructions.md`](docs/ai-instructi
 | `App/Tests/` | The unit tests (Swift Testing), run in the app |
 | `App/UITests/` | The UI tests (XCTest): each screen in the largest text size, double-length strings and right to left, with an accessibility audit and a screenshot; on the fake engine but for `EngineUITests`, the real one against the fake game |
 | `App/Sources/Debug/` | Debug builds only: `UITestScreens`, the screens a UI test opens by name with `-uiTestScreen <name>`, over a fake engine with one game connected |
-| `App/Scripts/` | `lint.sh` and what it runs: `check-strings.py` with its tests; `ci-test.sh`, which runs the tests on one simulator as CI does; `copy-android-games.sh`, which copies the games the start screen offers from Mudlet/android; `import-android-translations.py` with its tests, which fills the app's text with Mudlet/android's translations of the same English; `build-ipa.sh`, the unsigned `.ipa` to sideload; `ui-test-shards.py` with its tests, which splits the UI tests into CI's shards by `App/Scripts/ui-test-timings.json` |
+| `App/Scripts/` | `lint.sh` and what it runs: `check-strings.py` with its tests; `ci-test.sh`, which runs the tests on one simulator as CI does; `copy-android-games.sh`, which copies the games the start screen offers from Mudlet/android; `import-android-translations.py` with its tests, which fills the app's text with Mudlet/android's translations of the same English; `build-ipa.sh`, the unsigned `.ipa` to sideload; `lost-touches.py` with its tests, which finds the failed UI tests in which the simulator lost a touch, for `ci-test.sh` to run again; `ui-test-shards.py` with its tests, which splits the UI tests into CI's shards by `App/Scripts/ui-test-timings.json` |
 | `.github/workflows/app.yml` | The app's CI: the lint on Linux; on macOS the `build` job, which compiles the app and its tests (with the engine `scripts/fetch-engine.sh` fetches) in minutes with main's build restored, then with what it built the unit tests and MudletCore's on an iPhone simulator; on `main`'s pushes and by hand, the unsigned `.ipa`; and the UI tests: those a run by hand names in the test job, all of them, every four hours if the app on `main` has changed or in a run by hand that names none, in the `ui` job's four shards side by side, on the iPhone and on an iPad while its `IPAD_TESTS` is `"true"`, which `ui-summary` sums up |
 | `Packages/MudletRtc` | The WebRTC data channel to Mudlet on a PC, over libdatachannel, which its `Scripts/build.sh` builds ("Playing through Mudlet on a PC" in `docs/architecture.md`). The app links it in debug builds and in the one to try it with (`docs/remote-play.md`), for now. Its CI is `.github/workflows/rtc.yml` |
 | `docs/` | [`ai-instructions.md`](docs/ai-instructions.md), [`divergences.md`](docs/divergences.md) (where the app differs from Mudlet desktop on purpose), [`app-icon.md`](docs/app-icon.md), [`listed-games.md`](docs/listed-games.md), [`release.md`](docs/release.md) (what a TestFlight or App Store release has, and what is still open) |
@@ -145,6 +145,12 @@ such line, and one that has can still go well, but look for two ways it goes wro
   of the touch, its lift too.
 - `presence: touching` some tenths of a second after `testmanagerd`'s `new virtual service`: a drag was under way by
   then, or over, so the app saw it start late or not move at all.
+
+Neither is the app's, and no player meets it: a phone's touchscreen is there all along, not set up for each touch.
+`App/Scripts/lost-touches.py` finds both, and where every test that failed has one, `ci-test.sh` runs those tests once
+more and passes if they pass. The job's summary and a warning on the run still name each, the time of the touch and how
+the second run went, and its files are `build/again-<name>*`. Where any test failed without such a touch, none runs
+again.
 
 A `cancel` between the first two is the system taking the touch from the app: `system gesture stealing the touches` for
 the home gesture, `soft cancel` with `canceling paths` where another app comes to the front. A tap that reads as it
