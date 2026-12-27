@@ -7,18 +7,18 @@ import UIKit
 /// over its top and, while no map is drawn, the map the game offers in its middle (MapOffer), and at its bottom why the
 /// engine refused a request, the area and level shown with the button that centres the map on the player while it does
 /// not follow them, and the room picked (RoomCard). It asks the engine for the map at its own size, at the screen's
-/// scale. With takesFocus the map takes the keyboard's focus as it shows (MapCanvas). Command-F goes to the search,
-/// Option-Command-F with besideText, Command-= and Command-- zoom, and Command-L centres the map on the player. At regular width the search's results and
-/// the room card keep to the leading side, as Maps' cards do. Without transfers, as a script's mapper on a page of the
-/// dock, as Android's: no map files menu, MapTransfers or MapOffer, which are the app's map's.
+/// scale. With takesFocus the map takes the keyboard's focus as it shows (MapCanvas). The searchKey goes to
+/// the search, Command-= and Command-- zoom, and Command-L centres the map on the player. At regular width the search's
+/// results and the room card keep to the leading side, as Maps' cards do. Without transfers, as a script's mapper on a
+/// page of the dock, as Android's: no map files menu, MapTransfers or MapOffer, which are the app's map's.
 struct MapScreen: View {
     let model: AppMapModel
     var takesFocus = false
     /// Each gives the map a hardware keyboard's focus
     var focusRequests = 0
     var transfers = true
-    /// Beside the console rather than over it, whose search has Command-F then, and this one Option-Command-F
-    var besideText = false
+    /// The search's key: beside the console, whose own search has Command-F, another, or none while the profile binds it
+    var searchKey: KeyboardShortcut? = KeyboardShortcut("f", modifiers: .command)
 
     @State private var searchText = ""
     /// Each time a hardware keyboard goes from the search to the rooms it found
@@ -33,7 +33,7 @@ struct MapScreen: View {
         let cardWidth: CGFloat? = sizeClass == .regular ? 420 : nil
         VStack(spacing: 0) {
             MapSearchBar(
-                model: model, text: $searchText, files: transfers, besideText: besideText,
+                model: model, text: $searchText, files: transfers, searchKey: searchKey,
                 onTyping: { goesToFound = 0 }, onDown: goToFound
             ) {
                 // Return ends the typing, which leaves the focus nowhere. VoiceOver says how many were found first, which
@@ -99,7 +99,7 @@ private struct MapSearchBar: View {
     let model: AppMapModel
     @Binding var text: String
     let files: Bool
-    let besideText: Bool
+    let searchKey: KeyboardShortcut?
     /// The field has the focus, which is not to go to the rooms then
     let onTyping: () -> Void
     /// A hardware keyboard's down arrow, false where it did nothing
@@ -190,8 +190,7 @@ private struct MapSearchBar: View {
                 }
                 .labelStyle(.iconOnly)
             }
-            // Beside the text, Command-F is the text's own search: two owners of a key command leave which runs to chance
-            .keyboardShortcut("f", modifiers: besideText ? [.command, .option] : .command)
+            .keyboardShortcut(searchKey)
             .frame(width: 0, height: 0)
             .opacity(0)
             .accessibilityHidden(true)
