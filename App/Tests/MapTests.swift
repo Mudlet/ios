@@ -40,6 +40,15 @@ struct MapTests {
         #expect(MapInfoBox.color("") == nil)
     }
 
+    // White on a dark map and black on a light one, as the engine colours it, and red as a script may
+    @Test(arguments: [(["#ffffff"], true), (["#000000"], false), (["#ff0000", "#000000"], false)])
+    func theMapInfoStandsOnTheGroundItsColoursAreFor(_ colours: [String], onBlack: Bool) {
+        let info = MapInfo(
+            lines: colours.map { MapInfoLine(text: "Inn", bold: false, italic: false, color: $0) },
+            background: "#969696", backgroundAlpha: 120)
+        #expect(MapInfoBox.groundIsBlack(for: info) == onBlack)
+    }
+
     @Test func aFramesPixelsAreWeighedAndItsBackgroundCutOutInTheDevicesByteOrder() throws {
         // A dark blue map with a white room: red and blue differ, so a byte order read the wrong way round is seen
         let format = UIGraphicsImageRendererFormat()

@@ -573,9 +573,26 @@ struct MapInfoBox: View {
         .accessibilityLabel(Text(.mapInfo(info.lines.map(\.text).joined(separator: ", "))))
     }
 
+    /// Whether the info reads better with black under its box than with white: the engine colours it for the map's own
+    /// background, light or dark, which the frame does not say
+    nonisolated static func groundIsBlack(for info: MapInfo) -> Bool {
+        let least = [0x000000, 0xFFFFFF].map { ground in
+            let box = rgb(info.background).map {
+                MapBehindText.blend(under: ground, over: $0, alpha: Float(info.backgroundAlpha) / 255)
+            }
+            return info.lines.compactMap { rgb($0.color) }.map { MapBehindText.contrast($0, box ?? ground) }.min() ?? 0
+        }
+        return least[0] >= least[1]
+    }
+
+    nonisolated private static func rgb(_ hex: String) -> Int? {
+        guard hex.count == 7, hex.first == "#" else { return nil }
+        return Int(hex.dropFirst(), radix: 16)
+    }
+
     /// A #rrggbb colour; nil for anything else
     nonisolated static func color(_ hex: String, alpha: Double = 1) -> Color? {
-        guard hex.count == 7, hex.first == "#", let rgb = Int(hex.dropFirst(), radix: 16) else { return nil }
+        guard let rgb = rgb(hex) else { return nil }
         return Color(
             red: Double(rgb >> 16 & 0xFF) / 255, green: Double(rgb >> 8 & 0xFF) / 255, blue: Double(rgb & 0xFF) / 255,
             opacity: alpha)

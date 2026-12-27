@@ -230,8 +230,8 @@ struct MapPanel: View {
             if let info = model.frame?.info, !info.lines.isEmpty {
                 ScrollView {
                     MapInfoBox(info: info)
-                        // Its colours are for the map's black, which shows through its box
-                        .background(probeInfoAsFirst ? Color.clear : Color.black)
+                        // Its colours are for the map, which shows through its box, not for the panel
+                        .background(probeInfoAsFirst ? Color.clear : MapInfoBox.groundIsBlack(for: info) ? Color.black : .white)
                 }
                 .frame(maxHeight: maxInfoHeight)
                 .fixedSize(horizontal: false, vertical: true)
