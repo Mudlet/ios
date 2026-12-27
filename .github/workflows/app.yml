@@ -264,9 +264,10 @@ jobs:
             return 1
           }
           # The newest run on main, scheduled or by hand, whose UI tests all ran, passed or failed, for each device: its
-          # commit, its id, and "passed" or "failed". And the devices in "found", the one that ran last first.
-          # ui-summary's Summary step tells, and names the device: a shard that timed out, or failed before its tests,
-          # has only "failure" for a conclusion, as one whose tests failed
+          # commit, its id, and "passed" or "failed". And the devices in "found", the one tried last first, all its
+          # tests run or not, so that one that cannot finish leaves the other its turns. ui-summary's Summary step
+          # tells, and names the device: a shard that timed out, or failed before its tests, has only "failure" for a
+          # conclusion, as one whose tests failed
           declare -A ui_sha ui_run ui_result
           found=()
           ui_last() {
@@ -279,15 +280,16 @@ jobs:
               # A run from before the iPad took turns names none: the iPhone's
               ran=$(github "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?filter=latest&per_page=100" --jq '
                 .jobs | map(select(.name == "ui-summary"))[0]
-                | [([.steps[]? | select(.conclusion == "success" and (.name | startswith("Summary"))) | .name][0]), .conclusion]
-                | if .[0] == null then "incomplete" else (if .[0] | test("iPad") then "ipad" else "iphone" end)
-                  + (if .[1] == "success" then " passed" else " failed" end) end') || exit 1
-              [ "$ran" = incomplete ] && continue
+                | [([.steps[]? | select(.name | startswith("Summary"))][0]), .conclusion]
+                | if .[0].conclusion == "success" or .[0].conclusion == "failure" | not then "none" else
+                  (if .[0].name | test("iPad") then "ipad" else "iphone" end) + (if .[0].conclusion == "failure"
+                    then " incomplete" elif .[1] == "success" then " passed" else " failed" end) end') || exit 1
+              [ "$ran" = none ] && continue
               device=${ran% *}
-              [ -z "${ui_run[$device]:-}" ] || continue
+              [[ " ${found[*]} " = *" $device "* ]] || found+=("$device")
+              [ "${ran#* }" = incomplete ] || [ -n "${ui_run[$device]:-}" ] && continue
               ui_run[$device]=$run ui_sha[$device]=$sha ui_result[$device]=${ran#* }
-              found+=("$device")
-              [ ${#found[@]} -lt 2 ] || break
+              [ ${#ui_run[@]} -lt 2 ] || break
             done <<< "$runs"
           }
           # Whether the app's sources at a commit are not as they were when the device's UI tests last ran, whichever
@@ -303,13 +305,13 @@ jobs:
             [ "$differs" -le 1 ] || exit 1
             [ "$differs" = 1 ]
           }
-          # The device whose turn it is at a commit, into DEVICE: one that has not run, else the one that ran longer ago,
-          # unless the app is as it ran on. False when it is so for both
+          # The device whose turn it is at a commit, into DEVICE: one not tried yet, else the one tried longer ago, unless
+          # the app is as its tests all ran on. False when it is so for both
           ui_turn() {
             local device
             ui_last
             for device in iphone ipad; do
-              [ -n "${ui_run[$device]:-}" ] || found+=("$device")
+              [[ " ${found[*]} " = *" $device "* ]] || found+=("$device")
             done
             for device in "${found[1]}" "${found[0]}"; do
               if ui_changed "$device" "$1"; then
@@ -796,8 +798,9 @@ jobs:
         env:
           SHARDS: ${{ strategy.job-total }}
           SHARD: ${{ matrix.shard }}
+          DEVICE: ${{ needs.when.outputs.device }}
         run: |
-          tests=$(python3 App/Scripts/ui-test-shards.py "$SHARDS" "$SHARD")
+          tests=$(python3 App/Scripts/ui-test-shards.py "$SHARDS" "$SHARD" "$DEVICE")
           echo "$tests"
           {
             echo "tests<<EOF"
@@ -876,15 +879,16 @@ jobs:
           SHARDS: 4
         run: python3 App/Scripts/ui-test-shards.py --summary build/ui "$SHARDS" "$DEVICE"
 
-      # The iPhone's alone, which split both devices' tests: a test of the other's layout is skipped in a moment on each
       - name: The tests' times
         id: timings
-        if: ${{ !cancelled() && needs.when.outputs.device == 'iphone' }}
+        if: ${{ !cancelled() }}
+        env:
+          DEVICE: ${{ needs.when.outputs.device }}
         run: |
           shopt -s nullglob
-          logs=(build/ui/*/iphone-[0-9]*.log)
+          logs=(build/ui/*/"$DEVICE"-[0-9]*.log)
           [ ${#logs[@]} -gt 0 ] || { echo "::error::No shard's log"; exit 1; }
-          python3 App/Scripts/ui-test-shards.py --timings "${logs[@]}"
+          python3 App/Scripts/ui-test-shards.py --timings "$DEVICE" "${logs[@]}"
 
       - name: Upload the timings
         if: ${{ !cancelled() && steps.timings.outcome == 'success' }}
