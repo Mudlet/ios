@@ -93,7 +93,11 @@ final class AppearanceUITests: XCTestCase {
         let app = launch()
         open(app, page: "Colours")
         tap(app, row: "Foreground")
+        XCTAssertTrue(app.staticTexts["Quick picks"].waitForExistence(timeout: 10))
         let field = app.textFields.firstMatch
+        // An iPad's sheet can be too short for the list to have made it. Its colour does not matter, should the swipe
+        // drag the colour field
+        if !field.waitForExistence(timeout: 2) { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         // Below the sheet's fold on an iPhone, where the tap at its end below would land on nothing: an element's own
         // tap scrolls it into view first, and a swipe would drag the colour field above it
@@ -213,6 +217,10 @@ final class AppearanceUITests: XCTestCase {
         add(screenshot)
         // As the first screen's: a navigation bar's text is UIKit's, which caps its size
         let bars = app.navigationBars.allElementsBoundByIndex.map(\.frame)
+        // On an iPad's sheet a row can be half below the list's foot, where the audit measures its contrast against what
+        // is beyond: each is audited again below, scrolled to whole
+        let list = app.collectionViews.firstMatch.frame
+        var cut: Set<String> = []
         try app.performAccessibilityAuditByType { issue in
             // As the first screen's, findings that name no element leave nothing to fix
             var ignored = true
@@ -224,6 +232,9 @@ final class AppearanceUITests: XCTestCase {
                     ignored = inABar || issue.compactDescription.contains("partially")
                 case .textClipped:
                     ignored = inABar
+                case .contrast where !list.contains(element.frame) && list.intersects(element.frame):
+                    ignored = true
+                    cut.insert(element.label)
                 default:
                     ignored = false
                 }
@@ -232,6 +243,17 @@ final class AppearanceUITests: XCTestCase {
                 "audit: \(ignored ? "ignored" : "FOUND") \(issue.compactDescription) on",
                 issue.element.map { "\($0.elementType.rawValue) '\($0.label)' \($0.frame)" } ?? "no element")
             return ignored
+        }
+        for label in cut.sorted() {
+            let row = app.staticTexts[label].firstMatch
+            func whole() -> Bool { row.exists && list.intersection(app.reachable).contains(row.frame) }
+            for _ in 0..<4 where !whole() { app.swipeUp(velocity: .slow) }
+            XCTAssertTrue(whole(), "\(label) scrolled to whole")
+            try app.performAccessibilityAudit(for: .contrast) { issue in
+                guard let element = issue.element, element.label == label else { return true }
+                print("audit: FOUND \(issue.compactDescription) on '\(label)' \(element.frame), scrolled to whole")
+                return false
+            }
         }
     }
 
