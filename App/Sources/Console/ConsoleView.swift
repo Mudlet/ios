@@ -299,7 +299,7 @@ struct ConsoleView: View {
     /// observe the game by itself, and a change of it would then cost as many updates as there are rows
     private func rows() -> (ConsoleLine) -> ConsoleRow {
         let (colors, links) = (self.colors, game.links)
-        let (timeStamps, blinkText) = (game.timeStampsShown, game.blinkText)
+        let (timeStamps, blinkText) = (game.timeStampsShown ? TimeZone.current : nil, game.blinkText)
         let (tail, linesAdded) = (game.tailLine?.id, game.linesAdded)
         // Once, as it goes through all the lines kept
         let boxed = caret ? caretLine : nil

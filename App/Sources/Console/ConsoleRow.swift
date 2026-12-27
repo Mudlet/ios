@@ -26,7 +26,7 @@ struct ConsoleRow: View, @MainActor Equatable {
     let number: Int64
     let colors: ConsoleColors
     let links: MainConsoleLinks
-    let timeStamps: Bool
+    let timeStamps: TimeZone?
     let blinkText: Bool
     let searchQuery: String
     let selected: Bool

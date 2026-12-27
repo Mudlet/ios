@@ -335,7 +335,7 @@ struct ScreenChecksTests {
         let screen = VStack {
             ConsoleLineView(
                 line: ConsoleLine(id: 0, text: hidden.text, runs: hidden.runs, isPrompt: false, lineId: 0, time: 0),
-                colors: ConsoleColors(), links: context.game.links, timeStamps: false, blinkText: false,
+                colors: ConsoleColors(), links: context.game.links, timeStamps: nil, blinkText: false,
                 actions: ConsoleLineActions())
             Text(verbatim: "Ready")
         }
