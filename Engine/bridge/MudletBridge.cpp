@@ -1658,7 +1658,7 @@ std::string scriptItems(Engine* engine, const std::string& profile, int32_t kind
         items.clear();
         for (const auto& i : std::get<QList<ScriptItemInfo>>(read)) {
             items.push_back({i.id, i.parent, utf8(i.name), i.folder, i.enabled, i.active, utf8(i.package),
-                             utf8(i.error), utf8(i.summary)});
+                             utf8(i.error), utf8(i.summary), i.pinned});
         }
         return QString();
     });

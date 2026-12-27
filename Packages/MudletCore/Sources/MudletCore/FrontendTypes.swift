@@ -777,8 +777,10 @@ public struct ScriptItemInfo: Sendable, Hashable {
     public var error: String
     /// What a list shows under the name, as plain text: its patterns, event handlers, time, key or command
     public var summary: String
+    /// The folder a module's items came in, which Mudlet neither moves nor deletes; only a list says so
+    public var pinned: Bool
 
-    public init(id: Int = 0, parent: Int = 0, name: String = "", folder: Bool = false, enabled: Bool = false, active: Bool = false, package: String = "", error: String = "", summary: String = "") {
+    public init(id: Int = 0, parent: Int = 0, name: String = "", folder: Bool = false, enabled: Bool = false, active: Bool = false, package: String = "", error: String = "", summary: String = "", pinned: Bool = false) {
         self.id = id
         self.parent = parent
         self.name = name
@@ -788,6 +790,7 @@ public struct ScriptItemInfo: Sendable, Hashable {
         self.package = package
         self.error = error
         self.summary = summary
+        self.pinned = pinned
     }
 }
 

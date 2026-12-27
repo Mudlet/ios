@@ -330,6 +330,7 @@ struct ScriptItem
     std::string package;
     std::string error;
     std::string summary;
+    bool pinned = false;
 };
 
 using ScriptItems = std::vector<ScriptItem>;

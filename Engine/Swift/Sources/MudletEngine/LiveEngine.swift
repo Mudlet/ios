@@ -464,7 +464,7 @@ public final class LiveEngine: IEngine {
         return items.map {
             ScriptItemInfo(id: Int($0.id), parent: Int($0.parent), name: String($0.name), folder: $0.folder,
                            enabled: $0.enabled, active: $0.active, package: String($0.package), error: String($0.error),
-                           summary: String($0.summary))
+                           summary: String($0.summary), pinned: $0.pinned)
         }
     }
 
