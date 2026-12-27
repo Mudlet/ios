@@ -280,6 +280,33 @@ struct ConsoleFollowTests {
         #expect(!console.following)
     }
 
+    @Test func newTextLeavesALineFoundNearTheEndInView() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.unevenLines(180)
+        _ = try await console.settled()
+        console.find(178)
+        let left = try await console.settled().contentOffset.y
+        console.unevenLines(20)
+        let after = try await console.settled().contentOffset.y
+        #expect(abs(after - left) < 1, "\(after), and \(left) before the new text")
+        #expect(console.unseen == 20)
+    }
+
+    @Test func aGameClearedAsASearchScrollsIsAtItsNewestLine() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.unevenLines(6000)
+        _ = try await console.settled()
+        console.find(2)
+        try await Task.sleep(for: .milliseconds(20))
+        console.clear()
+        try await Task.sleep(for: .milliseconds(20))
+        console.unevenLines(200)
+        #expect(try await console.belowTheView() < 24)
+        #expect(console.following)
+    }
+
     // Once with all of its text in view, once with more than fits
     @Test(arguments: [184, 281])
     func aGameClearedWhileAwayIsAtItsNewestLine(upTo end: Int) async throws {
