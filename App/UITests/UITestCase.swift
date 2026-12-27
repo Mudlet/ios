@@ -194,7 +194,8 @@ class UITestCase: XCTestCase {
     /// - on an iPad, "Text clipped" on a search field's double-length prompt, `cutPrompts`, its crop attached.
     /// - with `notice`, the frame of a notice the app shows over a list, the contrast of text partly under it, which
     ///   the audit measures against the notice.
-    /// - on an iPad, the contrast of `misreadContrastsOnAnIPad` and of `misreadSettingsLines`, each one's crop attached.
+    /// - on an iPad, the contrast of `misreadContrastsOnAnIPad`, of `misreadSettingsLines` and of the script library's
+    ///   rows, each only where its crop is readable, and attached.
     /// - with `atTheLargest`, the contrast of `misreadContrastsAtTheLargest`, each one's crop attached.
     /// - on an iPad, the contrast of an `unseenKey`, a button there for its keyboard shortcut alone, while nothing is drawn
     ///   where it is: its crop, attached, is one colour throughout.
@@ -292,6 +293,13 @@ class UITestCase: XCTestCase {
             element.elementType == .staticText && Self.misreadBarTitles.contains(element.label)
                 && bars.contains { $0.contains(element.frame) } && !barButtons.contains { $0.intersects(element.frame) }
         }
+        let scripts = NSPredicate(format: "identifier IN {'Scripts', 'Scripts Scripts'}")
+        let libraryBar = app.navigationBars.matching(scripts).firstMatch
+        // What is under its bar, as wide
+        let library =
+            onAnIPad && libraryBar.exists
+            ? libraryBar.frame.union(
+                CGRect(x: libraryBar.frame.minX, y: app.frame.maxY, width: libraryBar.frame.width, height: 0)) : .null
         let settingsPages = app.collectionViews["settingsPages"]
         let sidebar = onAnIPad && settingsPages.exists ? settingsPages.frame : .null
         func inTheSettingsSidebar(_ element: XCUIElement) -> Bool {
@@ -326,7 +334,10 @@ class UITestCase: XCTestCase {
                         || (onAnIPad
                             && (Self.misreadContrastsOnAnIPad.contains(element.label) || inTheSettingsSidebar(element))
                             && app.frame.contains(element.frame)
-                            && Self.contrast(in: element.screenshot().image) >= 4.5
+                            && Self.isReadable(element.screenshot().image)
+                            && self.keepsCrop(of: element, waived: "Contrast"))
+                        || (library.contains(element.frame)
+                            && Self.isAMisreadLibraryRow(element.label, crop: element.screenshot().image)
                             && self.keepsCrop(of: element, waived: "Contrast"))
                         || (onAnIPad && element.identifier == "unseenKey"
                             && Self.contrast(in: element.screenshot().image) == 1
@@ -512,14 +523,28 @@ class UITestCase: XCTestCase {
     /// 51209245096 and 51231994220, and not on a phone; in the screenshot it is (124, 88, 13) on (252, 253, 252), 6.3:1.
     /// And in 51288211091 an item's name in its selected row, and a Recipes card's line, each black in its crop on the
     /// row's pale beige or grey. And in 51285148652 two black ones: the last game in view on the start screen's "Find a
-    /// game", at the foot of its glass over a game, 17.9:1, and the double-length hint beside it, 13.1:1. And the
-    /// library's count of keys in 52111760973, and its row for the variables in double length in 52118244731, both 20:1 in
-    /// the screenshots. Waived only while the crop's own contrast is enough (`contrast(in:)`)
+    /// game", at the foot of its glass over a game, 17.9:1, and the double-length hint beside it, 13.1:1. Waived only
+    /// while the crop's own contrast is enough (`isReadable`)
     static let misreadContrastsOnAnIPad: Set<String> = [
-        "Aliases 0", "You hit", "A line starts with “You hit”", "Carrion Fields", "0",
-        "Variables Variables",
+        "Aliases 0", "You hit", "A line starts with “You hit”", "Carrion Fields",
         "Pick a game to play it, or add one. Pick a game to play it, or add one.",
     ]
+
+    /// And the texts of the script library's rows, there alone, beside an item: the audit names another one now and then,
+    /// a count of 0 in run 52111760973 and "Variables" in double length in 52118244731, both black, 20:1 in the
+    /// screenshots. Its counts too, which are numbers (`isAMisreadLibraryRow`)
+    static let libraryRows = [
+        "Triggers", "Aliases", "Scripts", "Timers", "Keys", "Buttons", "Variables", "Error Console",
+        "Script editor design", "Current", "Experimental",
+    ]
+
+    /// Whether the audit misread the contrast of a row's text in the library: one of its own, whose crop shows it is
+    /// readable. One that is faint stays a finding
+    @MainActor
+    static func isAMisreadLibraryRow(_ label: String, crop: @autoclosure () -> UIImage) -> Bool {
+        let isARow = libraryRows.contains { label == $0 || label == $0 + " " + $0 }
+        return (isARow || (!label.isEmpty && label.allSatisfy(\.isNumber))) && isReadable(crop())
+    }
 
     /// And the line under each page's title in the settings' sidebar, there alone: in runs 51950913902 and 51969125733
     /// the audit named another one each time, black in its crop
@@ -538,6 +563,9 @@ class UITestCase: XCTestCase {
     /// in run 51047513867 and not in 50946682585 or 50962811072, whose crop there is black on the form's grey
     /// throughout
     static let misreadContrastsAtTheLargest = ["A change to the proxy is used"]
+
+    /// Whether the text in a picture has the contrast WCAG asks for
+    static func isReadable(_ picture: UIImage) -> Bool { contrast(in: picture) >= 4.5 }
 
     /// The contrast, as WCAG has it, of a picture's commonest colour, a text's background, with the colour farthest
     /// from it, the middle of the text's strokes; 1 for no picture
