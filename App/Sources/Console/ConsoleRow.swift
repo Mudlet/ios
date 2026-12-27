@@ -142,11 +142,12 @@ struct ConsoleLineList: View, @MainActor Equatable {
     let rewrites: Int
     let rows: ConsoleRows
 
-    // By their ends, not line by line: a line keeps its id, comes last and is changed only as rewrites counts
+    // By their ends: a line keeps its id, comes last and is changed only as rewrites counts. Line by line only then, as
+    // a script may colour each line of a fight, which is in neither list or in one
     static func == (one: Self, other: Self) -> Bool {
         one.lines.count == other.lines.count && one.lines.first?.id == other.lines.first?.id
-            && one.lines.last?.id == other.lines.last?.id && one.rewrites == other.rewrites
-            && one.rows.look == other.rows.look
+            && one.lines.last?.id == other.lines.last?.id && one.rows.look == other.rows.look
+            && (one.rewrites == other.rewrites || one.lines == other.lines)
     }
 
     var body: some View {
