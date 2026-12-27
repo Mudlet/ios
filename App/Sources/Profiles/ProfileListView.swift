@@ -390,7 +390,9 @@ struct ProfileListView: View {
         // As it starts, whichever way its game came
         .onChange(of: tourShown) { if tourShown { tourWaits = nil } }
         // Not under what is presented over this screen, an editor say, which would drop it and leave its flag set
-        .focusedSceneValue(\.openAbout, AboutAction(open: { if !cover.covered { showingAbout = true } }))
+        .focusedSceneValue(
+            \.openAbout, inView ? AboutAction(open: { if !cover.covered { showingAbout = true } }) : nil
+        )
         .focusedSceneValue(\.startScreen, inView ? actions : nil)
         .coverProbe(cover)
         .rowTouches(taps)
