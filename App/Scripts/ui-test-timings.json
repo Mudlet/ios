@@ -1,8 +1,8 @@
 {
-  "AboutUITests/testCommandQuestionMarkOpensHelpAndAboutFromTheListAndFromAGame": 25.2,
   "AboutUITests/testHelpAndAboutOpensFromTheGameMenuAndEscapeClosesIt": 102.7,
   "AboutUITests/testHelpAndAboutOpensFromTheProfileListAndDoneClosesIt": 56.2,
   "AboutUITests/testHelpAndAboutSaysWhichMudletTheEngineIsAndHowToRelinkQt": 42.1,
+  "AboutUITests/testHelpsKeyOpensHelpAndAboutFromTheListAndFromAGame": 25.2,
   "AppearanceUITests/testAQuickPickIsKeptOnOKAndNotOnCancel": 59.5,
   "AppearanceUITests/testATypedColourIsKeptOnReturnOnlyWhenWhole": 53.9,
   "AppearanceUITests/testColourDialog": 29.0,

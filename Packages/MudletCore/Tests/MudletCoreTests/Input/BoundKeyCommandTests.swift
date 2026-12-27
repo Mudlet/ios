@@ -79,6 +79,9 @@ import Testing
     @Test func aShortcutsKeyAsABindingNamesIt() {
         #expect(GameShortcuts.binding(.history) == KeyBinding(key: 0x52, modifiers: KeyModifier.control.bit))
         #expect(GameShortcuts.binding(.search) == KeyBinding(key: 0x46, modifiers: KeyModifier.meta.bit))
+        let help = KeyBinding(key: 0x48, modifiers: KeyModifier.shift.bit | KeyModifier.meta.bit)
+        #expect(GameShortcuts.binding(.help) == help)
+        #expect(BoundKeyCommand.all([help]).map(\.binding) == [help], "a binding on Help's key is the binding's")
         #expect(GameShortcuts.binding(.complete) == nil, "Tab")
     }
 }

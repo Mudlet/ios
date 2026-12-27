@@ -14,6 +14,10 @@ screen's keys are desktop Mudlet's macOS ones (`mudlet.cpp`, where Qt's Control 
 iPadOS 26's menu bar ⌘W (Close Window) and ⌘M (Minimize). Desktop's ⌘W (close the game) and ⌘M (the map) are therefore
 not taken; the game sheet and the map are reached from the game menu instead.
 
+Nor is ⌘?, the key for help on a Mac: on an iPad it opens iPadOS's own Help menu, with the app's Help and about one
+step further, and the app is never given the key; on an iPhone it opens nothing. Help is ⇧⌘H instead, which iOS leaves
+to the app though ⌘H is its own; on a Mac, Simulator.app has it too, for Device > Home.
+
 ## The game screen
 
 | Keys | What they do | Where |
@@ -52,6 +56,7 @@ not taken; the game sheet and the map are reached from the game menu instead.
 
 | Keys | What they do | Where |
 |---|---|---|
+| ⇧⌘H | Help and about | start screen and game screen, by the app's Help menu (`GameCommands`) |
 | ⌘N | Add a game | start screen |
 | ⌘I | Import a profile | start screen |
 | ↑, ↓ | The row above or below, and from the search field to the games found; Return opens the game, or does what the row says | start screen |

@@ -67,6 +67,12 @@ extension XCUIApplication {
         send(Self.usage(key), file: file, line: line)
     }
 
+    /// Shift-Command-H, the app's Help menu's key (`GameShortcuts`)
+    @MainActor
+    func pressHelpKey(file: StaticString = #filePath, line: UInt = #line) {
+        pressKey("h", modifierFlags: [.shift, .command], file: file, line: line)
+    }
+
     /// Command-[, iPadOS's Back, for a test that looks at the focus after it, as `pressKeyKeepingFocus`
     @MainActor
     func goBackKeepingFocus(file: StaticString = #filePath, line: UInt = #line) {

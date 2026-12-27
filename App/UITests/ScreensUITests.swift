@@ -129,6 +129,25 @@ final class ScreensUITests: UITestCase {
     }
 
     @MainActor
+    func testABindingOnHelpsKeyRunsInPlaceOfHelp() throws {
+        let app = launch(["-uiTestScreen", "startBindsHelpsKey"])
+        profileRow(app, "Fake").tap()
+        XCTAssertTrue(app.buttons["Scripts of Fake"].waitForExistence(timeout: 30))
+        app.pressHelpKey()
+        XCTAssertTrue(app.staticTexts["bow"].waitForExistence(timeout: 10), "the binding's command")
+        let about = app.navigationBars["Help and about"]
+        XCTAssertFalse(about.exists)
+        // The caret takes no binding on a key that types nothing, so the key is Help's again
+        let field = app.textFields["Command"]
+        field.tap()
+        app.pressKey(.tab)
+        let left = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == false"), object: field)
+        XCTAssertEqual(XCTWaiter().wait(for: [left], timeout: 5), .completed, "the caret has the keys")
+        app.pressHelpKey()
+        XCTAssertTrue(about.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testCommandEOpensTheScriptLibraryAndEscapeClosesIt() throws {
         let app = launch(["-uiTestScreen", "game"])
         let scripts = app.buttons["Scripts of Fake"]
@@ -137,7 +156,7 @@ final class ScreensUITests: UITestCase {
         let triggers = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Triggers")).firstMatch
         XCTAssertTrue(triggers.waitForExistence(timeout: 10), "the library's kinds")
         // Help's key does nothing behind the library: About cannot show over it, nor come once it has gone
-        app.pressKey("?", modifierFlags: .command)
+        app.pressHelpKey()
         XCTAssertFalse(app.navigationBars["Help and about"].waitForExistence(timeout: 2))
         app.pressKey(.escape)
         XCTAssertTrue(triggers.waitForNonExistence(timeout: 10), "Escape is the library's Done")
