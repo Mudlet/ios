@@ -368,7 +368,7 @@ struct WindowCommandLineView: View {
         TextField(text: $text) {
             Text(.windowsCommandLine(name))
         }
-        .accessibilityLabel(Text(.windowsCommandLine(name)))
+        .probeLabel(Text(.windowsCommandLine(name)))
         .textFieldStyle(.roundedBorder)
         .autocorrectionDisabled()
         .textInputAutocapitalization(.never)
