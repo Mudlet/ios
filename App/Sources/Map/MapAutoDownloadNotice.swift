@@ -50,6 +50,9 @@ struct MapAutoDownloadNotice: View {
                         model.run { () throws(EngineRefusal) in try model.download.cancel() }
                     } label: {
                         Text(.mapDownloadCancel)
+                            // Beside the message, which has the width first, the word would break; under it, at the
+                            // accessibility sizes, a long one may need to
+                            .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: false)
                             .frame(minWidth: 44, minHeight: 44)
                     }
                 }
