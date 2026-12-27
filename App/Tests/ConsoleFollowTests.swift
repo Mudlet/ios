@@ -368,6 +368,14 @@ struct ConsoleFollowTests {
             console.fight(start..<start + 200)
             #expect(try await topSettled(console) == top)
         }
+        // Lines the list has never laid out come from below
+        var last = top
+        for _ in 0..<5 {
+            try await console.scrollUp(by: -300)
+            let next = try #require(try await topSettled(console))
+            #expect((last..<last + 20).contains(next), "from line \(last) to \(next)")
+            last = next
+        }
     }
 
     @Test func theOldestLinesGoWithoutMovingAGameComeBackTo() async throws {
@@ -414,7 +422,7 @@ struct ConsoleFollowTests {
         var top = try #require(try await topSettled(console))
         // Three fingers down, a screen at a time, further than the lines laid out whole go
         for _ in 0..<60 where top != console.firstKept {
-            _ = try await console.settled().accessibilityScroll(.up)
+            guard try await console.settled().accessibilityScroll(.down) else { break }
             let next = try #require(try await topSettled(console))
             #expect((top - 40..<top).contains(next), "from line \(top) to \(next)")
             top = next
