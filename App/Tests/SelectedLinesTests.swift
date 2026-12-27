@@ -77,6 +77,7 @@ struct SelectedLinesTests {
         #expect(drag.began(at: .init(offset: 440, first: 3)) == 60)
         // The oldest lines dropped meanwhile
         #expect(drag.began(at: .init(offset: 10, first: 54)) == 100)
+        #expect(drag.began(at: .init(offset: 9000, first: 3, space: 8600)) == 100, "other space above the newest")
         #expect(drag.began(at: nil) == 100)
     }
 }
