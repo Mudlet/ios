@@ -26,15 +26,17 @@ play() { # round way mode kept
 }
 for round in 1 2 3; do
   echo "round $round" >> "$log"
-  for way in fix z w c wc; do
+  for way in main fix z w c g; do
     for mode in follow leave; do play "$round" "$way" "$mode" 10000; done
     case "$way" in
-      z | w | c) for mode in back scroll; do play "$round" "$way" "$mode" 10000; done ;;
+      main | fix | z | w | g) for mode in back scroll; do play "$round" "$way" "$mode" 10000; done ;;
     esac
     if [ "$round" = 1 ]; then
       play 1 "$way" follow 150
-      play 1 "$way" follow 1000
-      play 1 "$way" through 10000
+      if [ "$way" != main ]; then
+        play 1 "$way" follow 1000
+        play 1 "$way" through 10000
+      fi
     fi
   done
 done

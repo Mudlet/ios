@@ -84,6 +84,14 @@ struct ConsoleView: View {
 
     var body: some View {
         list
+            .task(id: following) {
+                grown = 0
+                guard !following, way.contains("g") else { return }
+                while grown < 11_000 {
+                    grown += 500
+                    guard (try? await Task.sleep(for: .milliseconds(50))) != nil else { return }
+                }
+            }
             .onReceive(NotificationCenter.default.publisher(for: Notification.Name("probeBack"))) { _ in
                 placed = true
                 setFollowing(false)
@@ -94,6 +102,7 @@ struct ConsoleView: View {
     }
 
     @State private var jumps = 0
+    @State private var grown = 0
 
     private var list: some View {
         ScrollViewReader { proxy in
@@ -272,8 +281,9 @@ struct ConsoleView: View {
 
     private func text(_ row: @escaping (ConsoleLine) -> ConsoleRow) -> some View {
         let whole = laidOut.whole.among(game.lines.lazy.map(\.id), following: following)
+        let older = game.lines[..<whole.lowerBound]
         return VStack(alignment: .leading, spacing: 0) {
-            stack(game.lines[..<whole.lowerBound], row: row)
+            stack(way.contains("g") ? older.suffix(grown) : older, row: row)
             VStack(alignment: .leading, spacing: 0) {
                 lineViews(game.lines[whole], row: row)
             }
@@ -294,9 +304,9 @@ struct ConsoleView: View {
     @ViewBuilder private func stack(
         _ lines: ArraySlice<ConsoleLine>, row: @escaping (ConsoleLine) -> ConsoleRow
     ) -> some View {
-        if way.contains("w") && following {
+        if way.contains("w") || way.contains("g"), following {
             EmptyView()
-        } else if way.contains("z") || way.contains("w") || way.contains("c") {
+        } else if way.contains("z") || way.contains("w") || way.contains("g") || way.contains("c") {
             ProbeStack(lines: lines, look: look, chunks: way.contains("c"), row: row).equatable()
         } else {
             LazyVStack(alignment: .leading, spacing: 0) {

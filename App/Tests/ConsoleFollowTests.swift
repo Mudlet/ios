@@ -340,7 +340,7 @@ struct ConsoleDrawingTests {
 
     // In a fight a game sends some thirty lines a second, and 10,000 are kept: where each line drew those before it
     // again, the app stood still for as long as the fight went on
-    @Test(arguments: ["main", "fix", "z", "w", "c"]) func aLineFromTheGameIsDrawnAlone(_ way: String) async throws {
+    @Test(arguments: ["main", "fix", "z", "w", "c", "g"]) func aLineFromTheGameIsDrawnAlone(_ way: String) async throws {
         let console = try await HostedConsole(way: way)
         defer { console.close() }
         console.fight(0..<500)
@@ -356,7 +356,7 @@ struct ConsoleDrawingTests {
         #expect((1..<10).contains(drawn), "\(drawn) lines drawn for one")
     }
 
-    @Test(arguments: ["main", "fix", "z", "w", "c"]) func aStatusFromTheGameDrawsNoLine(_ way: String) async throws {
+    @Test(arguments: ["main", "fix", "z", "w", "c", "g"]) func aStatusFromTheGameDrawsNoLine(_ way: String) async throws {
         let console = try await HostedConsole(way: way)
         defer { console.close() }
         console.fight(0..<500)
