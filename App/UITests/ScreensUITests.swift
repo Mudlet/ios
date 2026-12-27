@@ -173,6 +173,50 @@ final class ScreensUITests: UITestCase {
         XCTAssertTrue(jump.waitForNonExistence(timeout: 10))
     }
 
+    @MainActor
+    func testTheCaretScrollsTheConsoleUpByALineRED() throws {
+        let app = launch(["-uiTestScreen", "gameCaretTabLong", "-probeCaret", "1"])
+        let field = app.textFields["Command"]
+        XCTAssertTrue(field.waitForExistence(timeout: 30))
+        field.tap()
+        app.pressKey(.tab)
+        let left = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == false"), object: field)
+        XCTAssertEqual(XCTWaiter().wait(for: [left], timeout: 5), .completed, "the caret has the keys")
+        // Every line from it to the last is in view while the console is near its end
+        func firstInView() -> Int {
+            var (above, shown) = (0, 1999)
+            while above < shown {
+                let line = (above + shown) / 2
+                let text = app.staticTexts["Line \(line) of a long game"]
+                if text.exists && text.isHittable { shown = line } else { above = line + 1 }
+            }
+            return shown
+        }
+        let first = firstInView()
+        XCTAssertLessThan(first, 1999)
+        app.pressKey(.pageUp)
+        app.pressKey(.upArrow)
+        app.pressKey(.upArrow)
+        XCTAssertLessThan(firstInView(), first)
+    }
+
+    // The view still shows the last line, so new text is followed again without the caret above it
+    @MainActor
+    func testACaretLeftNearTheEndFollowsTheNewestLineAgainRED() throws {
+        let app = launch(["-uiTestScreen", "gameCaretTabLong", "-probeCaret", "2"])
+        let field = app.textFields["Command"]
+        XCTAssertTrue(field.waitForExistence(timeout: 30))
+        field.tap()
+        app.pressKey(.tab)
+        let left = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == false"), object: field)
+        XCTAssertEqual(XCTWaiter().wait(for: [left], timeout: 5), .completed, "the caret has the keys")
+        app.pressKey(.upArrow)
+        let jump = app.buttons["Jump to newest"]
+        XCTAssertTrue(jump.waitForExistence(timeout: 10))
+        app.pressKey("l")
+        XCTAssertTrue(jump.waitForNonExistence(timeout: 10))
+    }
+
     // Return on the caret's line: its menu, which Esc closes, the caret keeping the keys
     @MainActor
     func testEnterOnTheCaretsLineOpensItsMenuAndEscapeKeepsTheCaret() throws {

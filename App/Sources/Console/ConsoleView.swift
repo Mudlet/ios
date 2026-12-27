@@ -203,7 +203,7 @@ struct ConsoleView: View {
                 guard !playerScrolling, placed || following else { return }
                 if end.atBottom {
                     // A drag of the mouse, or a caret, that scrolls up is within the slack at first
-                    if !dragging && caretAt == nil { setFollowing(true) }
+                    if !dragging && (caretAt == nil || UserDefaults.standard.integer(forKey: "probeCaret") == 1) { setFollowing(true) }
                 } else if following {
                     // New lines, a keyboard or a pinch moved the bottom: still followed
                     scrollToNewest(proxy)
@@ -316,7 +316,7 @@ struct ConsoleView: View {
     /// boxed is the caret's line while the console has the keys
     private func lineView(_ line: ConsoleLine, blinkText: Bool, boxed: Int?) -> some View {
         ConsoleLineView(
-            line: line, colors: colors, links: game.links, timeStamps: game.timeStampsShown, blinkText: blinkText,
+            line: line, colors: colors, links: game.links, timeStamps: game.timeStampsShown ? .current : nil, blinkText: blinkText,
             searchQuery: searchQuery, actions: lineActions
         )
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -344,6 +344,27 @@ struct ConsoleView: View {
     /// The line's number in a selection: the line still being written has the one it takes once ended
     private func number(_ line: ConsoleLine) -> Int64 {
         Int64(line.id == game.tailLine?.id ? game.linesAdded : line.id)
+    }
+
+    private func isSelected(_ line: ConsoleLine) -> Bool {
+        (dragged ?? place.selection)?.contains(number(line)) == true
+    }
+
+    /// A selected line's background, which while the mouse is dragged is behind each line, to say where it is: the
+    /// lines' places as they scroll would cost every scroll
+    @ViewBuilder private func selectionMark(_ line: ConsoleLine) -> some View {
+        let selected = isSelected(line)
+        if selected || dragging {
+            let id = number(line)
+            Color(colors.foreground).opacity(selected ? 0.3 : 0)
+                .onGeometryChange(for: DrawnLine?.self) { [dragging] geometry in
+                    guard dragging else { return nil }
+                    let frame = geometry.frame(in: .named(Self.space))
+                    return DrawnLine(Int(id), top: Int(frame.minY.rounded()), bottom: Int(frame.maxY.rounded()))
+                } action: {
+                    laidOut.drawn[id] = $0
+                }
+        }
     }
 
     static var probeAsOnMain = way == "main"
@@ -499,7 +520,7 @@ struct ConsoleView: View {
         guard caret else {
             readLine = nil
             // A caret above the last line kept the view from following, near its end or not
-            if wasAbove, placed, !playerScrolling, laidOut.atBottom { setFollowing(true) }
+            if wasAbove, UserDefaults.standard.integer(forKey: "probeCaret") != 2, placed, !playerScrolling, laidOut.atBottom { setFollowing(true) }
             return
         }
         // No line to read: the input line keeps the keys
