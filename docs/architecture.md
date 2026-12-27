@@ -1436,7 +1436,9 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
 - The main console keeps up to 10,000 lines, so nothing a line from the game does may cost as many: `ConsoleView` reads
   the game once and gives each line's `ConsoleRow` what it shows, and a row is equal, and left alone, while that is. A
   row that reads the game itself observes it by itself, and one more line is then 10,000 updates
-  (`ConsoleDrawingTests`).
+  (`ConsoleDrawingTests`). A lazy stack goes through all its items, though none is made, each time one comes: the
+  console gives it pages of ten lines (MudletCore's `LinePage`, `ConsolePage`), so a line far away is scrolled to by its
+  page first. Each status of a game is observed by itself (`GameStatuses`), as some change with every prompt.
 - The game screen (`App/Sources/Game/GameView.swift`) shows the main console (`ConsoleView`) and sends the input
   line, masked while the game hides input (`sendHidden`). The up and down arrows of a hardware keyboard walk the input
   history (MudletCore's `HistoryPosition`), newest first, and back to what was being typed. The title holds the game's
