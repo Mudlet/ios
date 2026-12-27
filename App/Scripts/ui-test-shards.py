@@ -3,9 +3,10 @@
 
   ui-test-shards.py <shards> <shard>    the -only-testing identifiers of shard <shard>, from 1 to <shards>, one a line
   ui-test-shards.py --timings <log>...  ui-test-timings.json, beside it, updated from ci-test.sh's logs of an iPhone
-  ui-test-shards.py --summary <folder> <shards>
+  ui-test-shards.py --summary <folder> <shards> <device>
                                         the shards' results, from ci-test.sh's <name>-summary.json files in <folder>;
-                                        fails unless the iPhone's shards each have results and ran every test
+                                        fails unless the shards of <device>, iphone or ipad, each have results and
+                                        ran every test
 
 The tests are the methods named test... in App/UITests/*.swift. Each takes the time ui-test-timings.json gives it, or,
 for one it does not name, the median of those it does. The longest go first, each to the shard with the least time so
@@ -74,13 +75,13 @@ def updated(timings, found, names):
     return {name: merged[name] for name in sorted(names) if name in merged}
 
 
-def summary(folder, count, expected):
-    """A Markdown summary of each run's <name>-summary.json in the folder, and of them all, and whether the iPhone's
-    shards 1 to count each have results and between them ran the expected number of tests."""
+def summary(folder, count, expected, device="iphone"):
+    """A Markdown summary of each run's <name>-summary.json in the folder, and of them all, and whether the
+    device's shards 1 to count each have results and between them ran the expected number of tests."""
     lines = ["### UI tests, in shards"]
     found = {path.name[: -len("-summary.json")] for path in Path(folder).rglob("*-summary.json")}
-    missing = [f"iphone-{shard}" for shard in range(1, count + 1) if f"iphone-{shard}" not in found]
-    on_the_iphone = 0
+    missing = [f"{device}-{shard}" for shard in range(1, count + 1) if f"{device}-{shard}" not in found]
+    ran = 0
     totals = {"passedTests": 0, "failedTests": 0, "skippedTests": 0, "totalTestCount": 0}
     failures = []
     for path in sorted(Path(folder).rglob("*-summary.json")):
@@ -92,8 +93,8 @@ def summary(folder, count, expected):
             continue
         for key in totals:
             totals[key] += result.get(key, 0)
-        if name.startswith("iphone-"):
-            on_the_iphone += result.get("totalTestCount", 0)
+        if name.startswith(f"{device}-"):
+            ran += result.get("totalTestCount", 0)
         took = ""
         if "startTime" in result and "finishTime" in result:
             took = f", {(result['finishTime'] - result['startTime']) / 60:.0f} minutes"
@@ -111,9 +112,9 @@ def summary(folder, count, expected):
     lines.append(
         f"\nIn all: {totals['passedTests']} passed, {totals['failedTests']} failed, {totals['skippedTests']} skipped "
         f"of {totals['totalTestCount']}")
-    complete = not missing and on_the_iphone == expected
+    complete = not missing and ran == expected
     if not complete:
-        lines.append(f"\nThe iPhone's shards ran {on_the_iphone} of the {expected} UI tests.")
+        lines.append(f"\nThe {device}'s shards ran {ran} of the {expected} UI tests.")
     if failures:
         lines += ["", "Failures:"] + failures
     return "\n".join(lines), complete
@@ -128,8 +129,8 @@ def main(arguments):
         TIMINGS.write_text(json.dumps(updated(old, found, tests()), indent=2) + "\n")
         print(f"{len(found)} tests' times into {TIMINGS.relative_to(ROOT)}")
         return
-    if arguments[:1] == ["--summary"] and len(arguments) == 3 and arguments[2].isdigit():
-        text, complete = summary(arguments[1], int(arguments[2]), len(tests()))
+    if arguments[:1] == ["--summary"] and len(arguments) == 4 and arguments[2].isdigit():
+        text, complete = summary(arguments[1], int(arguments[2]), len(tests()), arguments[3])
         if "GITHUB_STEP_SUMMARY" in os.environ:
             with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
                 out.write(text + "\n")
