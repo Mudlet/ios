@@ -52,6 +52,7 @@ final class WalkUITests: FirstUseUITests {
         print("walk mark: \(text)")
     }
 
+    @MainActor
     func waitForLog(_ text: String, timeout: TimeInterval) -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
