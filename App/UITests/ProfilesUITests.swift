@@ -153,12 +153,14 @@ final class ProfilesUITests: UITestCase {
         scrollTo(row, in: app)
         swipe(row, for: "Edit", in: app)
         let whileOpen = app.staticTexts["A game's proxy can be set while the game is open."]
+        // Both ways, as one swipe of an iPad's sheet, shorter than a phone's screen, can take a row from under its foot
+        // to past its top
         scrollTo(whileOpen, in: app)
+        scrollEitherWay(to: whileOpen, in: app)
         XCTAssertTrue(whileOpen.waitForExistence(timeout: 10))
         // Under it, and not there at the largest text size until scrolled to
         let password = app.secureTextFields["Proxy password"]
         scrollTo(password, in: app)
-        // On an iPad's sheet, shorter than a phone's screen, one swipe can take it from under the foot to past the top
         scrollEitherWay(to: password, in: app)
         XCTAssertTrue(password.exists)
         XCTAssertFalse(app.switches["Connect through a proxy"].exists)
