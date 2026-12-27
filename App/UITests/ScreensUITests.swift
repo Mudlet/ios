@@ -129,6 +129,15 @@ final class ScreensUITests: UITestCase {
     }
 
     @MainActor
+    func testABindingOnHelpsKeyRunsInPlaceOfHelp() throws {
+        let app = launch(["-uiTestScreen", "gameBindsHelpsKey"])
+        XCTAssertTrue(app.buttons["Scripts of Fake"].waitForExistence(timeout: 30))
+        app.pressHelpKey()
+        XCTAssertTrue(app.staticTexts["bow"].waitForExistence(timeout: 10), "the binding's command")
+        XCTAssertFalse(app.navigationBars["Help and about"].exists)
+    }
+
+    @MainActor
     func testCommandEOpensTheScriptLibraryAndEscapeClosesIt() throws {
         let app = launch(["-uiTestScreen", "game"])
         let scripts = app.buttons["Scripts of Fake"]

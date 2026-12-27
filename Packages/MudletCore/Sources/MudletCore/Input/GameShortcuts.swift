@@ -1,7 +1,7 @@
 /// What a keyboard shortcut on the game screen does.
 public enum GameShortcut: Sendable, Hashable, CaseIterable {
     case scripts, settings, games, disconnect, reconnect
-    case search, history, nextGame, previousGame, complete, earlierCommand, laterCommand, caret
+    case search, history, nextGame, previousGame, complete, earlierCommand, laterCommand, help, caret
 }
 
 /// The game screen's keyboard shortcuts (Android's `ui/game/KeyboardShortcuts`). The main window's are desktop Mudlet's
@@ -58,6 +58,8 @@ public enum GameShortcuts {
         if caretKey != .tab { items.append(Shortcut(action: .complete, usage: Usage.tab, held: [])) }
         items.append(Shortcut(action: .earlierCommand, usage: Usage.upArrow, held: []))
         items.append(Shortcut(action: .laterCommand, usage: Usage.downArrow, held: []))
+        // The app's own. Not Command+?, which iPadOS keeps for its Help menu
+        items.append(Shortcut(action: .help, usage: letter("h"), held: [.shift, .command]))
         switch caretKey {
         case .none: break
         case .tab: items.append(Shortcut(action: .caret, usage: Usage.tab, held: []))

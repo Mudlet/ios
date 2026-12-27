@@ -67,7 +67,7 @@ extension XCUIApplication {
         send(Self.usage(key), file: file, line: line)
     }
 
-    /// Shift-Command-H, the app's Help menu's key (`GameCommands`)
+    /// Shift-Command-H, the app's Help menu's key (`GameShortcuts`)
     @MainActor
     func pressHelpKey(file: StaticString = #filePath, line: UInt = #line) {
         pressKey("h", modifierFlags: [.shift, .command], file: file, line: line)

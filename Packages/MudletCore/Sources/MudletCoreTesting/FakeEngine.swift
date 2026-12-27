@@ -38,6 +38,8 @@ public final class FakeEngine: IEngine {
     public private(set) var mainWindowDevice = MainWindowDevice()
     /// The keys a binding of the profile takes, which pressKey runs; any other it gives back as noBinding
     public var keyBindings: Set<KeyBinding> = []
+    /// The command each of the bindings sends, if any
+    public var boundCommand: String?
     public var proxySettings = Proxy()
     /// proxy() refuses, as an engine that could not read it
     public var refusesProxy = false
@@ -363,7 +365,9 @@ public final class FakeEngine: IEngine {
 
     public func pressKey(_ key: Int, modifiers: Int, text: String?) throws(EngineRefusal) -> KeyPressResult {
         calls.append("pressKey(\(key), \(modifiers), \(text ?? "nil"))")
-        return keyBindings.contains(KeyBinding(key: key, modifiers: modifiers)) ? .bindingRan : .noBinding
+        guard keyBindings.contains(KeyBinding(key: key, modifiers: modifiers)) else { return .noBinding }
+        if let boundCommand { send(boundCommand) }
+        return .bindingRan
     }
 
     public func mapPointer(_ event: PointerEvent) throws(EngineRefusal) { guard let map else { throw refuse() }; try map.pointer(.mapper, event: event) }

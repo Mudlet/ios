@@ -58,14 +58,17 @@ struct GameCommands: Commands {
 
     var body: some Commands {
         // The app's Help menu: one item for the start screen and the game screen, where a key on the game menu's item
-        // would work only while that menu is open. Not Command-?, which iPadOS keeps for opening the menu itself
+        // would work only while that menu is open
         CommandGroup(replacing: .help) {
             Button {
                 openAbout?()
             } label: {
                 Text(.aboutTitle)
             }
-            .keyboardShortcut("h", modifiers: [.shift, .command])
+            // Not while the front game binds it: a menu's key would beat the binding (`BoundKeys`)
+            .keyboardShortcut(
+                shown?.game.keyBindings.contains { $0 == GameShortcuts.binding(.help) } == true ? nil : .game(.help)
+            )
             .disabled(openAbout == nil || aboutBlocked == true)
         }
         // SwiftUI's: MudletCore has a CommandMenu of its own, the packages' commands

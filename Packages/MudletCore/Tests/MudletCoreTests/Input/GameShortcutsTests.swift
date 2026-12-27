@@ -58,7 +58,7 @@ import Testing
         #expect(
             actions(.none) == [
                 .scripts, .settings, .games, .disconnect, .reconnect, .search, .history, .nextGame,
-                .previousGame, .complete, .earlierCommand, .laterCommand,
+                .previousGame, .complete, .earlierCommand, .laterCommand, .help,
             ])
         #expect(shortcut(.search, .none) == .init(action: .search, usage: letter("f"), held: [.command]))
         #expect(shortcut(.history, .none) == .init(action: .history, usage: letter("r"), held: [.control]))
@@ -68,6 +68,7 @@ import Testing
         #expect(shortcut(.complete, .none) == .init(action: .complete, usage: Usage.tab, held: []))
         #expect(shortcut(.earlierCommand, .none) == .init(action: .earlierCommand, usage: Usage.upArrow, held: []))
         #expect(shortcut(.laterCommand, .none) == .init(action: .laterCommand, usage: Usage.downArrow, held: []))
+        #expect(shortcut(.help, .none) == .init(action: .help, usage: letter("h"), held: [.shift, .command]))
     }
 
     @Test func aKeyTheCaretTakesIsListedAsTheCaretsAlone() {

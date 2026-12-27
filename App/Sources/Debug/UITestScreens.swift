@@ -66,6 +66,23 @@
                     }
                     .environment(context.engine))
             },
+            "gameBindsHelpsKey": { context in
+                // Logged in once only, as the host makes the screen again on each update
+                if let fake = context.game.engine as? FakeEngine, fake.sent.isEmpty,
+                    let help = GameShortcuts.binding(.help)
+                {
+                    fake.send("Ann")
+                    fake.sendHidden("secret")
+                    fake.keyBindings = [help]
+                    fake.boundCommand = "bow"
+                    context.game.keyBindings([help])
+                }
+                return AnyView(
+                    NavigationStack {
+                        GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
+                    }
+                    .environment(context.engine))
+            },
             "gameRefusedCertificate": { context in
                 context.game.certificateRefused(
                     RefusedCertificate(issuedTo: "other.example", serial: "02", others: true))
