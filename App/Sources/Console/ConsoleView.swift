@@ -176,6 +176,7 @@ struct ConsoleView: View {
             .onScrollPhaseChange { old, new, context in
                 // A touch's, VoiceOver's or a keyboard's scroll, which animate, as the app's own scrolls do not
                 let moving: [ScrollPhase] = [.interacting, .decelerating, .animating]
+                if new == .animating { laidOut.animatedFrom = (context.geometry.contentOffset.y, .now) }
                 if moving.contains(new) && !moving.contains(old) {
                     playerScrolling = true
                     placed = true
@@ -184,7 +185,7 @@ struct ConsoleView: View {
                     playerScrolling = false
                     setFollowing(Self.atBottom(context.geometry))
                     if following { scrollToNewest(proxy) }
-                    fitSpace(toStart: old == .animating && context.geometry.contentOffset.y <= 0)
+                    fitSpace(toStart: old == .animating && laidOut.wentToStart(context.geometry))
                 }
             }
             .onChange(of: following, initial: true) {
@@ -668,6 +669,8 @@ private struct ConsoleLinkTaps: ViewModifier {
 private final class LaidOut {
     /// As the view's state it would be one layout late, and a long game's first would lay out every line
     var whole = WholeLines()
+    /// Where an animated scroll began, and when
+    var animatedFrom = (offset: CGFloat.zero, at: ContinuousClock.now)
     /// The space held for the lines older than the whole ones; nil until the newest line is followed with some
     private(set) var space: CGFloat?
     /// The first whole line as the space was measured
@@ -687,6 +690,14 @@ private final class LaidOut {
     var pressedAt: MouseSelection.ScrolledTo?
     /// Where the lines are while the mouse is dragged, by their numbers
     var drawn: [Int64: DrawnLine] = [:]
+
+    /// Whether the animated scroll that ended here went to the text's start at once. One of a page after another, as a
+    /// key held down makes, ends there too where the older lines have too little space, short of lines not yet shown:
+    /// no key turns twenty pages a second.
+    func wentToStart(_ now: ScrollGeometry) -> Bool {
+        let pages = (animatedFrom.offset - now.contentOffset.y) / max(now.containerSize.height, 1)
+        return now.contentOffset.y <= 0 && pages > 20 * ((ContinuousClock.now - animatedFrom.at) / .seconds(1))
+    }
 
     /// Holds space for this many older lines, above the first of the whole ones. Kept until that is another or the
     /// lines' height is, by a tenth: each line that comes changes the average a little, which times thousands would move
