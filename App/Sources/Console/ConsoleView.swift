@@ -230,10 +230,11 @@ struct ConsoleView: View {
             .task { await bringBack(proxy) }
             // The scroll that would say where it ended goes with the view
             .onDisappear {
+                let seeking = sought != nil
                 sought = nil
                 guard playerScrolling else { return }
                 playerScrolling = false
-                setFollowing(laidOut.atBottom)
+                if !seeking { setFollowing(laidOut.atBottom) }
             }
             .onChange(of: jumpRequests) { jumpToNewest(proxy) }
             .onChange(of: searchSteps) {
@@ -626,6 +627,7 @@ struct ConsoleView: View {
     /// Scrolls to the line a search found
     private func seek(_ proxy: ScrollViewProxy) async {
         guard let line = sought else { return }
+        let wasAtBottom = laidOut.atBottom
         var inView: Set<Int> = []
         // More than once, as bringBack: in a long game the heights guessed put the line many screens away, and those of
         // its neighbours keep it from the middle
@@ -638,6 +640,8 @@ struct ConsoleView: View {
         sought = nil
         placed = true
         if let top = laidOut.top { place.shows(top: top, clears: game.clears) }
+        // As a player's scroll to the end. A line found in what already showed is not scrolled away by new text
+        if laidOut.atBottom, !wasAtBottom { setFollowing(true) }
     }
 
     /// The player, or the console, goes elsewhere than the line a search found
