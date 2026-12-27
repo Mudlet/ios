@@ -426,7 +426,7 @@ struct ScreenChecksTests {
             ("variables", "Variables", nil), ("errorConsole", "Error Console", nil),
             ("triggerFromLine", "Make a Trigger", nil),
             ("packages", "Delete old profiles", "Packages"), ("packagesExplore", "Enable accessibility", "Packages"),
-            ("packagesUpdates", "Generic Mapper", "Packages"),
+            ("packagesUpdates", "Generic Mapper", "Packages"), ("packageDetail", "Commands", nil),
             ("history", "Command history", nil), ("map", "Find a room", nil), ("mapAutoDownload", "No map yet", nil),
             ("game", "Welcome to Fake MUD!", nil), ("gameScriptWindows", "say hello", nil),
             ("gameLinkNotSent", "This link sends", nil),

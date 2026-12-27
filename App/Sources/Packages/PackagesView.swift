@@ -375,7 +375,9 @@ struct PackageRow: View {
                     .font(.footnote)
                 if !description.isEmpty {
                     // Whole at the accessibility sizes, where three lines hold a few words
-                    Text(verbatim: description).font(.footnote).lineLimit(typeSize.isAccessibilitySize ? nil : 3)
+                    Text(verbatim: MarkdownBlock.summary(of: description))
+                        .font(.footnote)
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 3)
                 }
             }
         }
@@ -413,20 +415,21 @@ struct PackageDetailView: View {
         List {
             Section {
                 LabeledContent {
-                    Text(verbatim: package.name)
+                    // LabeledContent's secondary value falls short of the contrast the audit asks
+                    Text(verbatim: package.name).foregroundStyle(.primary)
                 } label: {
                     Text(.packagesName)
                 }
                 if !package.version.isEmpty {
                     LabeledContent {
-                        Text(verbatim: package.version)
+                        Text(verbatim: package.version).foregroundStyle(.primary)
                     } label: {
                         Text(.packagesVersion)
                     }
                 }
                 if !package.author.isEmpty {
                     LabeledContent {
-                        Text(verbatim: package.author)
+                        Text(verbatim: package.author).foregroundStyle(.primary)
                     } label: {
                         Text(.packagesAuthor)
                     }
@@ -434,7 +437,7 @@ struct PackageDetailView: View {
             }
             if !package.description.isEmpty {
                 Section {
-                    Text(Self.markdown(package.description)).textSelection(.enabled)
+                    PackageDescriptionView(markdown: package.description)
                 }
             }
             Section {
@@ -444,12 +447,6 @@ struct PackageDetailView: View {
             }
         }
         .navigationTitle(Text(verbatim: package.title.isEmpty ? package.name : package.title))
-    }
-
-    /// The package's Markdown, or its text as it is where it is not Markdown Foundation reads
-    static func markdown(_ text: String) -> AttributedString {
-        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
-        return (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
     }
 }
 
