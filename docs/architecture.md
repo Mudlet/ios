@@ -1416,7 +1416,8 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
 - In a debug build, the developers' Self-test (`App/Sources/Support/SelfTestView.swift`, MudletCore's `SelfTest`)
   opens from a button under the games, or from its profile's Play, as on Android: `AppEngine` gives the `Self-test`
   profile a frontend that feeds the self-test's screen, not a game, and passes it the engine's statuses.
-- The editor (`ProfileEditor.swift`, a sheet) asks for what connecting needs: a new game's name, which cannot change
+- The editor (`ProfileEditor.swift`, a sheet, on an iPad as large as a page as the other sheets of many rows are,
+  `pageSheet`) asks for what connecting needs: a new game's name, which cannot change
   later as the engine keeps the name a profile was created with, the address, port and TLS, then the character and
   password it logs in with and Reconnect automatically. The name is checked as the engine checks it
   (`Profile.newNameProblem`) and a refusal shows the engine's reason, in its English, as on Android. While Save is off,

@@ -235,6 +235,7 @@ private struct AboutScreen: ViewModifier {
                         }
                     }
             }
+            .pageSheet()
         }
     }
 

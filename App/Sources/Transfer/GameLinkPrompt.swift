@@ -120,6 +120,7 @@ private struct TransferHost: ViewModifier {
                 ProfileEditor(engine: transfers.engine, profile: nil, draft: draft.profile)
                     .transferHost()
                     .environment(transfers)
+                    .pageSheet()
             }
     }
 
