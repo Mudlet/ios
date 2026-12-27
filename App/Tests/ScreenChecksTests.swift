@@ -203,6 +203,32 @@ struct ScreenChecksTests {
         #expect(findings.isEmpty, "\(findings)")
     }
 
+    // A new timer starts off, as on the desktop: a player who made one and saved it is told, and can switch it on there
+    @Test(arguments: ScriptEditorDesign.allCases)
+    func aNewTimersPageAndItsSavedNoticeSayItIsOff(_ design: ScriptEditorDesign) async throws {
+        let context = try ScreenHost.context()
+        context.engine.settings.set(AppSetting.scriptEditorDesign, design)
+        let engine = context.game.engine
+        let library = ScriptLibrary(engine: engine)
+        let key = try #require(library.add(.timer, parent: 0, folder: false, name: "Tick"))
+        if let added = library.notices.first { library.shown(added) }
+        var item = try #require(library.item(key))
+        item.timer.time = 2_000
+        library.edit(item)
+        library.apply(key)
+        let screen = ScriptLibraryView(
+            library: library, variables: LuaVariables(engine: engine), errors: ErrorConsole(engine: engine),
+            start: [.item(key)]
+        )
+        .environment(context.engine)
+        .environment(\.toastStaysForTests, true)
+        let (elements, _) = try await ScreenHost.show(screen, .plain, ready: "Saved")
+        #expect(elements.contains { $0.label == "Saved “Tick”, which is switched off" }, "\(elements)")
+        // On its second tab in Workbench
+        guard design != .workbench else { return }
+        #expect(elements.contains { $0.label.contains("It is off, and does nothing until") }, "\(elements)")
+    }
+
     // The whole label, 120 points across or more, and not its text, some 35, which has the label's identifier too, for
     // the UI tests' audit
     @Test func aScriptsLabelIsOneElement() async throws {

@@ -156,6 +156,64 @@ import Testing
         #expect(library.lists[.timer]?.first?.rowStatus(children: 0) == nil)
     }
 
+    @Test func switchingAnItemOnFromItsPageSavesWhatItShowsAndOffDoesNot() throws {
+        library.ask(.trigger)
+        library.open(hitKey)
+        var draft = try #require(library.item(hitKey))
+        draft.name = "Hit"
+        library.edit(draft)
+        library.enableAsShown(hitKey, false)
+        #expect(library.saved[hitKey]?.name == "You hit")
+        #expect(library.saved[hitKey]?.enabled == false)
+        #expect(library.drafts[hitKey]?.name == "Hit")
+        library.enableAsShown(hitKey, true)
+        #expect(library.saved[hitKey]?.name == "Hit")
+        #expect(library.saved[hitKey]?.enabled == true)
+        #expect(library.drafts[hitKey] == nil)
+        guard case .applied(_, let previous, _) = library.notices.last else {
+            Issue.record("no Undo offered")
+            return
+        }
+        library.undo(previous)
+        #expect(library.saved[hitKey]?.name == "You hit")
+        #expect(library.saved[hitKey]?.enabled == false, "one Undo for the one tap")
+        // An apply refused since leaves that Undo, and what it takes back
+        library.edit(draft)
+        library.enableAsShown(hitKey, true)
+        engine.scripts.refusesEdits = "it would call itself"
+        draft.name = "Hit again"
+        library.edit(draft)
+        #expect(!library.apply(hitKey))
+        engine.scripts.refusesEdits = nil
+        library.undo(previous)
+        #expect(library.saved[hitKey]?.enabled == false)
+        library.discard(hitKey)
+        // An Undo refused leaves the item on
+        library.edit(draft)
+        library.enableAsShown(hitKey, true)
+        engine.scripts.refusesEdits = "it would call itself"
+        library.undo(previous)
+        #expect(library.saved[hitKey]?.name == "Hit again")
+        #expect(library.saved[hitKey]?.enabled == true)
+        engine.scripts.refusesEdits = nil
+        // One the game's Lua switched on before the tap stays on
+        library.enable(hitKey, false)
+        draft.name = "Hit"
+        library.edit(draft)
+        try engine.enableScriptItem(.trigger, item: hitKey.id, enabled: true)
+        library.enableAsShown(hitKey, true)
+        library.undo(previous)
+        #expect(library.saved[hitKey]?.enabled == true)
+        library.enable(hitKey, false)
+        draft.name = "Hit"
+        // Switched by the player since, it stays as they have it
+        library.edit(draft)
+        library.enableAsShown(hitKey, true)
+        library.enable(hitKey, true)
+        library.undo(previous)
+        #expect(library.saved[hitKey]?.enabled == true)
+    }
+
     @Test func switchingAFolderOffIdlesWhatIsInIt() {
         library.ask(.trigger)
         library.enable(ScriptItemKey(.trigger, combat), false)

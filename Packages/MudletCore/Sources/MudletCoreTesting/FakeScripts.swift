@@ -13,6 +13,8 @@ public final class FakeScripts {
     public var luaCheck: (String) -> LuaProblem? = { _ in nil }
     /// The folders of modules, which are neither moved nor deleted
     public var pinned: Set<ScriptItemKey> = []
+    /// Why an edit is refused, while set
+    public var refusesEdits: String?
     /// The tables IEngine.variables lists, by path, the globals under none
     public var variables: [[VariableKey]: Variables] = [:]
 
@@ -83,6 +85,7 @@ public final class FakeScripts {
 
     func edit(_ kind: ScriptItemKind, _ id: Int, fields: [String: Variant]) throws(EngineRefusal) {
         let item = try find(kind, id)
+        if let refusesEdits { throw EngineRefusal(refusesEdits) }
         var merged = try self.fields(kind, id)
         merged.merge(fields) { $1 }
         var edited = ScriptItem(kind: kind, fields: merged)

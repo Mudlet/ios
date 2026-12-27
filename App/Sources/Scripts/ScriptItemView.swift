@@ -82,8 +82,12 @@ struct ScriptItemView: View {
         .sheet(isPresented: $moving) {
             ScriptMoveSheet(moves: moves)
         }
-        // Read again though there is a draft, which is kept: the game's scripts may have changed the item since
-        .onAppear { library.open(key) }
+        // Read again though there is a draft, which is kept: the game's scripts may have changed the item since, or
+        // switched it, which the list says
+        .onAppear {
+            library.open(key)
+            library.ask(key.kind)
+        }
     }
 
     private func form(_ item: ScriptItem) -> some View {
@@ -104,6 +108,7 @@ struct ScriptItemView: View {
                 }
                 RecipeOverview(library: library, item: item)
             } else {
+                Section { ScriptItemSwitch(library: library, item: item) }
                 ScriptNameField(name: binding.name)
                 ScriptModuleNote(moves: moves)
                 ScriptKindFields(item: binding, siblings: library.lists[key.kind] ?? [])
@@ -116,19 +121,29 @@ struct ScriptItemView: View {
 
 }
 
-/// An item's switch, on the pages of the designs that have it there
+/// An item's switch, first on its page, as a new timer, toolbar or button starts off, as on the desktop, and Apply
+/// leaves it so
 struct ScriptItemSwitch: View {
     let library: ScriptLibrary
     let item: ScriptItem
 
     var body: some View {
         // The list's, which follows a switch at once, as the item's own changes only once it is opened again
-        let enabled = library.lists[item.kind]?.first { $0.id == item.id }?.enabled ?? item.enabled
-        Toggle(isOn: Binding(get: { enabled }, set: { library.enable(item.key, $0) })) {
+        let listed = library.lists[item.kind]?.first { $0.id == item.id }
+        let enabled = listed?.enabled ?? item.enabled
+        // A button switched on in a toolbar that is still off, as each starts
+        let idle = listed.map { $0.enabled && !$0.active && $0.error.isEmpty } ?? false
+        Toggle(isOn: Binding(get: { enabled }, set: { library.enableAsShown(item.key, $0) })) {
             Text(.workbenchOn)
             // Color.primary: in a switch's second line, .primary is grey and fails the audit's contrast
-            Text(.workbenchOnHint).foregroundStyle(Color.primary)
+            Text(idle ? .scriptsRowIdle : hint(enabled)).foregroundStyle(Color.primary)
         }
+    }
+
+    private func hint(_ enabled: Bool) -> LocalizedStringResource {
+        // Mudlet runs a script's Lua as it is saved, on or off
+        if item.kind == .script { return enabled ? .scriptsOnHintScript : .scriptsOffHintScript }
+        return enabled ? .workbenchOnHint : .scriptsOffHint
     }
 }
 

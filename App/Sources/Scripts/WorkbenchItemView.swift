@@ -70,8 +70,12 @@ struct WorkbenchItemView: View {
         .sheet(isPresented: $moving) {
             ScriptMoveSheet(moves: moves)
         }
-        // Read again though there is a draft, which is kept: the game's scripts may have changed the item since
-        .onAppear { library.open(key) }
+        // Read again though there is a draft, which is kept: the game's scripts may have changed the item since, or
+        // switched it, which the list says
+        .onAppear {
+            library.open(key)
+            library.ask(key.kind)
+        }
     }
 
     /// Puts the keyboard away where it leaves no room to say why what was just applied does not run; elsewhere the

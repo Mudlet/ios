@@ -249,9 +249,9 @@ private struct OnePageHeading: View {
     }
 }
 
-/// An item unfolded: its name with a button that folds it, why it does not run, what its kind has and its Lua, and for a
-/// trigger the rest of its options behind a button. Done folds it, which applies it; Discard drops what was changed;
-/// Move puts it in another folder, or a step up or down; Delete hides it with Undo offered.
+/// An item unfolded: its name with a button that folds it, why it does not run, its switch, what its kind has and its
+/// Lua, and for a trigger the rest of its options behind a button. Done folds it, which applies it; Discard drops what
+/// was changed; Move puts it in another folder, or a step up or down; Delete hides it with Undo offered.
 private struct OnePageItem: View {
     let library: ScriptLibrary
     let key: ScriptItemKey
@@ -271,6 +271,7 @@ private struct OnePageItem: View {
                 if let error = library.saved[key]?.error, !error.isEmpty {
                     ScriptItemNotice(error: error)
                 }
+                ScriptItemSwitch(library: library, item: item)
             }
             ScriptNameField(name: binding.name)
             ScriptModuleNote(moves: moves)
