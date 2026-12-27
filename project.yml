@@ -41,8 +41,12 @@ targets:
       - path: App/Resources
         excludes:
           - Games/**
+          - Dictionaries/**
       # A folder, so the bundle keeps Games/games.json and Games/icons/ as ListedGames looks for them
       - path: App/Resources/Games
+        type: folder
+      # A folder, as MudletEngine names it to Mudlet, whose Hunspell reads files alone
+      - path: App/Resources/Dictionaries
         type: folder
       - path: docs/release-notes.md
         buildPhase: resources

@@ -120,6 +120,20 @@
       ]
     },
     {
+      "id": "en-us-dictionary",
+      "group": "native",
+      "name": "English spelling dictionary",
+      "version": "2007-08-29",
+      "licence": "LGPL-2.1-or-later AND BSD-3-Clause",
+      "texts": [
+        "LGPL-2.1-or-later"
+      ],
+      "copyright": "Copyright Kevin Atkinson\nCopyright 1993, Geoff Kuenning, Granada Hills, CA",
+      "url": "http://wordlist.aspell.net/",
+      "source": "https://github.com/Mudlet/Mudlet/tree/development/src",
+      "ownText": true
+    },
+    {
       "id": "sqlite",
       "group": "native",
       "name": "SQLite",
