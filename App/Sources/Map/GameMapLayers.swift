@@ -29,6 +29,8 @@ struct GameMapLayers<Console: View>: View {
     let focusRequests: Int
     /// The game's own input line has the keyboard
     let typing: Bool
+    /// The room search's key in the map beside the text: two owners of a key command leave which one runs to chance
+    let besideSearchKey: KeyboardShortcut?
     let hideCorner: () -> Void
     let console: Console
 
@@ -41,7 +43,8 @@ struct GameMapLayers<Console: View>: View {
     init(
         model: AppMapModel, foreground: Int, background: Int, behindText: Bool, inCorner: Bool, besideText: Bool,
         scriptMapper: Bool, scriptMapperDrawn: Bool, placement: Binding<MapPlacement>, windows: [CGRect] = [],
-        focusRequests: Int = 0, typing: Bool = false, hideCorner: @escaping () -> Void,
+        focusRequests: Int = 0, typing: Bool = false, besideSearchKey: KeyboardShortcut? = nil,
+        hideCorner: @escaping () -> Void,
         @ViewBuilder console: () -> Console
     ) {
         self.model = model
@@ -56,6 +59,7 @@ struct GameMapLayers<Console: View>: View {
         self.windows = windows
         self.focusRequests = focusRequests
         self.typing = typing
+        self.besideSearchKey = besideSearchKey
         self.hideCorner = hideCorner
         self.console = console()
     }
@@ -70,7 +74,7 @@ struct GameMapLayers<Console: View>: View {
                 consoleArea(layers)
                 if layers.place == .beside {
                     Divider()
-                    MapScreen(model: model, besideText: true)
+                    MapScreen(model: model, searchKey: besideSearchKey)
                         .frame(width: CGFloat(layers.besideWidth))
                         .background(Color.black)
                         .accessibilityElement(children: .contain)

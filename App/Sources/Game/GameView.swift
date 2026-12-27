@@ -154,6 +154,9 @@ struct GameView: View {
                     scriptMapperDrawn: scriptMapperDrawn,
                     placement: $map.placement, windows: windowsOverConsole,
                     focusRequests: mapFocusRequests, typing: lineHasFocus,
+                    // A binding on it comes first, as on the history's
+                    besideSearchKey: game.keyBindings.contains { $0 == GameShortcuts.binding(.findRoom) }
+                        ? nil : .game(.findRoom),
                     hideCorner: {
                         engine.settings.set(AppSetting.mapInCorner, false)
                         cornerHidden = true
