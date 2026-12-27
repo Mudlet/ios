@@ -47,7 +47,7 @@ struct ConsoleView: View {
     // Whether the view shows `place`: it opens at the newest line, which a player scrolled back is not at
     @State private var placed = false
     @State private var playerScrolling = false
-    /// The line a search found, which new text does not scroll away until the player moves the text
+    /// The line a search found, until the view shows it
     @State private var sought: Int?
     @State private var seeks = 0
     @State private var pinchFrom: Int?
@@ -191,7 +191,7 @@ struct ConsoleView: View {
                 guard !playerScrolling, placed || following else { return }
                 if end.atBottom {
                     // A drag of the mouse that scrolls up is within the slack at first
-                    if !dragging, sought == nil { setFollowing(true) }
+                    if !dragging { setFollowing(true) }
                 } else if following {
                     // New lines, a keyboard or a pinch moved the bottom: still followed
                     scrollToNewest(proxy)
@@ -245,12 +245,6 @@ struct ConsoleView: View {
                 seeks += 1
             }
             .task(id: seeks) { await seek(proxy) }
-            // The search is closed, or its text emptied. A scroll to its line still under way goes on
-            .onChange(of: searchQuery.isEmpty) { _, ended in
-                guard ended, placed, sought != nil else { return }
-                leaveSought()
-                if laidOut.atBottom { setFollowing(true) }
-            }
             .onGeometryChange(for: CGSize.self) {
                 $0.size
             } action: {
@@ -401,7 +395,7 @@ struct ConsoleView: View {
         laidOut.drag = nil
         laidOut.drawn = [:]
         dragging = false
-        if laidOut.atBottom, sought == nil { setFollowing(true) }
+        if laidOut.atBottom { setFollowing(true) }
     }
 
     /// The caret's line's text
@@ -608,16 +602,17 @@ struct ConsoleView: View {
 
     /// Scrolls to the line a search found
     private func seek(_ proxy: ScrollViewProxy) async {
-        guard let line = sought, !placed else { return }
+        guard let line = sought else { return }
         var inView: Set<Int> = []
         // More than once, as bringBack: in a long game the heights guessed put the line many screens away, and those of
         // its neighbours keep it from the middle
         for _ in 0..<20 {
             proxy.scrollTo(line, anchor: .center)
-            guard (try? await Task.sleep(for: .milliseconds(50))) != nil, sought == line, !placed else { return }
+            guard (try? await Task.sleep(for: .milliseconds(50))) != nil, sought == line else { return }
             if laidOut.inView.contains(line), laidOut.inView == inView { break }
             inView = laidOut.inView
         }
+        sought = nil
         placed = true
         if let top = laidOut.top { place.shows(top: top, clears: game.clears) }
     }
