@@ -93,7 +93,7 @@ struct ConsoleView: View {
                 WheelRoom($0)
             } action: { _, room in
                 wheelRoom = room
-                fitSpace(at: room.offset)
+                fitSpace()
             }
             .gesture(ConsoleWheelScroll { notches, shift, control in turned(notches, shift: shift, control: control) })
             .coordinateSpace(.named(Self.space))
@@ -117,6 +117,7 @@ struct ConsoleView: View {
                 laidOut.drag = nil
                 laidOut.drawn = [:]
                 dragged = nil
+                if !following { spaceFits = true }
             }
             // A script deleted the line being written: the next line takes its number, not its place in the selection
             .onChange(of: lastNumber) { _, last in cutSelection(to: last) }
@@ -141,7 +142,7 @@ struct ConsoleView: View {
             .onChange(of: caretLine) {
                 caretMenu = false
                 guard caret, let caretLine else { return }
-                if caretAt == game.lines.first?.id { spaceFits = true }
+                if let caretAt, caretAt == game.lines.first?.id { spaceFits = true }
                 // The last line is followed as new ones come; a line above it stays in view
                 setFollowing(caretAt == nil)
                 follow(caretLine, proxy)
@@ -183,6 +184,7 @@ struct ConsoleView: View {
                     playerScrolling = false
                     setFollowing(Self.atBottom(context.geometry))
                     if following { scrollToNewest(proxy) }
+                    fitSpace(toStart: old == .animating && context.geometry.contentOffset.y <= 0)
                 }
             }
             .onChange(of: following, initial: true) {
@@ -265,14 +267,15 @@ struct ConsoleView: View {
     private func text(_ rows: ConsoleRows) -> some View {
         let whole = laidOut.whole.among(game.lines.lazy.map(\.id), following: following)
         let older = game.lines[..<whole.lowerBound]
-        if following, let first = older.isEmpty ? nil : game.lines[whole.lowerBound].id {
+        if following {
             laidOut.holdSpace(
-                for: older.count, above: first, rowHeight: ConsoleMetrics.cell(font, points: points).height)
+                for: older.count, above: older.isEmpty ? nil : game.lines[whole.lowerBound].id,
+                rowHeight: ConsoleMetrics.cell(font, points: points).height)
         }
-        let holds = !older.isEmpty && (following || !spaceFits)
+        laidOut.hasOlder = !older.isEmpty
         return VStack(alignment: .leading, spacing: 0) {
             olderLines(following ? older.prefix(0) : older, rows)
-                .frame(height: holds ? laidOut.space : nil, alignment: .bottom)
+                .frame(height: following || !spaceFits ? laidOut.space : nil, alignment: .bottom)
             VStack(alignment: .leading, spacing: 0) {
                 rows.views(of: game.lines[whole])
             }
@@ -280,7 +283,7 @@ struct ConsoleView: View {
             .onGeometryChange(for: CGFloat.self) {
                 $0.size.height
             } action: { [count = whole.count] height in
-                laidOut.lineHeight = height / CGFloat(max(count, 1))
+                if height > 0 { laidOut.lineHeight = height / CGFloat(max(count, 1)) }
             }
             if !following {
                 ConsoleLineList(lines: game.lines[whole.upperBound...], rewrites: game.rewrites, rows: rows).equatable()
@@ -304,18 +307,25 @@ struct ConsoleView: View {
                 $0.size.height
             } action: { height in
                 laidOut.olderHeight = height
-                if let wheelRoom { fitSpace(at: wheelRoom.offset) }
+                fitSpace()
             }
     }
 
-    /// Near the first line: the space held for the older lines was a guess, which would end short of the first or go on
-    /// past it
-    private func fitSpace(at offset: Double) {
-        guard !following, !spaceFits, let space = laidOut.space, laidOut.olderHeight > 0 else { return }
+    /// Near the first line, has the older lines take the space they need: what was held for them was a guess, and would
+    /// end short of the first or go on past it. Not under a finger or an animated scroll, which it would end. `toStart`
+    /// is for one that went to the start of that space, as a tap on the clock has it: on to the first line.
+    private func fitSpace(toStart: Bool = false) {
+        // Listed only once the view is made again, with no height until then
+        guard !following, !spaceFits, !playerScrolling, let space = laidOut.space, var room = wheelRoom,
+            laidOut.olderHeight > 0 || !laidOut.hasOlder
+        else { return }
         let missing = laidOut.olderHeight - space
-        guard min(offset, offset + missing) < 2 * consoleSize.height else { return }
+        guard min(room.offset, room.offset + missing) < 2 * consoleSize.height else { return }
         spaceFits = true
-        if abs(missing) >= 1 { scroll.scrollTo(y: offset + missing) }
+        guard abs(missing) >= 1, !toStart else { return }
+        room.grow(above: missing)
+        wheelRoom = room
+        scroll.scrollTo(y: room.offset)
     }
 
     /// What makes the lines' rows. The game is read here and not in the function, which every row made calls: each would
@@ -328,7 +338,8 @@ struct ConsoleView: View {
             blinkText: game.blinkText, searchQuery: searchQuery, selection: dragged ?? place.selection,
             tellsPlaces: dragging,
             // Once, as it goes through all the lines kept
-            caret: caret ? caretLine : nil, caretMenu: caretMenu, read: readLine, searches: lineActions.search != nil,
+            caret: caret ? caretLine : nil, caretMenu: caretMenu, read: caret ? readLine : nil,
+            searches: lineActions.search != nil,
             makesTriggers: lineActions.makeTrigger != nil)
         let atCaret = ConsoleRow.Caret(menu: $caretMenu) { leaving in
             caretMenuLeaves = leaving
@@ -651,12 +662,13 @@ private struct ConsoleLinkTaps: ViewModifier {
 private final class LaidOut {
     /// As the view's state it would be one layout late, and a long game's first would lay out every line
     var whole = WholeLines()
-    /// The space held for the lines older than the whole ones; nil until the newest line is first followed
+    /// The space held for the lines older than the whole ones; nil until the newest line is followed with some
     private(set) var space: CGFloat?
     /// The first whole line as the space was measured, and whether by the height the whole lines have
     private var spaceIsAbove: (line: Int, measured: Bool)?
     /// The height the older lines take, as far as the list of them knows
     var olderHeight: CGFloat = 0
+    var hasOlder = false
     /// The whole lines' height each, on average; nil until they are laid out
     var lineHeight: CGFloat?
     /// The line at the view's top, by its id
@@ -672,7 +684,12 @@ private final class LaidOut {
 
     /// Holds space for this many older lines, above the first of the whole ones. Kept until that is another, as each
     /// line that comes changes the average a little, which times thousands would move the text by screens.
-    func holdSpace(for older: Int, above line: Int, rowHeight: CGFloat) {
+    func holdSpace(for older: Int, above line: Int?, rowHeight: CGFloat) {
+        guard let line else {
+            space = nil
+            spaceIsAbove = nil
+            return
+        }
         guard spaceIsAbove?.line != line || spaceIsAbove?.measured != (lineHeight != nil) else { return }
         spaceIsAbove = (line, lineHeight != nil)
         space = CGFloat(older) * (lineHeight ?? rowHeight)
@@ -720,12 +737,18 @@ private struct JumpPlace<Jump: View>: View {
 /// Where the console is scrolled to and how far it can go, which a wheel's turn moves within
 private struct WheelRoom: Equatable {
     var offset: Double
-    let ends: ClosedRange<Double>
+    private(set) var ends: ClosedRange<Double>
 
     init(_ geometry: ScrollGeometry) {
         offset = geometry.contentOffset.y
         let top = -geometry.contentInsets.top
         let bottom = geometry.contentSize.height - geometry.containerSize.height + geometry.contentInsets.bottom
         ends = top...max(top, bottom)
+    }
+
+    /// The text has grown by height above what shows
+    mutating func grow(above height: Double) {
+        offset = max(offset + height, ends.lowerBound)
+        ends = ends.lowerBound...max(ends.upperBound + height, ends.lowerBound)
     }
 }
