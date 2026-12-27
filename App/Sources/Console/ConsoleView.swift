@@ -189,8 +189,8 @@ struct ConsoleView: View {
                 // A drag from the bottom is still within its slack at first: the player's scroll decides once it ends
                 guard !playerScrolling, placed || following else { return }
                 if end.atBottom {
-                    // A drag of the mouse that scrolls up is within the slack at first
-                    if !dragging { setFollowing(true) }
+                    // A drag of the mouse, or a caret, that scrolls up is within the slack at first
+                    if !dragging && caretAt == nil { setFollowing(true) }
                 } else if following {
                     // New lines, a keyboard or a pinch moved the bottom: still followed
                     scrollToNewest(proxy)
@@ -230,6 +230,7 @@ struct ConsoleView: View {
             .task { await bringBack(proxy) }
             // The scroll that would say where it ended goes with the view
             .onDisappear {
+                laidOut.caretScroll?.cancel()
                 let seeking = sought != nil
                 sought = nil
                 guard playerScrolling else { return }
@@ -423,6 +424,7 @@ struct ConsoleView: View {
     }
 
     private func startCaret(_ proxy: ScrollViewProxy) {
+        laidOut.caretScroll?.cancel()
         caretAt = nil
         caretMenu = false
         guard caret else {
@@ -446,16 +448,14 @@ struct ConsoleView: View {
             return
         }
         laidOut.caretScroll = Task {
-            for _ in 0..<10 {
-                guard (try? await Task.sleep(for: .milliseconds(50))) != nil, caret, caretLine == line else { return }
-                let arrived = laidOut.has(line)
+            // More than once, as bringBack
+            for _ in 0..<20 {
+                guard (try? await Task.sleep(for: .milliseconds(50))) != nil else { return }
                 scroll(to: line, anchor: nil, proxy)
-                // VoiceOver's focus goes to no line that is not laid out
-                if arrived {
-                    readLine = line
-                    return
-                }
+                if line < 0 || laidOut.inView.contains(line) { break }
             }
+            // VoiceOver's focus goes to no line that is not laid out
+            readLine = line
         }
     }
 
@@ -581,6 +581,7 @@ struct ConsoleView: View {
     }
 
     private func jumpToNewest(_ proxy: ScrollViewProxy) {
+        laidOut.caretScroll?.cancel()
         placed = true
         sought = nil
         setFollowing(true)
