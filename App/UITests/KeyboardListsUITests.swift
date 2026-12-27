@@ -53,6 +53,8 @@ final class KeyboardListsUITests: UITestCase {
                 if !page.exists {
                     app.navigationBars.buttons.element(boundBy: 0).tap()
                     XCTAssertTrue(page.waitForExistence(timeout: 5))
+                    // A tap leaves no row with the focus, and the next arrow gives it to the link just opened again
+                    app.pressKey(arrow)
                 } else if !item.exists, !name.exists {
                     app.pressKey(.return)
                     XCTAssertTrue(item.waitForExistence(timeout: 5), "Return shows a heading's items again")

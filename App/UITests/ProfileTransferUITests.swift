@@ -148,8 +148,12 @@ final class ProfileTransferUITests: UITestCase {
             let app = launch(arguments)
             app.open(try XCTUnwrap(URL(string: "telnet://fake.example:4000")))
 
+            let form = app.navigationBars.matching(NSPredicate(format: "identifier BEGINSWITH 'New game'")).firstMatch
+            XCTAssertTrue(form.waitForExistence(timeout: 10))
             let check = element(app.staticTexts, "A link filled this in.")
-            XCTAssertTrue(check.waitForExistence(timeout: 10))
+            // Below the fold of an iPad's sheet at the largest text size
+            scrollTo(check, in: app)
+            XCTAssertTrue(check.exists)
             if suffix.isEmpty {
                 XCTAssertEqual(app.textFields["Address"].value as? String, "fake.example")
                 XCTAssertEqual(app.textFields["Name"].value as? String, "Fake")
