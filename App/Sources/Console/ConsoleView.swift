@@ -304,6 +304,7 @@ struct ConsoleView: View {
         // Once, as it goes through all the lines kept
         let boxed = caret ? caretLine : nil
         let selection = dragged ?? place.selection
+        let read = readLine
         let atCaret =
             boxed == nil
             ? nil
@@ -318,7 +319,8 @@ struct ConsoleView: View {
             return ConsoleRow(
                 line: line, number: number, colors: colors, links: links, timeStamps: timeStamps, blinkText: blinkText,
                 searchQuery: searchQuery, selected: selection?.contains(number) == true, tellsPlace: dragging,
-                caret: line.id == boxed ? atCaret : nil, actions: lineActions, readLine: readLine
+                caret: line.id == boxed ? atCaret : nil, actions: lineActions, readLine: readLine,
+                isRead: line.id == read
             ) {
                 laidOut.drawn[number] = $0
             }
