@@ -152,11 +152,11 @@ struct ConsoleView: View {
             }
             // Putting the older lines' space right scrolls to where the text was before the caret's own scroll
             .task(id: refits) {
-                if caret, laidOut.atCaret, caretAt != nil, let caretLine { follow(caretLine, proxy) }
+                if caret, laidOut.atCaret, caretAt != nil, let caretLine { proxy.scrollTo(caretLine) }
             }
             // Where the older lines have the space they take, the oldest would pull the text up with them as they go
             .onChange(of: [game.clears, game.lines.first?.id]) { old, new in
-                if old[0] == new[0] && !following && spaceFits && laidOut.olderHeight > 0 {
+                if old[0] == new[0] && !following && spaceHeld == nil && laidOut.olderHeight > 0 {
                     (spaceFits, spaceRefit) = (false, laidOut.olderHeight)
                 }
             }
@@ -225,6 +225,7 @@ struct ConsoleView: View {
             .onChange(of: searchSteps) {
                 guard let searchFound else { return }
                 placed = true
+                laidOut.atCaret = false
                 spaceFits = true
                 setFollowing(false)
                 proxy.scrollTo(searchFound, anchor: .center)
@@ -343,7 +344,7 @@ struct ConsoleView: View {
             laidOut.olderHeight > 0 || !laidOut.hasOlder
         else { return }
         let missing = laidOut.olderHeight - space
-        if min(room.offset, room.offset + missing) < 2 * consoleSize.height {
+        if min(room.offset, room.offset + missing) < 4 * consoleSize.height {
             spaceFits = true
         } else if abs(missing) > 3 * consoleSize.height {
             spaceRefit = laidOut.olderHeight
@@ -724,7 +725,7 @@ private final class LaidOut {
     /// little space, short of lines not yet shown.
     func wentToStart(_ now: ScrollGeometry) -> Bool {
         let pages = (animatedFrom.offset - now.contentOffset.y) / max(now.containerSize.height, 1)
-        return now.contentOffset.y <= 0 && pages > max(3, 12 * ((ContinuousClock.now - animatedFrom.at) / .seconds(1)))
+        return now.contentOffset.y <= 0 && pages > max(3, 10 * ((ContinuousClock.now - animatedFrom.at) / .seconds(1)))
     }
 
     /// Holds space for this many older lines, above the first of the whole ones. Kept until that is another or the
