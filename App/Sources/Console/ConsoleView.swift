@@ -99,24 +99,7 @@ struct ConsoleView: View {
         ScrollViewReader { proxy in
             let row = rows()
             ScrollView {
-                let whole = laidOut.whole.among(game.lines.lazy.map(\.id), following: following)
-                VStack(alignment: .leading, spacing: 0) {
-                    stack(game.lines[..<whole.lowerBound], row: row)
-                    VStack(alignment: .leading, spacing: 0) {
-                        lineViews(game.lines[whole], row: row)
-                    }
-                    .scrollTargetLayout()
-                    stack(game.lines[whole.upperBound...], row: row)
-                    if let tail = game.tailLine {
-                        row(tail)
-                            .equatable()
-                            .id(tail.id)
-                    }
-                }
-                .consoleFace(ConsoleFace(font, points: points))
-                .textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, Self.sidePadding / 2)
+                text(row)
             }
             // Behind the console and out to the screen's sides: the ShapeStyle background would run under the bars too,
             // which keep the system's colours
@@ -261,20 +244,7 @@ struct ConsoleView: View {
                 startSizes.keeper.keep(screen: screen, in: startSizes.window)
             }
             .simultaneousGesture(pinch)
-            .environment(
-                \.openURL,
-                OpenURLAction { url in
-                    MainActor.assumeIsolated {
-                        guard let link = ConsoleRendering.linkID(url) else { return .systemAction }
-                        guard place.selection == nil else {
-                            place.selection = nil
-                            return .handled
-                        }
-                        if game.links.follow(link, item: nil) { unsentLinks?.add() }
-                        return .handled
-                    }
-                }
-            )
+            .modifier(ConsoleLinkTaps(place: place, links: game.links, unsentLinks: unsentLinks))
             // By the lines added, not those kept: once the oldest are dropped as new ones come, the count kept stays
             .onChange(of: game.linesAdded) {
                 if following { scrollToNewest(proxy) }
@@ -298,6 +268,27 @@ struct ConsoleView: View {
                 }
             }
         }
+    }
+
+    private func text(_ row: @escaping (ConsoleLine) -> ConsoleRow) -> some View {
+        let whole = laidOut.whole.among(game.lines.lazy.map(\.id), following: following)
+        return VStack(alignment: .leading, spacing: 0) {
+            stack(game.lines[..<whole.lowerBound], row: row)
+            VStack(alignment: .leading, spacing: 0) {
+                lineViews(game.lines[whole], row: row)
+            }
+            .scrollTargetLayout()
+            stack(game.lines[whole.upperBound...], row: row)
+            if let tail = game.tailLine {
+                row(tail)
+                    .equatable()
+                    .id(tail.id)
+            }
+        }
+        .consoleFace(ConsoleFace(font, points: points))
+        .textSelection(.enabled)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Self.sidePadding / 2)
     }
 
     @ViewBuilder private func stack(
@@ -661,6 +652,30 @@ struct ConsoleView: View {
     }
 }
 
+/// What a tap on a line's link does: it ends a selection, or follows the link. A modifier of its own, made again only as
+/// what it is given changes: an action made with each line from the game would have every line in view drawn again
+private struct ConsoleLinkTaps: ViewModifier {
+    let place: ConsolePlace
+    let links: MainConsoleLinks
+    let unsentLinks: UnsentLinks?
+
+    func body(content: Content) -> some View {
+        content.environment(
+            \.openURL,
+            OpenURLAction { url in
+                MainActor.assumeIsolated {
+                    guard let link = ConsoleRendering.linkID(url) else { return .systemAction }
+                    guard place.selection == nil else {
+                        place.selection = nil
+                        return .handled
+                    }
+                    if links.follow(link, item: nil) { unsentLinks?.add() }
+                    return .handled
+                }
+            })
+    }
+}
+
 /// What the console's layouts keep, in a class so that one can bring it up to date
 @MainActor
 private final class LaidOut {
@@ -767,7 +782,8 @@ struct ProbeStack: View, @MainActor Equatable {
         let ids = lines.lazy.map(\.id)
         while start < lines.endIndex {
             let id = lines[start].id / 500
-            let end = max(start + 1, ids.place(of: (id + 1) * 500))
+            var end = start + 1
+            while end < lines.endIndex, ids[end] / 500 == id { end += 1 }
             parts.append(Chunk(id: -id - 1000, lines: lines[start..<end]))
             start = end
         }
