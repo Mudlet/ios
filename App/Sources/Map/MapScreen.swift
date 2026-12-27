@@ -8,7 +8,7 @@ import UIKit
 /// engine refused a request, the area and level shown with the button that centres the map on the player while it does
 /// not follow them, and the room picked (RoomCard). It asks the engine for the map at its own size, at the screen's
 /// scale. With takesFocus the map takes the keyboard's focus as it shows (MapCanvas). Command-F goes to the search,
-/// but with besideText, Command-= and Command-- zoom, and Command-L centres the map on the player. At regular width the search's results and
+/// Option-Command-F with besideText, Command-= and Command-- zoom, and Command-L centres the map on the player. At regular width the search's results and
 /// the room card keep to the leading side, as Maps' cards do. Without transfers, as a script's mapper on a page of the
 /// dock, as Android's: no map files menu, MapTransfers or MapOffer, which are the app's map's.
 struct MapScreen: View {
@@ -17,7 +17,7 @@ struct MapScreen: View {
     /// Each gives the map a hardware keyboard's focus
     var focusRequests = 0
     var transfers = true
-    /// Beside the console rather than over it, whose search Command-F then opens
+    /// Beside the console rather than over it, whose search has Command-F then, and this one Option-Command-F
     var besideText = false
 
     @State private var searchText = ""
@@ -190,9 +190,8 @@ private struct MapSearchBar: View {
                 }
                 .labelStyle(.iconOnly)
             }
-            .keyboardShortcut("f", modifiers: .command)
-            // The text's own search is the key's there: two owners of a key command leave which one runs to chance
-            .disabled(besideText)
+            // Beside the text, Command-F is the text's own search: two owners of a key command leave which runs to chance
+            .keyboardShortcut("f", modifiers: besideText ? [.command, .option] : .command)
             .frame(width: 0, height: 0)
             .opacity(0)
             .accessibilityHidden(true)
