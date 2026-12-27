@@ -131,6 +131,19 @@ class SummaryTest(unittest.TestCase):
         self.assertIn("In all: 8 passed, 1 failed, 1 skipped of 10", text)
         self.assertIn("- iphone-1: `AUITests/testTwo()`: It broke", text)
 
+    def test_a_lost_touch_is_told_under_its_test(self):
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "iphone-1-summary.json").write_text(json.dumps({
+                "result": "Failed", "failedTests": 2, "totalTestCount": 2,
+                "testFailures": [
+                    {"testIdentifierString": "AUITests/testOne()", "failureText": "It broke"},
+                    {"testIdentifierString": "AUITests/testTwo()", "failureText": "It broke"}],
+                "lostTouches": {"AUITests/testOne": "a touch was lost; run again, it passed"}}))
+            text, _ = shards.summary(folder, 1, 2)
+        self.assertIn(
+            "- iphone-1: `AUITests/testOne()`: It broke\n  - a touch was lost; run again, it passed\n"
+            "- iphone-1: `AUITests/testTwo()`: It broke", text)
+
     def write(self, folder, name, total):
         (Path(folder) / f"{name}-summary.json").write_text(json.dumps({"result": "Passed", "totalTestCount": total}))
 

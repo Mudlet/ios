@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # The app's lint, as CI runs it: swift-format over App/, the strings check and its tests, the translation import's
-# tests, the UI test shards' and the crash reader's, ShellCheck over App/Scripts and .github/scripts, actionlint over
-# every workflow and pyflakes over .github/scripts and the shards' script, and, with ANDROID_TRANSLATIONS set to a
-# Mudlet/android checkout, that the import of its translations is up to date. Exits 1 if any finds a problem.
+# tests, the UI test shards', the crash reader's and the lost touches', ShellCheck over App/Scripts and
+# .github/scripts, actionlint over every workflow and pyflakes over .github/scripts and those scripts, and, with
+# ANDROID_TRANSLATIONS set to a Mudlet/android checkout, that the import of its translations is up to date. Exits 1 if
+# any finds a problem.
 #
 # Needs Python 3 with App/Scripts/lint-requirements.txt installed, and swift-format: with SWIFT_IMAGE set (CI sets
 # swift:<version>), the one in that Docker image; else `swift format` from Xcode or a Swift 6 toolchain.
@@ -45,6 +46,7 @@ run "strings check tests" python3 App/Scripts/test_check_strings.py
 run "translation import tests" python3 App/Scripts/test_import_android_translations.py
 run "UI test shards tests" python3 App/Scripts/test_ui_test_shards.py
 run "crash reader tests" python3 App/Scripts/test_read_crash.py
+run "lost touches tests" python3 App/Scripts/test_lost_touches.py
 run "strings check" python3 App/Scripts/check-strings.py
 run licences python3 scripts/check-licences.py
 run shellcheck shellcheck -f gcc App/Scripts/*.sh .github/scripts/*.sh
@@ -57,6 +59,6 @@ if [ -n "${ANDROID_TRANSLATIONS:-}" ]; then
 fi
 # The workflows' Python helpers, which a pull request changing one alone reaches through this lint
 run pyflakes python3 -m pyflakes .github/scripts/*.py App/Scripts/ui-test-shards.py App/Scripts/test_ui_test_shards.py \
-  App/Scripts/read-crash.py App/Scripts/test_read_crash.py
+  App/Scripts/read-crash.py App/Scripts/test_read_crash.py App/Scripts/lost-touches.py App/Scripts/test_lost_touches.py
 
 exit "$status"

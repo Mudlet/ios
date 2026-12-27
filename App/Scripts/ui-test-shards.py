@@ -102,7 +102,11 @@ def summary(folder, count, expected):
             f"{result.get('failedTests', 0)} failed of {result.get('totalTestCount', 0)}{took}")
         for failure in result.get("testFailures", []):
             text = failure.get("failureText", "").replace("\n", " ")
-            failures.append(f"- {name}: `{failure.get('testIdentifierString', failure.get('testName', '?'))}`: {text}")
+            test = failure.get("testIdentifierString", failure.get("testName", "?"))
+            failures.append(f"- {name}: `{test}`: {text}")
+            # ci-test.sh's: what the simulator did with a touch, and how the test did when run again
+            if test.removesuffix("()") in result.get("lostTouches", {}):
+                failures.append(f"  - {result['lostTouches'][test.removesuffix('()')]}")
     lines += [f"- {name}: no results" for name in missing]
     lines.append(
         f"\nIn all: {totals['passedTests']} passed, {totals['failedTests']} failed, {totals['skippedTests']} skipped "

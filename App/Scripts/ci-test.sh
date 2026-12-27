@@ -8,7 +8,8 @@
 # to the job summary, which names the artifacts CI uploads them in, app-screenshots and app-test-results, or with
 # ARTIFACTS set, as app-ui-<shard>-, $ARTIFACTS before screenshots and test-results. Where the tests fail, leaves the
 # simulator's own log of the touches it was sent in build/<name>-touches.log: "A tap that did nothing" in
-# CONTRIBUTING.md. Needs xcbeautify.
+# CONTRIBUTING.md. Where that log shows the simulator losing a touch in every test that failed (lost-touches.py), runs
+# those tests once more, into build/again-<name>.*, and passes if they pass, with a warning for each. Needs xcbeautify.
 set -euo pipefail
 
 name=$1
@@ -19,10 +20,13 @@ only=()
 for test in "$@"; do
   only+=("-only-testing:$test")
 done
-result=build/$name.xcresult
 touches=build/$name-touches.log
-rm -rf "$result" "build/screenshots/$name" "$touches"
-mkdir -p "build/screenshots/$name"
+lost=build/$name-lost-touches.txt
+# Not <name>-again: ui-test-shards.py reads every iphone-<shard>*.log and *-summary.json as a shard's own
+again=again-$name
+rm -rf "$touches" "$lost" "build/$again".* "build/$again-touches.log" "build/$again-results.json" \
+  "build/screenshots/$again"
+mkdir -p build
 
 # The fake game for tests of the real engine, on the Mac, as the simulator cannot start it (MudletCoreTesting's
 # FakeGameServer)
@@ -32,6 +36,8 @@ touches_pid=
 stop_touches() {
   if [ -n "$touches_pid" ]; then
     kill "$touches_pid" 2> /dev/null || true
+    # Until it has written out the last of its log
+    wait "$touches_pid" 2> /dev/null || true
     touches_pid=
   fi
 }
@@ -52,37 +58,63 @@ for runtime, devices in listed["devices"].items():
 ' "$destination")
 if [ -n "$simulator" ]; then
   xcrun simctl bootstatus "$simulator" -b > /dev/null
-  # Streamed during the tests, as `log show` after them reads the simulator's whole log: two minutes for ten of tests
-  xcrun simctl spawn "$simulator" log stream --style compact --predicate \
-    '(subsystem == "com.apple.BackBoard" AND category == "TouchEvents")
-      OR (subsystem == "com.apple.recap" AND category == "Playback")' > "$touches" 2>&1 &
-  touches_pid=$!
 fi
+
+# Runs the tests of the -only-testing options given, or all, with the touches' log, the results' summary, and the rest
+# into the files of the name given; its status is xcodebuild's
+run_tests() {
+  local into=$1 log=$2 summary=$3 passed=0
+  shift 3
+  rm -rf "build/$into.xcresult" "build/screenshots/$into" "$summary"
+  mkdir -p "build/screenshots/$into"
+  if [ -n "$simulator" ]; then
+    # Streamed during the tests, as `log show` after them reads the simulator's whole log: two minutes for ten of tests
+    xcrun simctl spawn "$simulator" log stream --style compact --predicate \
+      '(subsystem == "com.apple.BackBoard" AND category == "TouchEvents")
+        OR (subsystem == "com.apple.recap" AND category == "Playback")' > "$log" 2>&1 &
+    touches_pid=$!
+  fi
+  # Each test at most 15 minutes, half again the slowest that has passed (607 s, on Intel; 186 s on Apple silicon): a
+  # stuck one fails, and the runner is restarted for the rest, where without a limit it waits out the step's own time
+  xcodebuild test-without-building -project Mudlet.xcodeproj -scheme Mudlet -destination "$destination" \
+    -derivedDataPath build/DerivedData -resultBundlePath "build/$into.xcresult" "$@" -test-timeouts-enabled YES \
+    -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 900 2>&1 \
+    | tee "build/$into.log" | xcbeautify --renderer github-actions || passed=$?
+  stop_touches
+  if [ -d "build/$into.xcresult" ]; then
+    xcrun xcresulttool export attachments --path "build/$into.xcresult" --output-path "build/screenshots/$into" \
+      > /dev/null || true
+    xcrun xcresulttool get test-results summary --path "build/$into.xcresult" --compact > "$summary" || true
+  fi
+  return "$passed"
+}
 
 status=0
-# Each test at most 15 minutes, half again the slowest that has passed (607 s, on Intel; 186 s on Apple silicon): a
-# stuck one fails, and the runner is restarted for the rest, where without a limit it waits out the step's own time
-xcodebuild test-without-building -project Mudlet.xcodeproj -scheme Mudlet -destination "$destination" \
-  -derivedDataPath build/DerivedData -resultBundlePath "$result" ${only[@]+"${only[@]}"} \
-  -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 900 2>&1 \
-  | tee "build/$name.log" | xcbeautify --renderer github-actions || status=$?
+run_tests "$name" "$touches" "build/$name-summary.json" ${only[@]+"${only[@]}"} || status=$?
 
-stop_touches
 if [ "$status" = 0 ]; then
   rm -f "$touches"
+# 65 is xcodebuild's for tests that failed; with another, the run broke off, and tests may be left that never ran
+elif [ "$status" = 65 ] && [ -s "$touches" ] && [ -s "build/$name-summary.json" ] \
+  && python3 App/Scripts/lost-touches.py "$touches" "build/$name.log" "build/$name-summary.json" > "$lost"; then
+  only=()
+  while IFS=$'\t' read -r test _; do
+    only+=("-only-testing:MudletUITests/$test")
+  done < "$lost"
+  echo "The simulator lost a touch in each test that failed, so those run once more:"
+  cat "$lost"
+  status=0
+  run_tests "$again" "build/$again-touches.log" "build/$again-results.json" "${only[@]}" || status=$?
 fi
 
-if [ -d "$result" ]; then
-  xcrun xcresulttool export attachments --path "$result" --output-path "build/screenshots/$name" > /dev/null || true
-  xcrun xcresulttool get test-results summary --path "$result" --compact > "build/$name-summary.json" || true
-fi
-
-python3 - "$name" "$destination" "build/screenshots/$name" "build/$name-summary.json" "$@" <<'PY'
+python3 - "$name" "$destination" "$lost" "$again" "$@" <<'PY'
 import json, os, re, sys
 from pathlib import Path
 
-name, destination, shots, summary_path = sys.argv[1], sys.argv[2], Path(sys.argv[3]), Path(sys.argv[4])
+name, destination, lost_path, again = sys.argv[1], sys.argv[2], Path(sys.argv[3]), sys.argv[4]
 named = sorted(set(sys.argv[5:]))
+shots, summary_path = Path("build/screenshots") / name, Path(f"build/{name}-summary.json")
+again_path = Path(f"build/{again}-results.json")
 artifacts = os.environ.get("ARTIFACTS", "app-")
 unmatched = False
 
@@ -99,16 +131,33 @@ def short(file_name, limit=200):
 
 
 # xcresulttool names each file by a UUID and lists the names the tests gave them in manifest.json
-manifest = shots / "manifest.json"
-if manifest.exists():
+for manifest in (shots / "manifest.json", shots.with_name(again) / "manifest.json"):
+    if not manifest.exists():
+        continue
     for test in json.loads(manifest.read_text()):
         for attachment in test.get("attachments", []):
-            exported = shots / attachment["exportedFileName"]
+            exported = manifest.with_name(attachment["exportedFileName"])
             wanted = attachment.get("suggestedHumanReadableName") or attachment["exportedFileName"]
             if exported.exists():
                 # upload-artifact refuses these in a file name, and XCTest's own attachments have them
-                exported.rename(shots / short(re.sub(r'[\\/"<>|*?:\r\n]', "-", wanted)))
+                exported.rename(manifest.with_name(short(re.sub(r'[\\/"<>|*?:\r\n]', "-", wanted))))
     manifest.unlink()
+
+# Each failed test in which the simulator lost a touch, and what became of it, then and when run again
+lost = dict(line.split("\t", 1) for line in lost_path.read_text().splitlines()) if lost_path.exists() else {}
+passed_again = set()
+ran_again = Path(f"build/{again}.log").exists()
+if ran_again:
+    second = json.loads(again_path.read_text()) if again_path.exists() and again_path.stat().st_size else {}
+    failed_again = {f.get("testIdentifierString", "").removesuffix("()") for f in second.get("testFailures", [])}
+    # Skipped or never run is not passed
+    if second.get("passedTests", 0) + len(failed_again) == len(lost):
+        passed_again = set(lost) - failed_again
+for test in lost:
+    if not ran_again:
+        lost[test] += "; not run again, as another test failed without that"
+    else:
+        lost[test] += "; run again, it passed" if test in passed_again else "; run again, it did not pass"
 
 lines = [f"### Tests on {name} ({destination})"]
 if summary_path.exists() and summary_path.stat().st_size:
@@ -119,7 +168,15 @@ if summary_path.exists() and summary_path.stat().st_size:
     for failure in summary.get("testFailures", []):
         text = failure.get("failureText", "").replace("\n", " ")
         lines.append(f"- `{failure.get('testIdentifierString', failure.get('testName', '?'))}`: {text}")
-        print(f"::error title={name}: {failure.get('testName', '?')}::{text}")
+        test = failure.get("testIdentifierString", "").removesuffix("()")
+        level = "warning" if test in passed_again else "error"
+        print(f"::{level} title={name}: {failure.get('testName', '?')}::{text}")
+        if test in lost:
+            lines.append(f"  - {lost[test]}")
+            print(f"::warning title={name}: {failure.get('testName', '?')}::{lost[test]}")
+    if lost:
+        # For ui-test-shards.py's summary of the shards
+        summary_path.write_text(json.dumps({**summary, "lostTouches": lost}))
     # xcodebuild passes over an identifier that matches no test, as one misspelled. Where each names a test method,
     # each runs one test, so one short is one unmatched; a class or a bundle runs an unknown number, so then only a run
     # of none shows it
@@ -137,7 +194,7 @@ if "GITHUB_STEP_SUMMARY" in os.environ:
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
         out.write("\n".join(lines) + "\n\n")
 print("\n".join(lines))
-sys.exit(1 if unmatched else 0)
+sys.exit(1 if unmatched or (ran_again and len(passed_again) < len(lost)) else 0)
 PY
 
 exit "$status"
