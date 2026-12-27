@@ -430,6 +430,17 @@ struct ScreenChecksTests {
         }
     }
 
+    // At the largest of the usual sizes, on a phone as narrow as any: a word too wide for its box broke in two there, and
+    // its box was higher than those of the shorter ones
+    @Test func aRoomsWaysAreEachWholeOnOneLine() async throws {
+        let make = try #require(UITestScreens.screens["mapRoomExits"])
+        let sheet = make(try ScreenHost.context()).dynamicTypeSize(.xxxLarge).frame(width: 375)
+        let (elements, _) = try await ScreenHost.show(sheet, .plain, ready: "northwest")
+        let ways = elements.filter { $0.label.hasSuffix(", no exit") && $0.traits.contains(.button) }
+        #expect(ways.count > 6, "\(elements)")
+        #expect(Set(ways.map { $0.frame.height.rounded() }).count == 1, "\(ways)")
+    }
+
     // A prompt alone names a field only while it is empty: with text in it, VoiceOver says the text and not what it is
     @Test(arguments: [SettingsPage.display, .input, .logging])
     func aSettingsFieldSaysItsName(_ page: SettingsPage) async throws {
