@@ -365,6 +365,64 @@ final class ScriptDesignsUITests: UITestCase {
         XCTAssertTrue(app.buttons["Undo"].waitForNonExistence(timeout: 5))
     }
 
+    // A tap puts the cursor before the 0 there, where a 2 made 20
+    @MainActor
+    func testATimersTimeIsWhatIsTyped() throws {
+        let app = launch(["-uiTestScreen", "scripts"])
+        let timers = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Timers'")).firstMatch
+        XCTAssertTrue(timers.waitForExistence(timeout: 30))
+        timers.tap()
+        app.buttons["Add"].tap()
+        // The menu's, with its symbol, and not the button that is there for Command-N alone
+        let item = app.buttons.matching(NSPredicate(format: "label == 'New Item' AND identifier == 'timer'")).firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 5))
+        item.tap()
+        let name = app.alerts.textFields.firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.typeText("Tick")
+        app.alerts.buttons["Add"].tap()
+        let seconds = app.textFields["Seconds"]
+        XCTAssertTrue(seconds.waitForExistence(timeout: 10))
+        seconds.tap()
+        seconds.typeText("2")
+        waitForText("2", in: seconds)
+        app.textFields["Minutes"].tap()
+        app.textFields["Minutes"].typeText("15")
+        waitForText("15", in: app.textFields["Minutes"])
+        // Come back to, it is replaced whole
+        seconds.tap()
+        seconds.typeText("30")
+        waitForText("30", in: seconds)
+        screenshot(app, named: "timer-time")
+    }
+
+    // The page made room for the keyboard and not for the keys over it, which the line typed in and the notice came under
+    @MainActor
+    func testTheLuasLineAndTheNoticeAreOverTheKeys() throws {
+        let app = launch(["-uiTestScreen", "scripts", "-toastStays", "YES"])
+        for name in ["Triggers", "Combat", "You hit"] {
+            let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 30))
+            row.tap()
+        }
+        let lua = app.textViews["Lua"]
+        scrollTo(lua, in: app)
+        lua.tap()
+        let bracket = app.buttons["("]
+        XCTAssertTrue(bracket.waitForExistence(timeout: 10))
+        lua.typeText(" ")
+        screenshot(app, named: "lua-over-the-keys")
+        // Its one line, under the field's inset
+        XCTAssertLessThanOrEqual(lua.frame.minY + 28, bracket.frame.minY, "the line typed in is over the keys")
+
+        app.buttons["Apply"].tap()
+        let undo = app.buttons["Undo"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 5))
+        screenshot(app, named: "lua-saved-over-the-keys")
+        XCTAssertLessThanOrEqual(undo.frame.maxY, bracket.frame.minY + 1, "and so is the notice")
+        XCTAssertTrue(undo.isHittable)
+    }
+
     @MainActor
     func testWorkbenchsItemPage() throws {
         try checkScreen(uiTestScreen: "scriptsWorkbenchItem", ready: "Lua", waiving: true)
@@ -459,12 +517,13 @@ final class ScriptDesignsUITests: UITestCase {
         app.alerts.buttons["Add"].tap()
         XCTAssertTrue(
             app.staticTexts["Part 1 of 3"].waitForExistence(timeout: 10), "a new item opens on its first part")
-        app.buttons["Add Pattern"].tap()
-        // A field that grows down, which XCTest may take for a text view
+        // Its first pattern is ready to be typed in, though it has none yet: a field that grows down, which XCTest may
+        // take for a text view
         let pattern = app.descendants(matching: .any).matching(
             NSPredicate(format: "label == 'Text to match' AND elementType IN {49, 52}")
         ).firstMatch
         XCTAssertTrue(pattern.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.navigationBars.buttons["Apply"].isEnabled, "which is no change until it is")
         pattern.tap()
         pattern.typeText("You dodge")
         screenshot(app, named: "recipes-when")
