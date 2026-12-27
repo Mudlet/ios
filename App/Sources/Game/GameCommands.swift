@@ -67,7 +67,7 @@ struct GameCommands: Commands {
             }
             // Not while the front game binds it: a menu's key would beat the binding (`BoundKeys`)
             .keyboardShortcut(
-                shown?.game.keyBindings.contains { $0 == GameShortcuts.binding(.help) } == true ? nil : .game(.help)
+                !UserDefaults.standard.bool(forKey: "helpKeyAlways") && shown?.game.keyBindings.contains { $0 == GameShortcuts.binding(.help) } == true ? nil : .game(.help)
             )
             .disabled(openAbout == nil || aboutBlocked == true)
         }

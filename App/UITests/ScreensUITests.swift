@@ -138,6 +138,24 @@ final class ScreensUITests: UITestCase {
     }
 
     @MainActor
+    func testProbeWithoutTheDrop() throws {
+        let app = launch(["-uiTestScreen", "gameBindsHelpsKey", "-helpKeyAlways", "YES"])
+        XCTAssertTrue(app.buttons["Scripts of Fake"].waitForExistence(timeout: 30))
+        app.pressHelpKey()
+        XCTAssertTrue(app.staticTexts["bow"].waitForExistence(timeout: 10), "PROBE help: the binding's command")
+        XCTAssertFalse(app.navigationBars["Help and about"].exists, "PROBE help: about shown")
+    }
+
+    @MainActor
+    func testProbeFindBound() throws {
+        let app = launch(["-uiTestScreen", "gameBindsHelpsKey"])
+        XCTAssertTrue(app.buttons["Scripts of Fake"].waitForExistence(timeout: 30))
+        app.pressKey("f", modifierFlags: .command)
+        XCTAssertTrue(app.staticTexts["bow"].waitForExistence(timeout: 10), "PROBE find: the binding's command")
+        XCTAssertFalse(app.textFields["Search the game's text"].exists, "PROBE find: search shown")
+    }
+
+    @MainActor
     func testCommandEOpensTheScriptLibraryAndEscapeClosesIt() throws {
         let app = launch(["-uiTestScreen", "game"])
         let scripts = app.buttons["Scripts of Fake"]

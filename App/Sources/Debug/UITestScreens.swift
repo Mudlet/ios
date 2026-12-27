@@ -73,9 +73,10 @@
                 {
                     fake.send("Ann")
                     fake.sendHidden("secret")
-                    fake.keyBindings = [help]
+                    let find = GameShortcuts.binding(.search)!
+                    fake.keyBindings = [help, find]
                     fake.boundCommand = "bow"
-                    context.game.keyBindings([help])
+                    context.game.keyBindings([help, find])
                 }
                 return AnyView(
                     NavigationStack {
