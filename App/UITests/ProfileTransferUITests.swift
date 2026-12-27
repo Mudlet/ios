@@ -139,7 +139,9 @@ final class ProfileTransferUITests: UITestCase {
         // Escape is the sheet's Cancel, which leaves the editor under it
         app.pressKey(.escape)
         XCTAssertTrue(sheet.waitForNonExistence(timeout: 10))
-        XCTAssertTrue(element(app.buttons, "Export to a file").waitForExistence(timeout: 10))
+        let export = element(app.buttons, "Export to a file")
+        scrollTo(export, in: app)
+        XCTAssertTrue(export.exists)
     }
 
     @MainActor
