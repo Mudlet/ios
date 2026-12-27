@@ -55,6 +55,40 @@ final class IPadUITests: UITestCase {
             named: "ipad-profile-list-landscape-largest-text", arguments: Self.largestText, ready: "Abandoned Realms")
     }
 
+    /// A form sheet is 580 points wide and 650 high, a third of an editor's rows
+    @MainActor
+    func testAnEditorAndAListedGameAreInSheetsAsLargeAsAPage() throws {
+        try landscapeOnAnIPad()
+        let app = launch()
+        app.buttons["About Abandoned Realms"].firstMatch.tap()
+        for (name, close) in [("Abandoned Realms", "Close"), ("New game", "Cancel")] {
+            if name == "New game" { app.buttons["Add a game"].firstMatch.tap() }
+            let bar = app.navigationBars[name]
+            XCTAssertTrue(bar.waitForExistence(timeout: 10), name)
+            screenshot(app, named: "ipad-sheet-" + name)
+            XCTAssertGreaterThan(bar.frame.width, 600, name)
+            app.buttons[close].firstMatch.tap()
+            XCTAssertTrue(bar.waitForNonExistence(timeout: 10), name)
+        }
+    }
+
+    /// What is typed in the editor is there after the iPad is turned, and back
+    @MainActor
+    func testTheEditorKeepsWhatIsTypedAsTheIPadTurns() throws {
+        try landscapeOnAnIPad()
+        let app = launch()
+        addAGame(app)
+        let name = app.textFields["Name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 10))
+        name.tap()
+        name.typeText("Half typed")
+        for turned in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            XCUIDevice.shared.orientation = turned
+            waitForText("Half typed", in: name)
+            screenshot(app, named: "ipad-editor-turned-\(turned.rawValue)")
+        }
+    }
+
     /// Upright, the list is over part of the place a game goes to
     @MainActor
     func testTheListLeavesTheHintToPickAGameInView() throws {

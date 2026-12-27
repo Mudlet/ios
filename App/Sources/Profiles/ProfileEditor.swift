@@ -49,6 +49,7 @@ struct ProfileEditor: View {
         original = profile
         self.onOpenGame = onOpenGame
         fromLink = profile == nil && draft != nil
+        start = profile ?? draft ?? Profile()
         _profile = State(initialValue: profile ?? draft ?? Profile())
         let kept = profile.map { PadSettings.diagonals($0.name) } ?? true
         _diagonals = State(initialValue: kept)
@@ -56,6 +57,8 @@ struct ProfileEditor: View {
         _portText = State(initialValue: String((profile ?? draft ?? Profile()).port))
     }
 
+    /// What the fields held as this opened, spaces and all
+    private let start: Profile
     private let fromLink: Bool
     /// The games Mudlet lists, whose unused profile is deleted without a question
     private let listed: [ListedGame]
@@ -124,6 +127,12 @@ struct ProfileEditor: View {
     private var unsaved: Bool {
         edited != original || !password.isEmpty || forgetPassword || !proxyPassword.isEmpty || forgetProxyPassword
             || proxyEdited || diagonals != diagonalsHeld
+    }
+
+    /// Whether the player changed anything here that is not saved
+    private var typed: Bool {
+        profile != start || portText != String(start.port) || !password.isEmpty || forgetPassword
+            || !proxyPassword.isEmpty || forgetProxyPassword || proxyEdited || diagonals != diagonalsHeld
     }
 
     /// Whether something is lost as this closes: what is typed, or an export under way or not taken yet
@@ -344,6 +353,8 @@ struct ProfileEditor: View {
             }
             .closeGameQuestion($closing, close: close)
             .staysForAGame(typed: held)
+            // A swipe down would lose it without a word, where Cancel is asked for by name
+            .interactiveDismissDisabled(typed)
         }
     }
 
