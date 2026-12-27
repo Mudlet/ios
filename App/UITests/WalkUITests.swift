@@ -188,6 +188,9 @@ final class WalkUITests: FirstUseUITests {
             }
             if app.buttons["Connect"].exists { app.navigationBars.buttons.element(boundBy: 0).tap() }
         }
+        // Back to the top, where the start screen has Add a game
+        let add = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Add a game'")).firstMatch
+        for _ in 0..<40 where !(add.exists && add.isHittable) { app.swipeDown(velocity: .fast) }
         addTown(app, shots: true)
         shot(app, "my-games")
         open(app)
@@ -280,8 +283,47 @@ final class WalkUITests: FirstUseUITests {
     @MainActor
     func testTenMinutesDark() {
         walk = "dark"
-        XCUIDevice.shared.appearance = .dark
+        control("/appearance?to=dark")
         firstTenMinutes([])
+        control("/appearance?to=light")
+    }
+
+    /// Which way of asking for a dark appearance the app hears
+    @MainActor
+    func testWaysToDark() {
+        walk = "ways"
+        func look(_ way: String, _ arguments: [String] = []) {
+            let app = start(arguments)
+            sleep(2)
+            shot(app, way)
+            print("DARK \(way): simctl says \(control("/appearance").suffix(8)), brightness \(brightness(app))")
+        }
+        look("nothing")
+        XCUIDevice.shared.appearance = .dark
+        look("xcuidevice")
+        print("DARK read back: \(XCUIDevice.shared.appearance.rawValue)")
+        XCUIDevice.shared.appearance = .light
+        look("applestyle", ["-AppleInterfaceStyle", "Dark"])
+        look("uistyle", ["-UIUserInterfaceStyle", "Dark"])
+        control("/appearance?to=dark")
+        look("simctl")
+        XCUIDevice.shared.appearance = .dark
+        look("simctl-and-xcuidevice")
+        XCUIDevice.shared.appearance = .light
+        control("/appearance?to=light")
+        look("light-again")
+    }
+
+    @MainActor
+    func brightness(_ app: XCUIApplication) -> Double {
+        guard let image = app.screenshot().image.cgImage else { return -1 }
+        var pixel = [UInt8](repeating: 0, count: 4)
+        let context = CGContext(
+            data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        context?.interpolationQuality = .medium
+        context?.draw(image, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return Double(Int(pixel[0]) + Int(pixel[1]) + Int(pixel[2])) / 765
     }
 
     @MainActor

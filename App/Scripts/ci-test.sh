@@ -32,7 +32,7 @@ mkdir -p "build/walk/$name"
 walk=$PWD/build/walk/$name
 python3 -u App/Scripts/walk-mud.py "$walk/game.log" > "$walk/ports" 2>&1 &
 walk_pid=$!
-for _ in $(seq 100); do grep -q '^game ' "$walk/ports" && break; sleep 0.1; done
+for _ in $(seq 600); do grep -q '^game ' "$walk/ports" && break; sleep 0.1; done
 cat "$walk/ports"
 read -r _ TEST_RUNNER_WALK_GAME_PORT _ TEST_RUNNER_WALK_CONTROL_PORT < <(grep '^game ' "$walk/ports")
 export TEST_RUNNER_WALK_GAME_PORT TEST_RUNNER_WALK_CONTROL_PORT TEST_RUNNER_WALK_LOG=$walk/app.log

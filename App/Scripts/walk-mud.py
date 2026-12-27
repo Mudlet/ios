@@ -418,6 +418,11 @@ class Control(http.server.BaseHTTPRequestHandler):
             body = "\n".join(state["told"][-20:]).encode()
         elif url.path == "/user":
             state["passwords"][q["name"]] = q["password"]
+        elif url.path == "/appearance":
+            simctl = ["xcrun", "simctl", "ui", "booted", "appearance"]
+            if "to" in q:
+                subprocess.run(simctl + [q["to"]], capture_output=True)
+            body = subprocess.run(simctl, capture_output=True, text=True).stdout.strip().encode()
         elif url.path == "/sample":
             out = os.path.join(os.path.dirname(sys.argv[1]) or ".", f"walk-sample-{q['name']}.txt")
             pids = subprocess.run(["pgrep", "-x", "Mudlet"], capture_output=True, text=True).stdout.split()
@@ -431,8 +436,17 @@ class Control(http.server.BaseHTTPRequestHandler):
         self.wfile.write(body)
 
 
+class ControlServer(http.server.ThreadingHTTPServer):
+    # HTTPServer looks its own name up, which a Mac without a name server's answer waits half a minute for
+    def server_bind(self):
+        self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        self.socket.bind(self.server_address)
+        self.server_address = self.socket.getsockname()
+        self.server_name, self.server_port = "localhost", self.server_address[1]
+
+
 game = Game()
-control = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Control)
+control = ControlServer(("127.0.0.1", 0), Control)
 state["http"] = control.server_address[1]
 print(f"game {state['port']} control {state['http']}", flush=True)
 control.serve_forever()
