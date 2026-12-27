@@ -85,8 +85,7 @@ struct ConsoleView: View {
             let row = rows()
             ScrollView {
                 let lines = game.lines
-                let ids = lines.lazy.map(\.id)
-                let pages = LinePage.parts(of: ids, whole: laidOut.whole.among(ids, following: following))
+                let pages = laidOut.pages(of: lines.lazy.map(\.id), following: following)
                 VStack(alignment: .leading, spacing: 0) {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         pageViews(pages.older, of: lines, row: row)
@@ -215,8 +214,10 @@ struct ConsoleView: View {
                     if following { scrollToNewest(proxy) }
                 }
             }
-            .onChange(of: following, initial: true) {
+            .onChange(of: following, initial: true) { was, following in
                 atBottom = following
+                // Now that the newest lines are laid out whole: those that came while scrolled back were not
+                if following && !was { scrollToNewest(proxy) }
             }
             // A tenth of a line: a line taller than the view shows no more of itself than that
             .onScrollTargetVisibilityChange(idType: Int.self, threshold: 0.1) { ids in
@@ -238,6 +239,7 @@ struct ConsoleView: View {
             .onChange(of: jumpRequests) { jumpToNewest(proxy) }
             .onChange(of: searchSteps) {
                 guard let searchFound else { return }
+                laidOut.caretScroll?.cancel()
                 setFollowing(false)
                 // Where to come back to, should the game be left before the view gets there
                 placed = false
@@ -437,27 +439,32 @@ struct ConsoleView: View {
     }
 
     private func follow(_ line: Int, _ proxy: ScrollViewProxy) {
-        proxy.scrollTo(line)
-        readLine = line
-        // The last line is always laid out
-        guard caretAt != nil else { return }
-        Task {
-            for turn in 0..<10 {
-                guard (try? await Task.sleep(for: .milliseconds(50))) != nil, caret, caretAt != nil, caretLine == line,
-                    !laidOut.inView.contains(line)
-                else { return }
-                scroll(to: line, anchor: nil, turn: turn, proxy)
+        laidOut.caretScroll?.cancel()
+        scroll(to: line, anchor: nil, proxy)
+        guard !laidOut.has(line) else {
+            readLine = line
+            return
+        }
+        laidOut.caretScroll = Task {
+            for _ in 0..<10 {
+                guard (try? await Task.sleep(for: .milliseconds(50))) != nil, caret, caretLine == line else { return }
+                let arrived = laidOut.has(line)
+                scroll(to: line, anchor: nil, proxy)
+                // VoiceOver's focus goes to no line that is not laid out
+                if arrived {
+                    readLine = line
+                    return
+                }
             }
         }
     }
 
-    /// One of a few turns at bringing a line into view. A page that is not laid out has to be scrolled to before its
-    /// lines can be
-    private func scroll(to line: Int, anchor: UnitPoint?, turn: Int, _ proxy: ScrollViewProxy) {
-        if turn.isMultiple(of: 2), !laidOut.inView.contains(line) {
-            proxy.scrollTo(LinePage(of: line), anchor: anchor)
-        } else {
+    /// Scrolls to the line, or to its page where that is not laid out: its lines can be scrolled to only once it is
+    private func scroll(to line: Int, anchor: UnitPoint?, _ proxy: ScrollViewProxy) {
+        if laidOut.has(line) {
             proxy.scrollTo(line, anchor: anchor)
+        } else {
+            proxy.scrollTo(LinePage(of: line), anchor: anchor)
         }
     }
 
@@ -601,8 +608,8 @@ struct ConsoleView: View {
         // A view kept while another screen showed is still there
         guard !placed else { return }
         // More than once, as the first scroll goes by the heights guessed for lines not laid out
-        for turn in 0..<20 {
-            scroll(to: top, anchor: .top, turn: turn, proxy)
+        for _ in 0..<20 {
+            scroll(to: top, anchor: .top, proxy)
             guard (try? await Task.sleep(for: .milliseconds(50))) != nil, !placed, sought == nil else { return }
             if laidOut.top == top { break }
         }
@@ -618,8 +625,8 @@ struct ConsoleView: View {
         var inView: Set<Int> = []
         // More than once, as bringBack: in a long game the heights guessed put the line many screens away, and those of
         // its neighbours keep it from the middle
-        for turn in 0..<20 {
-            scroll(to: line, anchor: .center, turn: turn, proxy)
+        for _ in 0..<20 {
+            scroll(to: line, anchor: .center, proxy)
             guard (try? await Task.sleep(for: .milliseconds(50))) != nil, sought == line else { return }
             if laidOut.inView.contains(line), laidOut.inView == inView { break }
             inView = laidOut.inView
@@ -631,6 +638,7 @@ struct ConsoleView: View {
 
     /// The view is where it is to stay: at the line a search found, or where the player went meanwhile
     private func leaveSought() {
+        laidOut.caretScroll?.cancel()
         guard sought != nil else { return }
         sought = nil
         placed = true
@@ -682,7 +690,9 @@ private struct ConsoleLinkTaps: ViewModifier {
 @MainActor
 private final class LaidOut {
     /// As the view's state it would be one layout late, and a long game's first would lay out every line
-    var whole = WholeLines()
+    private var whole = WholeLines()
+    /// The pages laid out whole, by their numbers
+    private var wholePages = 0..<0
     /// The line at the view's top, by its id
     var top: Int?
     /// The whole lines in view, by their ids
@@ -693,6 +703,24 @@ private final class LaidOut {
     var pressedAt: MouseSelection.ScrolledTo?
     /// Where the lines are while the mouse is dragged, by their numbers
     var drawn: [Int64: DrawnLine] = [:]
+    /// On its way to the caret's line, whose page was not laid out
+    var caretScroll: Task<Void, Never>?
+
+    /// The pages of the lines, whose ids are in order: the older, those laid out whole and the newer
+    func pages<IDs: RandomAccessCollection<Int>>(
+        of ids: IDs, following: Bool
+    ) -> (older: Range<Int>, whole: Range<Int>, newer: Range<Int>) where IDs.Index == Int {
+        let pages = LinePage.parts(of: ids, whole: whole.among(ids, following: following))
+        wholePages = pages.whole
+        return pages
+    }
+
+    /// Whether the line is sure to be laid out: the line still being written, which is on no page, and those on a page
+    /// laid out whole or with a line in view
+    func has(_ line: Int) -> Bool {
+        let page = LinePage(of: line)
+        return line < 0 || wholePages.contains(page.number) || inView.contains { LinePage(of: $0) == page }
+    }
 }
 
 /// Whether a console's view shows its text's end, how tall its text is and how far down it shows

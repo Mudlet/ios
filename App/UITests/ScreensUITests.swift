@@ -106,6 +106,28 @@ final class ScreensUITests: UITestCase {
             XCTWaiter().wait(for: [back], timeout: 5), .completed, "the field holds \(field.value ?? "nothing")")
     }
 
+    // The first lines of a long game are not laid out while the newest show
+    @MainActor
+    func testTheCaretGoesToTheFirstLineOfALongGameAndBack() throws {
+        let app = launch(["-uiTestScreen", "gameCaretTabLong"])
+        let field = app.textFields["Command"]
+        XCTAssertTrue(field.waitForExistence(timeout: 30))
+        field.tap()
+        app.pressKey(.tab)
+        let left = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == false"), object: field)
+        XCTAssertEqual(XCTWaiter().wait(for: [left], timeout: 5), .completed, "the caret has the keys")
+        let first = app.staticTexts["Line 0 of a long game"]
+        XCTAssertFalse(first.exists)
+        app.pressKey(.upArrow, modifierFlags: .command)
+        XCTAssertTrue(first.waitForExistence(timeout: 10))
+        XCTAssertTrue(first.isHittable)
+        app.pressKey(.downArrow, modifierFlags: .command)
+        let last = app.staticTexts["Line 1999 of a long game"]
+        XCTAssertTrue(last.waitForExistence(timeout: 10))
+        XCTAssertTrue(last.isHittable)
+        XCTAssertTrue(first.waitForNonExistence(timeout: 10))
+    }
+
     // Return on the caret's line: its menu, which Esc closes, the caret keeping the keys
     @MainActor
     func testEnterOnTheCaretsLineOpensItsMenuAndEscapeKeepsTheCaret() throws {

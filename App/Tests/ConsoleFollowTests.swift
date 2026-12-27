@@ -43,6 +43,7 @@ private final class HostedConsole {
         /// Whether this game shows, rather than another in its place
         var shown = true
         var searchFound: Int?
+        var jumpRequests = 0
     }
 
     private struct Screen: View {
@@ -55,7 +56,9 @@ private final class HostedConsole {
             let _ = context.game.statuses["health"]
             if space.shown {
                 ConsoleView(
-                    game: context.game, place: context.kept.place, atBottom: $atBottom, searchFound: space.searchFound,
+                    game: context.game, place: context.kept.place, atBottom: $atBottom,
+                    jumpRequests: space.jumpRequests,
+                    searchFound: space.searchFound,
                     searchSteps: space.searchFound ?? 0,
                     lineActions: ConsoleLineActions(search: endSearch)
                 )
@@ -111,6 +114,9 @@ private final class HostedConsole {
 
     /// A search finds the line, which scrolls to it
     func find(_ line: Int) { space.searchFound = line }
+
+    /// The player goes to the newest line
+    func jumpToNewest() { space.jumpRequests += 1 }
 
     /// A script clears the console
     func clear() { context.game.cleared() }
@@ -342,6 +348,22 @@ struct ConsoleFollowTests {
         _ = try await console.settled()
         let top = try #require(console.top, "nothing at the top")
         #expect(top <= 2000 && 2000 < top + 40, "\(top) is at the top")
+    }
+
+    // The lines that came while the player was scrolled back are not laid out as they jump
+    @Test(arguments: [20, 500])
+    func aJumpToTheNewestGoesPastTheLinesThatCameSince(_ came: Int) async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<2000)
+        _ = try await console.settled()
+        console.find(1000)
+        _ = try await console.settled()
+        console.fight(2000..<2000 + came)
+        #expect(try await console.belowTheView() > 500, "scrolled back")
+        console.jumpToNewest()
+        #expect(try await console.belowTheView() < 24)
+        #expect(console.following)
     }
 
     @Test func aConsoleScrolledThroughInAFightShowsItsText() async throws {
