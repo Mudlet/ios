@@ -191,6 +191,7 @@ struct InputLine: View {
         .focused($focused)
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
+        .textContentType(PasswordsProbe.command)
         .submitLabel(.send)
         .onSubmit(submit)
         .returnKeepsFocus(focused, line: typed.field, perform: submit)
@@ -356,6 +357,7 @@ struct InputLine: View {
                 Text(.inputPasswordLabel)
             }
             .accessibilityLabel(Text(.inputPasswordLabel))
+            .textContentType(PasswordsProbe.secret)
             .focused($secretFocused)
             .submitLabel(.send)
             .onSubmit(submitHidden)
@@ -601,5 +603,24 @@ private struct GhostText: View {
         }
         .lineLimit(1)
         .accessibilityHidden(true)
+    }
+}
+
+@MainActor
+enum PasswordsProbe {
+    static let way = UserDefaults.standard.integer(forKey: "probePasswords")
+    static var secret: UITextContentType? {
+        switch way {
+        case 1, 3: .oneTimeCode
+        case 4, 6: UITextContentType(rawValue: "")
+        default: nil
+        }
+    }
+    static var command: UITextContentType? {
+        switch way {
+        case 2, 3, 6: UITextContentType(rawValue: "")
+        case 5: .oneTimeCode
+        default: nil
+        }
     }
 }
