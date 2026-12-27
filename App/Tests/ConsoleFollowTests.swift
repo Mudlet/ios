@@ -55,7 +55,7 @@ private final class HostedConsole {
                 ConsoleView(
                     game: context.game, place: context.kept.place, atBottom: $atBottom, searchFound: space.searchFound,
                     searchSteps: space.searchFound ?? 0,
-                    // Made anew with each update, as the game screen's are
+                    // Made anew with each update, as the game screen's are, so a line given them is drawn again
                     lineActions: ConsoleLineActions(search: { [space] in space.searchFound = nil })
                 )
                 .padding(.vertical, 100)
@@ -323,10 +323,10 @@ struct ConsoleDrawingTests {
     private static func drawn(in console: HostedConsole, by change: () -> Void) async throws -> Int {
         var least = Int.max
         for _ in 0..<10 {
-            let before = ConsoleRow.drawings
+            let before = ConsoleLineView.drawings
             change()
             try await console.shown()
-            least = min(least, ConsoleRow.drawings - before)
+            least = min(least, ConsoleLineView.drawings - before)
         }
         return least
     }
