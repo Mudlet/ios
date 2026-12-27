@@ -40,6 +40,11 @@ struct ConsoleRow: View, @MainActor Equatable {
     let isRead: Bool
     let placed: (DrawnLine?) -> Void
 
+    #if DEBUG
+        /// How often rows have been drawn, any console's: the tests check that a line from the game draws itself alone
+        static var drawings = 0
+    #endif
+
     // The closures are not compared, as none can be: they reach what does not change while the console shows
     static func == (one: Self, other: Self) -> Bool {
         one.line == other.line && one.number == other.number && one.colors == other.colors && one.links === other.links
@@ -52,6 +57,9 @@ struct ConsoleRow: View, @MainActor Equatable {
     }
 
     var body: some View {
+        #if DEBUG
+            let _ = Self.drawings += 1
+        #endif
         ConsoleLineView(
             line: line, colors: colors, links: links, timeStamps: timeStamps, blinkText: blinkText,
             searchQuery: searchQuery, actions: actions
