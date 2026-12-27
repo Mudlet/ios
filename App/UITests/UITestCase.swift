@@ -525,7 +525,7 @@ class UITestCase: XCTestCase {
 
     /// The contrast, as WCAG has it, of a picture's commonest colour, a text's background, with the colour farthest
     /// from it, the middle of the text's strokes; 1 for no picture
-    private static func contrast(in image: UIImage) -> Double {
+    static func contrast(in image: UIImage) -> Double {
         guard let picture = image.cgImage,
             let context = CGContext(
                 data: nil, width: picture.width, height: picture.height, bitsPerComponent: 8,

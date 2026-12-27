@@ -255,6 +255,14 @@ struct ScreenChecksTests {
         #expect(order() == ["Combat", "Wave", "Greet", "shared", "synced"])
     }
 
+    // "Can-cel" on two lines otherwise, in the 44 points a button has at least; "Cancel" is some 53 across
+    @Test func theMapDownloadsCancelIsOnOneLine() async throws {
+        let make = try #require(UITestScreens.screens["mapAutoDownload"])
+        let (elements, _) = try await ScreenHost.show(make(try ScreenHost.context()), .plain, ready: "No map yet")
+        let cancel = try #require(elements.first { $0.label == "Cancel" }, "\(elements)")
+        #expect(cancel.frame.width > 48, "\(cancel)")
+    }
+
     // As the library's kinds, scrolled out of their bar at its foot, lie under the item open beside it on an iPad
     @Test func whatIsScrolledOutOfABarIsNotOverWhatIsBesideIt() async throws {
         let screen = VStack {
