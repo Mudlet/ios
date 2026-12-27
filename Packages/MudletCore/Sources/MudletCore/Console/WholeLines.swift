@@ -15,9 +15,13 @@ public struct WholeLines {
     public init() {}
 
     /// Where the whole lines are among a console's, whose `ids` are in order, some of them perhaps gone. `following` is
-    /// whether the console is scrolled to each new line, false while the player is scrolled back.
-    public mutating func among<IDs: RandomAccessCollection<Int>>(_ ids: IDs, following: Bool) -> Range<Int>
+    /// whether the console is scrolled to each new line, false while the player is scrolled back. `rows` are those the
+    /// view shows, which the whole lines fill by themselves.
+    public mutating func among<IDs: RandomAccessCollection<Int>>(
+        _ ids: IDs, following: Bool, filling rows: Int = 0
+    ) -> Range<Int>
     where IDs.Index == Int {
+        let batch = max(Self.batch, rows)
         guard let last = ids.last else {
             whole = nil
             return ids.startIndex..<ids.startIndex
@@ -27,8 +31,8 @@ public struct WholeLines {
         if following || whole == nil {
             var start = place(of: whole?.lowerBound ?? 0, in: ids)
             // Counted among the lines kept, not by their ids: a script that deletes many lines would leave few whole
-            if !(Self.batch..<2 * Self.batch).contains(ids.endIndex - start) {
-                start = max(ids.endIndex - Self.batch, ids.startIndex)
+            if !(batch..<2 * batch).contains(ids.endIndex - start) {
+                start = max(ids.endIndex - batch, ids.startIndex)
             }
             whole = ids[start]..<last + 1
         }
