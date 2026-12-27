@@ -6,8 +6,8 @@
 # Writes build/<name>.xcresult and build/<name>.log, the fake game's log to build/<name>-fake-game.log, the screenshots
 # the tests attach to build/screenshots/<name> under the names the tests give them, and, on CI, the counts and failures
 # to the job summary, which names the artifacts CI uploads them in, app-screenshots and app-test-results, or with
-# ARTIFACTS set, as app-ui-<shard>-, $ARTIFACTS before screenshots and test-results. Where the tests fail, leaves the
-# simulator's own log of the touches it was sent in build/<name>-touches.log: "A tap that did nothing" in
+# ARTIFACTS set, as app-ui-<device>-<shard>-, $ARTIFACTS before screenshots and test-results. Where the tests fail,
+# leaves the simulator's own log of the touches it was sent in build/<name>-touches.log: "A tap that did nothing" in
 # CONTRIBUTING.md. Where that log shows the simulator losing a touch in every test that failed (lost-touches.py), runs
 # those tests once more, into build/again-<name>.*, and passes if they pass, with a warning for each. Needs xcbeautify.
 set -euo pipefail
@@ -22,7 +22,7 @@ for test in "$@"; do
 done
 touches=build/$name-touches.log
 lost=build/$name-lost-touches.txt
-# Not <name>-again: ui-test-shards.py reads every iphone-<shard>*.log and *-summary.json as a shard's own
+# Not <name>-again: ui-test-shards.py reads every <device>-<shard>*.log and *-summary.json as a shard's own
 again=again-$name
 rm -rf "$touches" "$lost" "build/$again".* "build/$again-touches.log" "build/$again-results.json" \
   "build/screenshots/$again"

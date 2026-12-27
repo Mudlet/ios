@@ -111,6 +111,42 @@ class TimingsTest(unittest.TestCase):
             {"A/testKept": 5, "A/testRun": 9})
 
 
+class TurnTest(unittest.TestCase):
+    """Runs from the newest: a device, how it went, and whether the app has changed since"""
+
+    def turn(self, *runs):
+        return shards.turn([(device, result, changed == "changed") for device, result, changed in runs])
+
+    def test_neither_run(self):
+        self.assertEqual(self.turn(), "ipad")
+
+    def test_one_not_run_goes_first_though_the_app_is_unchanged(self):
+        self.assertEqual(self.turn(("iphone", "failed", "same"), ("iphone", "passed", "changed")), "ipad")
+        self.assertEqual(self.turn(("ipad", "passed", "changed")), "iphone")
+
+    def test_the_one_that_ran_longer_ago(self):
+        self.assertEqual(self.turn(("iphone", "passed", "changed"), ("ipad", "failed", "changed")), "ipad")
+        self.assertEqual(self.turn(("ipad", "failed", "changed"), ("iphone", "passed", "changed")), "iphone")
+
+    def test_the_other_where_the_app_is_as_it_last_ran_on(self):
+        # Unchanged since the older run and changed since the newer: a change made and taken back
+        self.assertEqual(self.turn(("iphone", "passed", "changed"), ("ipad", "passed", "same")), "iphone")
+        self.assertEqual(self.turn(("ipad", "passed", "same"), ("iphone", "passed", "changed")), "iphone")
+
+    def test_neither_where_the_app_is_as_both_ran_on(self):
+        self.assertIsNone(self.turn(("ipad", "failed", "same"), ("iphone", "passed", "same")))
+        self.assertIsNone(self.turn(("iphone", "passed", "same"), ("ipad", "passed", "same")))
+
+    def test_a_run_not_complete_does_not_count_as_run(self):
+        self.assertEqual(self.turn(("ipad", "incomplete", "same"), ("iphone", "passed", "same")), "ipad")
+        self.assertEqual(
+            self.turn(("iphone", "passed", "same"), ("ipad", "incomplete", "same"), ("ipad", "passed", "changed")),
+            "ipad")
+
+    def test_one_that_cannot_finish_leaves_the_other_its_turn(self):
+        self.assertEqual(self.turn(("ipad", "incomplete", "changed"), ("iphone", "passed", "changed")), "iphone")
+
+
 class SummaryTest(unittest.TestCase):
     def test_each_shard_and_the_total(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -160,7 +196,16 @@ class SummaryTest(unittest.TestCase):
             self.write(folder, "iphone-2", 3)
             text, complete = shards.summary(folder, 2, 7)
         self.assertFalse(complete)
-        self.assertIn("The iPhone's shards ran 6 of the 7 UI tests.", text)
+        self.assertIn("The iphone's shards ran 6 of the 7 UI tests.", text)
+
+    def test_the_ipads_shards_alone_count_for_the_ipad(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.write(folder, "ipad-1", 3)
+            self.write(folder, "ipad-2", 4)
+            self.assertTrue(shards.summary(folder, 2, 7, "ipad")[1])
+            text, complete = shards.summary(folder, 2, 7, "iphone")
+        self.assertFalse(complete)
+        self.assertIn("- iphone-1: no results", text)
 
     def test_no_results(self):
         with tempfile.TemporaryDirectory() as folder:
