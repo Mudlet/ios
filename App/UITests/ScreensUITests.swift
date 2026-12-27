@@ -349,6 +349,11 @@ final class ScreensUITests: UITestCase {
     }
 
     @MainActor
+    func testAPackagesPage() throws {
+        try checkScreen(uiTestScreen: "packageDetail", ready: "Commands")
+    }
+
+    @MainActor
     func testThePackageRepository() throws {
         try checkScreen(uiTestScreen: "packagesExplore", ready: "Enable accessibility")
     }

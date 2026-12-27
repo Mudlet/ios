@@ -20,6 +20,9 @@ struct PackageDescriptionView: View {
         if block.kind == .rule {
             // Across the page, where in the stack below it would stand upright
             Divider()
+        } else if block.marker != nil && !block.text.runs.contains(where: { $0.link != nil }) {
+            // Read with its number. Not where it has links, which VoiceOver might then not reach
+            line(block).accessibilityElement(children: .combine)
         } else {
             line(block)
         }
@@ -28,7 +31,6 @@ struct PackageDescriptionView: View {
     private func line(_ block: MarkdownBlock) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             if let marker = block.marker {
-                // Not one element with the text, whose links VoiceOver would then not reach
                 Text(verbatim: marker).accessibilityHidden(marker == MarkdownBlock.bullet)
             }
             if block.quoted {
