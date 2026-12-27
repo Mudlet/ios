@@ -117,6 +117,19 @@ private final class HostedConsole {
     /// 55 lines of art that a phone wraps, in one batch, then a question and the prompt
     func burst() { context.game.engine.send("burst") }
 
+    /// Lines of a fight, in the colours of one
+    func fight(_ numbers: Range<Int>) {
+        for number in numbers {
+            let text = "You hit the city guard with your steel longsword for \(number % 97) damage."
+            context.game.line(
+                text,
+                runs: [
+                    ColorRun(start: 0, length: 8, fg: 2), ColorRun(start: 8, length: 14, fg: 11),
+                    ColorRun(start: 22, length: text.utf16.count - 22, fg: 7),
+                ], isPrompt: false, time: 0, lineId: Int64(number))
+        }
+    }
+
     /// Lines from the game of one link each, numbered as the line
     func linkedLines(_ numbers: Range<Int>) throws {
         try nameLinks(numbers, "first")
@@ -293,6 +306,39 @@ struct ConsoleLinkAskingTests {
 }
 
 /// A blinking line pulses only while it is in view
+@MainActor
+@Suite(.serialized)
+struct ConsoleCostTests {
+    /// The main thread's own time, which a busy Mac does not add to
+    private static func worked() -> Double {
+        Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)) / 1e6
+    }
+
+    /// The main thread's milliseconds for each line that comes to a console that has kept lines
+    private static func cost(kept: Int) async throws -> Double {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<kept)
+        try await Task.sleep(for: .seconds(1))
+        let before = worked()
+        for line in kept..<kept + 20 {
+            console.fight(line..<line + 1)
+            // Longer than a frame, so that each line is laid out by itself
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        return (worked() - before) / 20
+    }
+
+    /// In a fight a game sends some thirty lines a second, and 10,000 are kept: a line that cost as many lines' work
+    /// stopped the app for as long as the fight went on
+    @Test func aLineCostsAsLittleInALongGame() async throws {
+        let short = try await Self.cost(kept: 150)
+        let long = try await Self.cost(kept: 10_000)
+        print("a line costs \(short) ms with 150 kept, \(long) ms with 10,000")
+        #expect(long < short * 4)
+    }
+}
+
 @MainActor
 struct ConsolePulseTests {
     @MainActor
