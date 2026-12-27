@@ -144,7 +144,7 @@ struct ConsoleView: View {
             .onChange(of: caretLine) {
                 caretMenu = false
                 guard caret, let caretLine else { return }
-                if let caretAt, caretAt == game.lines.first?.id { spaceFits = true }
+                if let caretAt, laidOut.isOlder(caretAt) { spaceFits = true }
                 // The last line is followed as new ones come; a line above it stays in view
                 setFollowing(caretAt == nil)
                 follow(caretLine, proxy)
@@ -178,7 +178,8 @@ struct ConsoleView: View {
             .onScrollPhaseChange { old, new, context in
                 // A touch's, VoiceOver's or a keyboard's scroll, which animate, as the app's own scrolls do not
                 let moving: [ScrollPhase] = [.interacting, .decelerating, .animating]
-                if new == .animating { laidOut.animatedFrom = (context.geometry.contentOffset.y, .now) }
+                if new == .animating { laidOut.animates(from: context.geometry.contentOffset.y) }
+                if old == .animating { laidOut.animatedUntil = .now }
                 if moving.contains(new) && !moving.contains(old) {
                     playerScrolling = true
                     placed = true
@@ -680,8 +681,9 @@ private struct ConsoleLinkTaps: ViewModifier {
 private final class LaidOut {
     /// As the view's state it would be one layout late, and a long game's first would lay out every line
     var whole = WholeLines()
-    /// Where an animated scroll began, and when
-    var animatedFrom = (offset: CGFloat.zero, at: ContinuousClock.now)
+    /// Where the animated scroll, or the first of those that followed each other as a key was held, began, and when
+    private var animatedFrom = (offset: CGFloat.zero, at: ContinuousClock.now)
+    var animatedUntil: ContinuousClock.Instant?
     /// The space held for the lines older than the whole ones; nil until the newest line is followed with some
     private(set) var space: CGFloat?
     /// The first whole line as the space was measured
@@ -701,6 +703,14 @@ private final class LaidOut {
     var pressedAt: MouseSelection.ScrolledTo?
     /// Where the lines are while the mouse is dragged, by their numbers
     var drawn: [Int64: DrawnLine] = [:]
+
+    func animates(from offset: CGFloat) {
+        if let animatedUntil, ContinuousClock.now - animatedUntil < .milliseconds(500) { return }
+        animatedFrom = (offset, .now)
+    }
+
+    /// Whether the line is among those the space is held for
+    func isOlder(_ line: Int) -> Bool { spaceIsAbove.map { line < $0 } ?? false }
 
     /// Whether the animated scroll that ended here went to the text's start at once. One of a page after another, as a
     /// key held down makes, ends there too where the older lines have too little space, short of lines not yet shown:
