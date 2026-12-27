@@ -111,9 +111,14 @@ final class IPadUITests: UITestCase {
 
     /// Beside a game that binds Help's key, the key is the game's with the focus in it, and Help's with it in the list
     @MainActor
-    func testHelpsKeyIsTheGamesOnlyWithTheFocusInIt() throws {
+    func testHelpsKeyIsTheGamesOnlyWithTheFocusInIt() throws { try byFocus([]) }
+    @MainActor
+    func testProbeByFocusOnMain() throws { try byFocus(["-probeMain", "YES"]) }
+
+    @MainActor
+    private func byFocus(_ more: [String]) throws {
         try landscapeOnAnIPad()
-        let app = launch(["-uiTestScreen", "startBindsHelpsKey"])
+        let app = launch(["-uiTestScreen", "startBindsHelpsKey"] + more)
         profileRow(app, "Fake").tap()
         let field = app.textFields["Command"]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
