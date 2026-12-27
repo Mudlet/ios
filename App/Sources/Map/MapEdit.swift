@@ -153,8 +153,36 @@ private struct DirectionGrid: View {
     }
 }
 
+/// A field with its name beside it, or over it at the largest text sizes: a text field shows its own only while it is
+/// empty, and VoiceOver reads what is in it alone
+private struct NamedField: View {
+    let name: LocalizedStringResource
+    @Binding var text: String
+    let prompt: Text?
+
+    init(_ name: LocalizedStringResource, text: Binding<String>, prompt: Text? = nil) {
+        self.name = name
+        _text = text
+        self.prompt = prompt
+    }
+
+    var body: some View {
+        if ProcessInfo.processInfo.environment["MUDLET_NAMELESS"] != nil {
+            TextField(text: $text, prompt: prompt) { Text(name) }
+        } else {
+        LabeledContent {
+            TextField(text: $text, prompt: prompt) { Text(name) }
+                .accessibilityLabel(Text(name))
+        } label: {
+            // The field says it
+            Text(name).accessibilityHidden(true)
+        }
+        }
+    }
+}
+
 /// The room's name, symbol, colour, weight and lock, saved as one editRoom of what changed
-private struct RoomDetailsSheet: View {
+struct RoomDetailsSheet: View {
     let room: RoomDetails
     let model: AppMapModel
 
@@ -188,10 +216,10 @@ private struct RoomDetailsSheet: View {
         let weightValue = Int(weight).flatMap { $0 >= 1 ? $0 : nil }
         Form {
             SheetRefusal(model: model)
-            TextField(text: $name) { Text(.roomEditName) }
-            TextField(text: $symbol) { Text(.roomEditSymbol) }
+            NamedField(.roomEditName, text: $name)
+            NamedField(.roomEditSymbol, text: $symbol)
             Section {
-                TextField(text: $weight) { Text(.roomEditWeight) }
+                NamedField(.roomEditWeight, text: $weight)
                     .keyboardType(.numberPad)
             } footer: {
                 // Wrong is told by a symbol and VoiceOver's reading too, not by red alone
@@ -297,7 +325,7 @@ private struct EnvPalette: View {
 /// The room's exits by way: one picked leads to a room given by its number or found by its name, or tapped on the map
 /// next, with the exit back too or not, and an exit there is locked, unlocked or removed. Each closes it as the engine
 /// takes it; a refusal shows in it (SheetRefusal).
-private struct RoomExitsSheet: View {
+struct RoomExitsSheet: View {
     let room: RoomDetails
     let model: AppMapModel
 
@@ -312,6 +340,16 @@ private struct RoomExitsSheet: View {
     // How long the typing of a room's name pauses before it is looked for, and how many of the rooms found are listed
     private static let searchDelay = Duration.milliseconds(300)
     private static let shown = 5
+
+    /// With the exit that way picked already, for the tests
+    init(room: RoomDetails, model: AppMapModel, way: String? = nil) {
+        self.room = room
+        self.model = model
+        let led = room.exits.first { $0.direction == way }.map { String($0.to) } ?? ""
+        _way = State(initialValue: way)
+        _to = State(initialValue: led)
+        _led = State(initialValue: led)
+    }
 
     var body: some View {
         let exits = Dictionary(room.exits.map { ($0.direction, $0) }, uniquingKeysWith: { first, _ in first })
@@ -329,7 +367,7 @@ private struct RoomExitsSheet: View {
                 let exit = exits[picked]
                 Section {
                     Text(exitText(exit, way: picked))
-                    TextField(text: $to, prompt: Text(.roomEditExitToHint)) { Text(.roomEditExitTo) }
+                    NamedField(.roomEditExitTo, text: $to, prompt: Text(.roomEditExitToHint))
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
                     if let found, MapEditing.searchesByName(to) {
@@ -603,7 +641,7 @@ private struct MoveRoomSheet: View {
 }
 
 /// The room's area renamed
-private struct RenameAreaSheet: View {
+struct RenameAreaSheet: View {
     let room: RoomDetails
     let model: AppMapModel
 
@@ -622,7 +660,7 @@ private struct RenameAreaSheet: View {
         let wanted = name.trimmingCharacters(in: .whitespaces)
         Form {
             SheetRefusal(model: model)
-            TextField(text: $name) { Text(.roomEditAreaName) }
+            NamedField(.roomEditAreaName, text: $name)
         }
         .navigationTitle(Text(.roomEditRenameAreaTitle))
         .navigationBarTitleDisplayMode(.inline)

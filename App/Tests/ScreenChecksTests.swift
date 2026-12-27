@@ -389,6 +389,67 @@ struct ScreenChecksTests {
         #expect(edit.value == (editing ? "1" : "0"))
     }
 
+    private func survey(_ name: String, _ view: some View) async throws {
+        let (elements, _) = try await ScreenHost.show(view, .plain)
+        let fields = elements.filter(\.textEntry)
+        for field in fields { print("survey: \(name): label '\(field.label)' value '\(field.value)' \(field.frame)") }
+        if fields.isEmpty { print("survey: \(name): no field") }
+        #expect(!fields.contains { $0.label.isEmpty }, "\(name): \(fields.map(\.value))")
+    }
+
+    @Test(arguments: SettingsPage.allCases)
+    func surveySettings(_ page: SettingsPage) async throws {
+        let context = try ScreenHost.context()
+        for owner in ["game", "app"] {
+            let settings: any SettingsOwner = owner == "game" ? context.game.settings : context.engine.settings
+            try await survey(
+                "\(page) \(owner)",
+                NavigationStack { SettingsPageView(page: page, owner: settings) }.environment(context.engine)
+                    // Every row of a page made at once
+                    .frame(height: 4000))
+        }
+    }
+
+    @Test func surveyOthers() async throws {
+        let context = try ScreenHost.context()
+        try await survey("colourDialog", try #require(UITestScreens.screens["colourDialog"])(context))
+        try await survey(
+            "command line",
+            VStack {
+                heading
+                WindowCommandLineView(session: context.game.scriptWindows, name: "chat")
+            })
+        try await survey(
+            "alert",
+            heading.alert(Text(verbatim: "Install from URL"), isPresented: .constant(true)) {
+                TextField(text: .constant("https://a.example")) { Text(verbatim: "Address") }
+                Button("Install") {}
+            })
+    }
+
+    // Each field's name stays beside what is in it, and VoiceOver says it once, as the field's own
+    @Test(
+        arguments: [
+            ("mapRoomDetails", ["Name", "Symbol", "Weight"]), ("mapRoomExits", ["Room it leads to"]),
+            ("mapRoomArea", ["Area name"]),
+        ], ScreenHost.Variant.allCases)
+    func aRoomsFieldsKeepTheirNames(_ screen: (name: String, fields: [String]), _ variant: ScreenHost.Variant)
+        async throws
+    {
+        let make = try #require(UITestScreens.screens[screen.name])
+        // Higher than the window, or the largest text's rows below it are not made
+        let sheet = make(try ScreenHost.context()).frame(height: 6000, alignment: .top)
+        let (elements, bounds) = try await ScreenHost.show(sheet, variant, ready: screen.fields[0])
+        for name in screen.fields {
+            let named = elements.filter { $0.label == name }
+            #expect(named.count == 1 && named.allSatisfy(\.textEntry), "\(name): \(elements)")
+            guard variant != .largestText, let field = named.first else { continue }
+            // Its name's room, as a field with none starts at the row's own edge, some 40 points in
+            let before = variant == .plain ? field.frame.minX : bounds.maxX - field.frame.maxX
+            #expect(before > 60, "\(name) beside it: \(field)")
+        }
+    }
+
     // Each with the start of a label it shows once it has loaded, near its top, and one for the largest text where
     // that one is below the screen: a list makes no rows far below it, and there the report's introduction fills it.
     // What is below the screen is not checked, loaded or not, as the UI tests' audit checks what is on it
@@ -400,7 +461,8 @@ struct ScreenChecksTests {
             ("fontList", "Device default", nil),
             ("switcher", "Open games", nil), ("certificate", "Certificate not trusted", nil),
             ("certificateOthers", "Certificate not trusted", nil), ("selfTest", "Self-test", nil),
-            ("mapFile", "Rooms", nil),
+            ("mapFile", "Rooms", nil), ("mapRoomDetails", "Kitchen", nil), ("mapRoomExits", "Exits of Kitchen", nil),
+            ("mapRoomArea", "Rename the area", nil),
             ("scripts", "Scripts", nil), ("scriptsWorkbench", "Combat", nil), ("scriptsWorkbenchItem", "Lua", nil),
             ("scriptsOnePage", "Triggers", nil), ("scriptsOnePageItem", "You hit", nil),
             ("scriptsRecipes", "Triggers", nil), ("scriptsRecipesItem", "When", nil),
