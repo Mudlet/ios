@@ -79,32 +79,8 @@ struct ConsoleView: View {
 
     var body: some View {
         ScrollViewReader { proxy in
-            let row = rows()
             ScrollView {
-                let whole = laidOut.whole.among(game.lines.lazy.map(\.id), following: following)
-                VStack(alignment: .leading, spacing: 0) {
-                    LazyVStack(alignment: .leading, spacing: 0) {
-                        lineViews(game.lines[..<whole.lowerBound], row: row)
-                    }
-                    .scrollTargetLayout()
-                    VStack(alignment: .leading, spacing: 0) {
-                        lineViews(game.lines[whole], row: row)
-                    }
-                    .scrollTargetLayout()
-                    LazyVStack(alignment: .leading, spacing: 0) {
-                        lineViews(game.lines[whole.upperBound...], row: row)
-                    }
-                    .scrollTargetLayout()
-                    if let tail = game.tailLine {
-                        row(tail)
-                            .equatable()
-                            .id(tail.id)
-                    }
-                }
-                .consoleFace(ConsoleFace(font, points: points))
-                .textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, Self.sidePadding / 2)
+                text(rows())
             }
             // Behind the console and out to the screen's sides: the ShapeStyle background would run under the bars too,
             // which keep the system's colours
@@ -248,20 +224,7 @@ struct ConsoleView: View {
                 startSizes.keeper.keep(screen: screen, in: startSizes.window)
             }
             .simultaneousGesture(pinch)
-            .environment(
-                \.openURL,
-                OpenURLAction { url in
-                    MainActor.assumeIsolated {
-                        guard let link = ConsoleRendering.linkID(url) else { return .systemAction }
-                        guard place.selection == nil else {
-                            place.selection = nil
-                            return .handled
-                        }
-                        if game.links.follow(link, item: nil) { unsentLinks?.add() }
-                        return .handled
-                    }
-                }
-            )
+            .modifier(ConsoleLinkTaps(place: place, links: game.links, unsentLinks: unsentLinks))
             // By the lines added, not those kept: once the oldest are dropped as new ones come, the count kept stays
             .onChange(of: game.linesAdded) {
                 if following { scrollToNewest(proxy) }
@@ -287,40 +250,59 @@ struct ConsoleView: View {
         }
     }
 
-    private func lineViews(_ lines: ArraySlice<ConsoleLine>, row: @escaping (ConsoleLine) -> ConsoleRow) -> some View {
-        ForEach(lines) { line in
-            row(line)
-                .equatable()
-                .id(line.id)
+    /// The lines kept, the older only while the player is scrolled back: a list of thousands costs as many for each line
+    /// that comes, though none of them show while the newest is followed
+    private func text(_ rows: ConsoleRows) -> some View {
+        let whole = laidOut.whole.among(game.lines.lazy.map(\.id), following: following)
+        return VStack(alignment: .leading, spacing: 0) {
+            if !following {
+                ConsoleLineList(lines: game.lines[..<whole.lowerBound], rewrites: game.rewrites, rows: rows).equatable()
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                rows.views(of: game.lines[whole])
+            }
+            .scrollTargetLayout()
+            if !following {
+                ConsoleLineList(lines: game.lines[whole.upperBound...], rewrites: game.rewrites, rows: rows).equatable()
+            }
+            if let tail = game.tailLine {
+                rows.row(tail)
+                    .equatable()
+                    .id(tail.id)
+            }
         }
+        .consoleFace(ConsoleFace(font, points: points))
+        .textSelection(.enabled)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Self.sidePadding / 2)
     }
 
-    /// Makes a line's row. The game is read here and not in the function returned, which every row made calls: each would
+    /// What makes the lines' rows. The game is read here and not in the function, which every row made calls: each would
     /// observe the game by itself, and a change of it would then cost as many updates as there are rows
-    private func rows() -> (ConsoleLine) -> ConsoleRow {
-        let (colors, links) = (self.colors, game.links)
-        let (timeStamps, blinkText) = (game.timeStampsShown ? TimeZone.current : nil, game.blinkText)
+    private func rows() -> ConsoleRows {
+        let links = game.links
         let (tail, linesAdded) = (game.tailLine?.id, game.linesAdded)
-        // Once, as it goes through all the lines kept
-        let boxed = caret ? caretLine : nil
-        let selection = dragged ?? place.selection
-        let read = readLine
-        let atCaret =
-            boxed == nil
-            ? nil
-            : ConsoleRow.Caret(menu: $caretMenu) { leaving in
-                caretMenuLeaves = leaving
-                caretMenu = false
-                if leaving { onCaretLeft(nil) }
-            }
-        return { [laidOut, dragging, searchQuery, lineActions, readLine = $readLine] line in
+        let look = ConsoleRows.Look(
+            colors: colors, links: ObjectIdentifier(links), timeStamps: game.timeStampsShown ? .current : nil,
+            blinkText: game.blinkText, searchQuery: searchQuery, selection: dragged ?? place.selection,
+            tellsPlaces: dragging,
+            // Once, as it goes through all the lines kept
+            caret: caret ? caretLine : nil, caretMenu: caretMenu, read: readLine, searches: lineActions.search != nil,
+            makesTriggers: lineActions.makeTrigger != nil)
+        let atCaret = ConsoleRow.Caret(menu: $caretMenu) { leaving in
+            caretMenuLeaves = leaving
+            caretMenu = false
+            if leaving { onCaretLeft(nil) }
+        }
+        return ConsoleRows(look: look) { [laidOut, lineActions, readLine = $readLine] line in
             // The line still being written has the number it takes once ended
             let number = Int64(line.id == tail ? linesAdded : line.id)
             return ConsoleRow(
-                line: line, number: number, colors: colors, links: links, timeStamps: timeStamps, blinkText: blinkText,
-                searchQuery: searchQuery, selected: selection?.contains(number) == true, tellsPlace: dragging,
-                caret: line.id == boxed ? atCaret : nil, actions: lineActions, readLine: readLine,
-                isRead: line.id == read
+                line: line, number: number, colors: look.colors, links: links, timeStamps: look.timeStamps,
+                blinkText: look.blinkText, searchQuery: look.searchQuery,
+                selected: look.selection?.contains(number) == true, tellsPlace: look.tellsPlaces,
+                caret: line.id == look.caret ? atCaret : nil, actions: lineActions, readLine: readLine,
+                isRead: line.id == look.read
             ) {
                 laidOut.drawn[number] = $0
             }
@@ -596,6 +578,30 @@ struct ConsoleView: View {
         var still = Transaction()
         still.disablesAnimations = true
         withTransaction(still) { proxy.scrollTo(last, anchor: .bottom) }
+    }
+}
+
+/// What a tap on a line's link does: it ends a selection, or follows the link. A modifier of its own, made again only as
+/// what it is given changes: an action made with each line from the game would have every line in view drawn again
+private struct ConsoleLinkTaps: ViewModifier {
+    let place: ConsolePlace
+    let links: MainConsoleLinks
+    let unsentLinks: UnsentLinks?
+
+    func body(content: Content) -> some View {
+        content.environment(
+            \.openURL,
+            OpenURLAction { url in
+                MainActor.assumeIsolated {
+                    guard let link = ConsoleRendering.linkID(url) else { return .systemAction }
+                    guard place.selection == nil else {
+                        place.selection = nil
+                        return .handled
+                    }
+                    if links.follow(link, item: nil) { unsentLinks?.add() }
+                    return .handled
+                }
+            })
     }
 }
 
