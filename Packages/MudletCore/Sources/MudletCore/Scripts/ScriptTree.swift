@@ -357,6 +357,37 @@ extension ScriptItemDetails.Trigger {
     /// The most lines a trigger keeps firing for, as the desktop editor's control allows
     public static let maxFireLines = 999
 
+    /// The patterns as its page lists them: one with nothing in it where there is none, ready to be typed in, as the
+    /// desktop editor's rows are. It is no change to the trigger until it is, and the engine saves no empty pattern, as
+    /// the desktop's save does not.
+    public var patternRows: [TriggerPattern] { patterns.isEmpty ? [.new(.substring)] : patterns }
+
+    /// This with pattern in the row at index of patternRows, and without it where it is that one row, emptied
+    public func withRow(_ pattern: TriggerPattern, at index: Int) -> Self {
+        var trigger = self
+        var rows = patternRows
+        guard rows.indices.contains(index) else { return self }
+        rows[index] = pattern
+        trigger.patterns = rows == [.new(.substring)] ? [] : rows
+        return trigger
+    }
+
+    /// This without the row at index of patternRows: with none where only an empty one is left, as it was before any
+    public func withoutRow(at index: Int) -> Self {
+        guard patterns.indices.contains(index) else { return self }
+        var trigger = self
+        trigger.patterns.remove(at: index)
+        if trigger.patterns == [.new(.substring)] { trigger.patterns = [] }
+        return trigger
+    }
+
+    /// This with one more row, after those the page lists
+    public func withNewRow() -> Self {
+        var trigger = self
+        trigger.patterns = patternRows + [.new(.substring)]
+        return trigger
+    }
+
     /// lineDelta as the desktop editor's Match control sets it: -1 for Any, the lines for All. A trigger of one
     /// pattern is saved as Any whatever this says, as on the desktop.
     public func withMatchAll(_ all: Bool, lines: Int? = nil) -> Self {

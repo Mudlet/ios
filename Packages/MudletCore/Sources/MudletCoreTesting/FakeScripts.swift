@@ -89,6 +89,11 @@ public final class FakeScripts {
         edited.name = edited.name.trimmingCharacters(in: .whitespaces)
         edited.error = luaCheck(edited.script)?.message ?? ""
         edited.enabled = item.enabled
+        // As the desktop's save and the engine's
+        if case .trigger(var trigger) = edited.details {
+            trigger.patterns.removeAll { $0.text.isEmpty && $0.type != .prompt && $0.type != .spacer }
+            edited.details = .trigger(trigger)
+        }
         replace(edited)
     }
 

@@ -224,6 +224,23 @@ import Testing
         #expect([ScriptItemInfo]().buttonPart(buttons[1]) == .menu, "until its folder is listed, a folder inside another is a menu")
     }
 
+    @Test func aTriggerWithNoPatternHasARowReadyWhichIsNoChangeUntilTypedIn() {
+        let new = ScriptItemDetails.Trigger()
+        #expect(new.patternRows == [TriggerPattern("", .substring)])
+        #expect(new.patterns.isEmpty)
+        let typed = new.withRow(TriggerPattern("You hit", .substring), at: 0)
+        #expect(typed.patterns == [TriggerPattern("You hit", .substring)])
+        #expect(typed.withRow(TriggerPattern("", .substring), at: 0) == new, "emptied again, it is as it was")
+        #expect(new.withRow(TriggerPattern("", .prompt), at: 0).patterns == [TriggerPattern("", .prompt)])
+        #expect(new.withNewRow().patterns.count == 2, "one more than is seen")
+        #expect(typed.withNewRow().patternRows.map(\.text) == ["You hit", ""])
+        #expect(typed.withRow(TriggerPattern("no", .exact), at: 1) == typed)
+        #expect(new.withNewRow().withoutRow(at: 1) == new, "as it was before the row was added")
+        #expect(typed.withoutRow(at: 0) == new)
+        #expect(new.withoutRow(at: 0) == new)
+        #expect(new.withRow(TriggerPattern("", .regex), at: 0) != new, "a type picked before its text is kept")
+    }
+
     @Test func theLibraryOffersWhatMudletTakesWhereItIs() {
         #expect(ScriptAdds(kind: .trigger, parent: nil) == .itemAndFolder)
         #expect(ScriptAdds(kind: .trigger, parent: triggers[0]) == .itemAndFolder)
