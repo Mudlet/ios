@@ -31,11 +31,14 @@ final class MapUITests: UITestCase {
         let hide = app.buttons["Hide the small map"]
         XCTAssertTrue(hide.waitForExistence(timeout: 5))
         screenshot(app, named: "map-corner-controls")
-        let map = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Small map of'")).firstMatch
-        let panel = app.scrollViews.containing(NSPredicate(format: "label == 'Hide the small map'")).firstMatch
-        // A row of buttons, and the area and level under it
-        XCTAssertGreaterThan(panel.frame.height, hide.frame.height * 2)
-        XCTAssertLessThan(panel.frame.height, map.frame.height * 0.6)
+        // XCTest takes a scroll view's frame from what is in it, so the panel is looked for in the picture: a strip across
+        // where a panel as high as the map would have its foot, starting beside it, is all the console's one colour
+        let map = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Small map of'")).firstMatch.frame
+        let picture = app.screenshot().image
+        let strip = CGRect(x: map.minX + 2, y: map.maxY + map.height * 0.7, width: map.width / 2, height: 40)
+            .applying(CGAffineTransform(scaleX: picture.scale, y: picture.scale))
+        let crop = UIImage(cgImage: try XCTUnwrap(picture.cgImage?.cropping(to: strip)))
+        XCTAssertEqual(Self.contrast(in: crop), 1, "the panel goes on below its controls")
     }
 
     // A focused field has a key before the app's key commands
