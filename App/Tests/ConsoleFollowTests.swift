@@ -98,6 +98,28 @@ private final class HostedConsole {
         }
     }
 
+    func fightLine(_ n: Int, statuses: Int = 0) {
+        let text = "You hit the city guard with your steel longsword for \(n % 97) damage. [\(n)]"
+        context.game.line(
+            text,
+            runs: [
+                ColorRun(start: 0, length: 8, fg: 2), ColorRun(start: 8, length: 14, fg: 11),
+                ColorRun(start: 22, length: text.utf16.count - 22, fg: 7),
+            ], isPrompt: false, time: 1_700_000_000_000 + Int64(n), lineId: Int64(n))
+        for status in 0..<statuses { context.game.status(["lag", "a", "b"][status % 3], value: "\(n) \(status)") }
+    }
+
+    var kept: Int { context.game.lines.count }
+    var most: Int { context.game.settings.screenLines }
+    var framesShown: Int { frames.shown }
+
+    func picture(_ name: String) {
+        let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: false)
+        }
+        try? image.pngData()?.write(to: URL(filePath: "/tmp/fight/\(name).png"))
+    }
+
     /// The size the game has been told its screen has
     var screenSize: Size? { (context.game.engine as? FakeEngine)?.screenSize }
 
@@ -329,5 +351,78 @@ struct ConsolePulseTests {
             try await until("the line in view is not drawn again") { drawn.times[0, default: 0] >= 5 }
         }
         #expect(drawn.times[1, default: 0] == 0, "the line below it")
+    }
+}
+
+@MainActor
+@Suite(.serialized)
+struct ConsoleFightProbe {
+    private static func cpu() -> Double {
+        var time = timespec()
+        clock_gettime(CLOCK_THREAD_CPUTIME_ID, &time)
+        return Double(time.tv_sec) + Double(time.tv_nsec) / 1e9
+    }
+
+    private static func footprint() -> Int {
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
+        _ = withUnsafeMutablePointer(to: &info) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
+            }
+        }
+        return Int(info.phys_footprint >> 20)
+    }
+
+    private static func say(_ text: String) {
+        let line = "\(Date().timeIntervalSince1970) \(text)\n"
+        print("FIGHT", line)
+        let url = URL(filePath: "/tmp/fight/fight.log")
+        if let handle = try? FileHandle(forWritingTo: url) {
+            handle.seekToEndOfFile()
+            handle.write(Data(line.utf8))
+            try? handle.close()
+        }
+    }
+
+    @Test func fight() async throws {
+        defer { ConsoleView.variant = 0 }
+        for variant in [0, 1, 2, 3, 4] {
+            for count in [150, 2000, 10000] {
+                for (mode, statuses, back) in [("lines", 0, false), ("statuses", 3, false), ("back", 3, true)] {
+                    if count == 150 && back { continue }
+                    ConsoleView.variant = variant
+                    let console = try await HostedConsole()
+                    for n in 0..<count { console.fightLine(n) }
+                    let start = ContinuousClock.now
+                    let before = Self.cpu()
+                    try? await Task.sleep(for: .milliseconds(300))
+                    let first = Self.cpu() - before
+                    if back {
+                        console.find(count / 2)
+                        try? await Task.sleep(for: .milliseconds(500))
+                    }
+                    Self.say("begin v\(variant) \(count) \(mode) kept \(console.kept) of \(console.most) first \(first)")
+                    let began = ContinuousClock.now
+                    let cpu = Self.cpu()
+                    let frames = console.framesShown
+                    var fed = 0
+                    while fed < 60, ContinuousClock.now - began < .seconds(20) {
+                        console.fightLine(count + fed, statuses: statuses)
+                        fed += 1
+                        try? await Task.sleep(for: .milliseconds(33))
+                    }
+                    try? await Task.sleep(for: .milliseconds(100))
+                    let used = Self.cpu() - cpu
+                    Self.say(
+                        "end v\(variant) \(count) \(mode) fed \(fed) cpu/line ms \(used * 1000 / Double(fed)) frames \(console.framesShown - frames) in \(ContinuousClock.now - began) following \(console.following) MB \(Self.footprint())"
+                    )
+                    _ = start
+                    console.picture("v\(variant)-\(count)-\(mode)")
+                    console.close()
+                    try? await Task.sleep(for: .milliseconds(200))
+                }
+            }
+        }
     }
 }

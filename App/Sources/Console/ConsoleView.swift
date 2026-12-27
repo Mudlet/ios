@@ -77,6 +77,14 @@ struct ConsoleView: View {
     // How far towards an edge a drag goes before it scrolls: one along a line near the edge does not
     private static let edgeScrollSlop: CGFloat = 8
 
+    nonisolated(unsafe) static var variant = 0
+
+    private func values(blinkText: Bool, boxed: Int?) -> RowValues {
+        RowValues(
+            colors: game.consoleColors, timeStamps: game.stampsShown, blinkText: blinkText, searchQuery: searchQuery,
+            selection: dragged ?? place.selection, dragging: dragging, boxed: boxed)
+    }
+
     var body: some View {
         ScrollViewReader { proxy in
             let blinkText = game.blinkText
@@ -103,7 +111,7 @@ struct ConsoleView: View {
                     }
                 }
                 .consoleFace(ConsoleFace(font, points: points))
-                .textSelection(.enabled)
+                .probeSelection(Self.variant != 4)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, Self.sidePadding / 2)
             }
@@ -288,10 +296,35 @@ struct ConsoleView: View {
         }
     }
 
+    @ViewBuilder
     private func lineViews(_ lines: ArraySlice<ConsoleLine>, blinkText: Bool, boxed: Int?) -> some View {
-        ForEach(lines) { line in
-            lineView(line, blinkText: blinkText, boxed: boxed)
-                .id(line.id)
+        switch Self.variant {
+        case 0:
+            ForEach(lines) { line in
+                lineView(line, blinkText: blinkText, boxed: boxed)
+                    .id(line.id)
+            }
+        case 1:
+            let values = values(blinkText: blinkText, boxed: boxed)
+            let links = game.links
+            ForEach(lines) { line in
+                ConsoleRow(line: line, links: links, values: values, actions: lineActions, readLine: $readLine)
+                    .id(line.id)
+            }
+        case 2:
+            let values = values(blinkText: blinkText, boxed: boxed)
+            let links = game.links
+            ForEach(lines) { line in
+                ConsoleRow(line: line, links: links, values: values, actions: lineActions, readLine: $readLine)
+                    .equatable()
+                    .id(line.id)
+            }
+        default:
+            ConsoleRows(
+                lines: lines, rewrites: game.rewrites, links: game.links,
+                values: values(blinkText: blinkText, boxed: boxed), actions: lineActions, readLine: $readLine
+            )
+            .equatable()
         }
     }
 
@@ -686,5 +719,71 @@ private struct WheelRoom: Equatable {
         let top = -geometry.contentInsets.top
         let bottom = geometry.contentSize.height - geometry.containerSize.height + geometry.contentInsets.bottom
         ends = top...max(top, bottom)
+    }
+}
+
+extension View {
+    @ViewBuilder fileprivate func probeSelection(_ on: Bool) -> some View {
+        if on { textSelection(.enabled) } else { textSelection(.disabled) }
+    }
+}
+
+struct RowValues: Equatable {
+    let colors: ConsoleColors
+    let timeStamps: Bool
+    let blinkText: Bool
+    let searchQuery: String
+    let selection: LineSelection?
+    let dragging: Bool
+    let boxed: Int?
+}
+
+private struct ConsoleRow: View, @MainActor Equatable {
+    let line: ConsoleLine
+    let links: MainConsoleLinks
+    let values: RowValues
+    let actions: ConsoleLineActions
+    let readLine: AccessibilityFocusState<Int?>.Binding
+
+    static func == (a: Self, b: Self) -> Bool { a.line == b.line && a.values == b.values && a.links === b.links }
+
+    var body: some View {
+        let selected = values.selection?.contains(Int64(line.id)) == true
+        ConsoleLineView(
+            line: line, colors: values.colors, links: links, timeStamps: values.timeStamps,
+            blinkText: values.blinkText, searchQuery: values.searchQuery, actions: actions
+        )
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            if selected || values.dragging { Color(values.colors.foreground).opacity(selected ? 0.3 : 0) }
+        }
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .overlay {
+            if line.id == values.boxed { Rectangle().stroke(Color(values.colors.foreground), lineWidth: 2) }
+        }
+        .accessibilityFocused(readLine, equals: line.id)
+    }
+}
+
+private struct ConsoleRows: View, @MainActor Equatable {
+    let lines: ArraySlice<ConsoleLine>
+    let rewrites: Int
+    let links: MainConsoleLinks
+    let values: RowValues
+    let actions: ConsoleLineActions
+    let readLine: AccessibilityFocusState<Int?>.Binding
+
+    static func == (a: Self, b: Self) -> Bool {
+        a.lines.count == b.lines.count && a.lines.first?.id == b.lines.first?.id
+            && a.lines.last?.id == b.lines.last?.id && a.rewrites == b.rewrites && a.values == b.values
+            && a.links === b.links
+    }
+
+    var body: some View {
+        ForEach(lines) { line in
+            ConsoleRow(line: line, links: links, values: values, actions: actions, readLine: readLine)
+                .equatable()
+                .id(line.id)
+        }
     }
 }

@@ -39,6 +39,8 @@ final class GameSession: IFrontend {
     private(set) var rewrites = 0
     private(set) var tailLine: ConsoleLine?
     private(set) var statuses: [String: String] = [:]
+    private(set) var consoleColors = ConsoleColors.of(nil)
+    private(set) var stampsShown = false
     private(set) var hidesInput = false
     private(set) var historyLines: [String] = []
     private(set) var connection = Connection.disconnected
@@ -579,6 +581,8 @@ final class GameSession: IFrontend {
     func status(_ key: String, value: String) {
         let was = statuses[key]
         statuses[key] = value
+        if key == "consoleColors" { consoleColors = ConsoleColors.of(value) }
+        if key == "timeStamps" { stampsShown = value == "true" }
         // A PC serves whichever game is in front there: another's connection is no drop of the one before
         if key == "profile", was != value, engine is RemoteEngine {
             anotherConnection()
