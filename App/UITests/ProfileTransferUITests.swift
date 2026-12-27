@@ -153,7 +153,7 @@ final class ProfileTransferUITests: UITestCase {
             let check = element(app.staticTexts, "A link filled this in.")
             let isThere = check.waitForExistence(timeout: 5)
             // Below the fold of an iPad's sheet at the largest text size, and only there
-            if !isThere, suffix == "-largest-text" {
+            if !isThere, suffix == "-largest-text", UIDevice.current.userInterfaceIdiom == .pad {
                 scrollTo(check, in: app)
                 scrollEitherWay(to: check, in: app)
             }
