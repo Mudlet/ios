@@ -9,6 +9,10 @@
                                         the shards' results, from ci-test.sh's <name>-summary.json files in <folder>;
                                         fails unless the shards of <device>, iphone or ipad, each have results and
                                         ran every test
+  ui-test-shards.py --turn              the device whose turn it is, from the runs before, on standard input, the newest
+                                        first, one a line: its device; "passed", "failed" or, unless it ran every
+                                        test, "incomplete"; and "same" or "changed", as the app is or not as it was
+                                        then. "none" when it is as each device last ran every test on
 
 The tests are the methods named test... in App/UITests/*.swift. Each takes the time ui-test-timings.json gives it on
 the device, iphone or ipad, as one of the other's layout is skipped in a moment, or, for one it does not name, the
@@ -79,6 +83,20 @@ def updated(timings, found, names):
     return {name: merged[name] for name in sorted(names) if name in merged}
 
 
+def turn(runs):
+    """The device to run the tests on: the one tried longer ago, or not at all, unless the app is as it last ran every
+    test on, and then the other, or None. Tried, not run to the end, so that one that cannot finish leaves the other
+    its turns. Each run is (device, result, whether the app has changed since), the newest first."""
+    tried = list(dict.fromkeys(device for device, _, _ in runs))
+    # Not tried, the iPad first, as the runs from before it took turns were the iPhone's
+    order = [device for device in reversed(DEVICES) if device not in tried] + tried[::-1]
+    for device in order:
+        complete = [changed for ran, result, changed in runs if ran == device and result != "incomplete"]
+        if not complete or complete[0]:
+            return device
+    return None
+
+
 def summary(folder, count, expected, device="iphone"):
     """A Markdown summary of each run's <name>-summary.json in the folder, and of them all, and whether the
     device's shards 1 to count each have results and between them ran the expected number of tests."""
@@ -126,6 +144,13 @@ def summary(folder, count, expected, device="iphone"):
 
 def main(arguments):
     timings = json.loads(TIMINGS.read_text()) if TIMINGS.exists() else {}
+    if arguments == ["--turn"]:
+        runs = [line.split() for line in sys.stdin.read().splitlines()]
+        for run in runs:
+            if len(run) != 3 or run[0] not in DEVICES or run[2] not in ("same", "changed"):
+                sys.exit(f"Not a run: {run}")
+        print(turn([(device, result, changed == "changed") for device, result, changed in runs]) or "none")
+        return
     if arguments[:1] == ["--timings"] and len(arguments) > 2 and arguments[1] in DEVICES:
         device = arguments[1]
         found = timings_from(arguments[2:])
