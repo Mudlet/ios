@@ -672,6 +672,10 @@ jobs:
           # shellcheck disable=SC2086
           App/Scripts/ci-test.sh ipad "platform=iOS Simulator,name=iPad (A16),OS=$SIMULATOR_OS" $ONLY_TESTING || result=$?
           App/Scripts/ci-test.sh iphone "platform=iOS Simulator,name=iPhone 17,OS=$SIMULATOR_OS" MudletUITests/ProfilesUITests/testASwipeDownClosesTheEditorOnlyWithNothingToLose MudletUITests/MapUITests/testTheMapsButtonsAreSeenOverIt MudletUITests/MapUITests/testEscapeFromTheInputLineHidesTheMapsControlsFirst MudletUITests/AppearanceUITests/testATypedColourIsKeptOnReturnOnlyWhenWhole MudletUITests/AppearanceUITests/testColourDialogAtTheLargestTextSize MudletUITests/AppearanceUITests/testLanguageSheet MudletUITests/ProfileTransferUITests/testALinkToAnUnknownAddressOpensANewGameFilledInFromItInEachLayout MudletUITests/ProfilesUITests/testAGameOpensOfflineAndItsProxyIsSetWhileItIsOpen MudletUITests/ScreensUITests/testANewProfile MudletUITests/ScreensUITests/testAListedGamesDetails MudletUITests/KeyboardListsUITests/testTheRoomsFound || result=$?
+          xcrun simctl list devicetypes | grep -i "iphone se"
+          xcrun simctl create "Small iPhone" "iPhone SE (3rd generation)" "iOS$SIMULATOR_OS" \
+            && App/Scripts/ci-test.sh small "platform=iOS Simulator,name=Small iPhone,OS=$SIMULATOR_OS" \
+              MudletUITests/IPadTourUITests/testTheTitleOnASmallPhone || result=$?
           App/Scripts/ci-test.sh tour "platform=iOS Simulator,name=iPad (A16),OS=$SIMULATOR_OS" MudletUITests/IPadTourUITests || result=$?
           exit $result
 

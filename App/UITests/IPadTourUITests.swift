@@ -55,7 +55,7 @@ final class IPadTourUITests: UITestCase {
     }
 
     /// The screen's width as it is held: the board's own frame is an upright one's
-    private var full: CGFloat {
+    @MainActor private var full: CGFloat {
         let size = Self.board.frame.size
         return XCUIDevice.shared.orientation.isLandscape ? max(size.width, size.height) : min(size.width, size.height)
     }
@@ -335,6 +335,19 @@ final class IPadTourUITests: UITestCase {
                     "\(has.evaluate(with: line(app))) '\(line(app).value ?? "")'")
             }
             shot("tab-\(typed)")
+        }
+    }
+
+    /// On an iPhone SE too, as wide as an iPad's narrowest window: is the game's title in the bar?
+    @MainActor
+    func testTheTitleOnASmallPhone() throws {
+        let app = launch()
+        app.tapUncovered(listedGame(app, "Abandoned Realms"))
+        XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
+        shot("title")
+        let bar = app.navigationBars.firstMatch
+        for part in bar.descendants(matching: .any).allElementsBoundByIndex where !part.label.isEmpty {
+            print("tour: bar \(app.frame.width) '\(part.label)' \(part.frame)")
         }
     }
 

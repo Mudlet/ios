@@ -2017,6 +2017,30 @@
         }
       }
     },
+    "editorDiscard" : {
+      "comment" : "Closes the profile editor, throwing away what was changed and not saved",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard Changes"
+          }
+        }
+      }
+    },
+    "editorDiscardTitle" : {
+      "comment" : "Asked when the profile editor is swiped away with changes that are not saved",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard your changes?"
+          }
+        }
+      }
+    },
     "editorForgetPassword" : {
       "comment" : "The profile editor's button that removes the stored password once the game is saved",
       "extractionState" : "manual",
@@ -2073,6 +2097,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "game.example.com"
+          }
+        }
+      }
+    },
+    "editorKeepEditing" : {
+      "comment" : "Stays in the profile editor, whose changes are not saved",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep Editing"
           }
         }
       }
