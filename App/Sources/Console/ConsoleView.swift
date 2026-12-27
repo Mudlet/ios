@@ -288,12 +288,80 @@ struct ConsoleView: View {
     }
 
     private func lineViews(_ lines: ArraySlice<ConsoleLine>, row: @escaping (ConsoleLine) -> ConsoleRow) -> some View {
-        ForEach(lines) { line in
-            row(line)
-                .equatable()
-                .id(line.id)
+        Group {
+            if Self.probeAsOnMain {
+                let blinkText = game.blinkText
+                let boxed = caret ? caretLine : nil
+                ForEach(lines) { line in
+                    lineView(line, blinkText: blinkText, boxed: boxed)
+                        .id(line.id)
+                }
+            } else {
+                ForEach(lines) { line in
+                    row(line)
+                        .equatable()
+                        .id(line.id)
+                }
+            }
         }
     }
+
+    nonisolated(unsafe) static var probeAsOnMain = false
+
+    /// boxed is the caret's line while the console has the keys
+    private func lineView(_ line: ConsoleLine, blinkText: Bool, boxed: Int?) -> some View {
+        ConsoleLineView(
+            line: line, colors: colors, links: game.links, timeStamps: game.timeStampsShown, blinkText: blinkText,
+            searchQuery: searchQuery, actions: lineActions
+        )
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background { selectionMark(line) }
+        .accessibilityAddTraits(isSelected(line) ? .isSelected : [])
+        .overlay {
+            if line.id == boxed {
+                Rectangle().stroke(Color(colors.foreground), lineWidth: 2)
+                    .popover(isPresented: $caretMenu) {
+                        VStack(alignment: .leading, spacing: 12) {
+                            ConsoleLineMenu.Items(text: line.text, actions: lineActions) { leaving in
+                                caretMenuLeaves = leaving
+                                caretMenu = false
+                                if leaving { onCaretLeft(nil) }
+                            }
+                        }
+                        .padding()
+                        .presentationCompactAdaptation(.popover)
+                    }
+            }
+        }
+        .accessibilityFocused($readLine, equals: line.id)
+    }
+
+    /// The line's number in a selection: the line still being written has the one it takes once ended
+    private func number(_ line: ConsoleLine) -> Int64 {
+        Int64(line.id == game.tailLine?.id ? game.linesAdded : line.id)
+    }
+
+    private func isSelected(_ line: ConsoleLine) -> Bool {
+        (dragged ?? place.selection)?.contains(number(line)) == true
+    }
+
+    /// A selected line's background, which while the mouse is dragged is behind each line, to say where it is: the
+    /// lines' places as they scroll would cost every scroll
+    @ViewBuilder private func selectionMark(_ line: ConsoleLine) -> some View {
+        let selected = isSelected(line)
+        if selected || dragging {
+            let id = number(line)
+            Color(colors.foreground).opacity(selected ? 0.3 : 0)
+                .onGeometryChange(for: DrawnLine?.self) { [dragging] geometry in
+                    guard dragging else { return nil }
+                    let frame = geometry.frame(in: .named(Self.space))
+                    return DrawnLine(Int(id), top: Int(frame.minY.rounded()), bottom: Int(frame.maxY.rounded()))
+                } action: {
+                    laidOut.drawn[id] = $0
+                }
+        }
+    }
+
 
     /// Makes a line's row. The game is read here and not in the function returned, which every row made calls: each would
     /// observe the game by itself, and a change of it would then cost as many updates as there are rows

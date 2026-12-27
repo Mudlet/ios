@@ -339,7 +339,10 @@ struct ConsoleCostTests {
 
     /// In a fight a game sends some thirty lines a second, and 10,000 are kept: a line that cost as many lines' work
     /// stopped the app for as long as the fight went on
-    @Test func aLineCostsAsLittleInALongGame() async throws {
+    @Test(arguments: [false, true]) func aLineCostsAsLittleInALongGame(asOnMain: Bool) async throws {
+        ConsoleView.probeAsOnMain = asOnMain
+        defer { ConsoleView.probeAsOnMain = false }
+        print("COST main \(asOnMain)")
         let short = try await Self.cost(kept: 150)
         let long = try await Self.cost(kept: 10_000)
         print("a line costs \(short) ms with 150 kept, \(long) ms with 10,000")
