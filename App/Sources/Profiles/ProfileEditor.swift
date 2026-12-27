@@ -50,7 +50,8 @@ struct ProfileEditor: View {
         original = profile
         self.onOpenGame = onOpenGame
         fromLink = profile == nil && draft != nil
-        start = profile ?? draft ?? Profile()
+        _start = State(initialValue: profile ?? draft ?? Profile())
+        _startPort = State(initialValue: String((profile ?? draft ?? Profile()).port))
         _profile = State(initialValue: profile ?? draft ?? Profile())
         let kept = profile.map { PadSettings.diagonals($0.name) } ?? true
         _diagonals = State(initialValue: kept)
@@ -58,8 +59,9 @@ struct ProfileEditor: View {
         _portText = State(initialValue: String((profile ?? draft ?? Profile()).port))
     }
 
-    /// What the fields held as this opened, spaces and all
-    private let start: Profile
+    /// What the fields held as this opened, spaces and all, or as they were last saved, for what came after failed
+    @State private var start: Profile
+    @State private var startPort: String
     private let fromLink: Bool
     /// The games Mudlet lists, whose unused profile is deleted without a question
     private let listed: [ListedGame]
@@ -132,7 +134,7 @@ struct ProfileEditor: View {
 
     /// Whether the player changed anything here that is not saved
     private var typed: Bool {
-        profile != start || portText != String(start.port) || !password.isEmpty || forgetPassword
+        profile != start || portText != startPort || !password.isEmpty || forgetPassword
             || !proxyPassword.isEmpty || forgetProxyPassword || proxyEdited || diagonals != diagonalsHeld
     }
 
@@ -466,6 +468,10 @@ struct ProfileEditor: View {
     /// Saves the profile, its passwords and, for a saved game, its proxy
     private func persist() throws {
         try engine.save(edited, password: password, forgetPassword: forgetPassword && password.isEmpty)
+        start = profile
+        startPort = portText
+        password = ""
+        forgetPassword = false
         if diagonals != diagonalsHeld {
             PadSettings.setDiagonals(diagonals, game: edited.name)
             diagonalsHeld = diagonals
@@ -476,6 +482,8 @@ struct ProfileEditor: View {
         if let changed {
             proxyHeld = changed
         }
+        proxyPassword = ""
+        forgetProxyPassword = false
     }
 
     private func save() {
