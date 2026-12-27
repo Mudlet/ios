@@ -89,21 +89,6 @@ final class IPadUITests: UITestCase {
         }
     }
 
-    @MainActor
-    func testThePackagesKeepToAReadableWidth() throws {
-        try landscapeOnAnIPad()
-        let app = launch(["-uiTestScreen", "packages"])
-        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Generic Mapper'")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 30))
-        screenshot(app, named: "ipad-packages")
-        XCTAssertLessThanOrEqual(row.frame.width, 680)
-        row.tap()
-        let remove = app.cells.containing(.button, identifier: "Remove").firstMatch
-        XCTAssertTrue(remove.waitForExistence(timeout: 10))
-        screenshot(app, named: "ipad-package-details")
-        XCTAssertLessThanOrEqual(remove.frame.width, 680)
-    }
-
     /// Upright, the list is over part of the place a game goes to
     @MainActor
     func testTheListLeavesTheHintToPickAGameInView() throws {

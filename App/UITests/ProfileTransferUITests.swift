@@ -73,7 +73,7 @@ final class ProfileTransferUITests: UITestCase {
         copy.tap()
         let bar = app.navigationBars.matching(NSPredicate(format: "identifier IN {'Copy', 'Copy Copy'}")).firstMatch
         XCTAssertTrue(bar.waitForExistence(timeout: 10))
-        // By its label, as an iPad's sheet leaves the editor's own fields around it, and a saved game's has no name
+        // By its label, which VoiceOver says before the name in it, and which no other field in sight has
         let copyName = element(app.textFields, "Name")
         // Under what the sheet says, which fills the screen at the largest text size
         scrollTo(copyName, in: app)
