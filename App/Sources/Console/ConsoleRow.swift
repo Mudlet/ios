@@ -110,7 +110,7 @@ struct ConsoleRows {
         /// The caret's line, by its id, and whether its menu shows
         let caret: Int?
         let caretMenu: Bool
-        /// The line VoiceOver is sent to
+        /// The line the caret sends VoiceOver to: not where a player takes it, which would go through every line
         let read: Int?
         let searches: Bool
         let makesTriggers: Bool

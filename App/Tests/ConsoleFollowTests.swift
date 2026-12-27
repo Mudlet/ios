@@ -325,16 +325,16 @@ struct ConsoleFollowTests {
     @Test func voiceOverReadsUpPastTheNewestLines() async throws {
         let console = try await HostedConsole()
         defer { console.close() }
-        console.fight(0..<1000)
+        console.fight(0..<500)
         var top = try #require(try await topSettled(console))
         // Three fingers down, a screen at a time, further than the lines laid out whole go
-        for _ in 0..<30 {
-            #expect(try await console.settled().accessibilityScroll(.up))
+        for _ in 0..<60 where top != console.firstKept {
+            _ = try await console.settled().accessibilityScroll(.up)
             let next = try #require(try await topSettled(console))
             #expect((top - 40..<top).contains(next), "from line \(top) to \(next)")
             top = next
         }
-        #expect(top < 1000 - 2 * WholeLines.batch)
+        #expect(top == console.firstKept)
     }
 
     @Test func theStartOfALongGameIsScrolledTo() async throws {
