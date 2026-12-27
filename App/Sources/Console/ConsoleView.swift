@@ -78,23 +78,42 @@ struct ConsoleView: View {
     private static let edgeScrollSlop: CGFloat = 8
 
     var body: some View {
+        if Self.way.contains("c") {
+            ProbeCollection(
+                lines: game.lines, following: following, row: rows(), face: ConsoleFace(font, points: points),
+                background: Color(colors.background))
+        } else {
+            list
+        }
+    }
+
+    private func older(_ whole: Range<Int>) -> ArraySlice<ConsoleLine> {
+        guard Self.way.contains("w"), following else { return game.lines[..<whole.lowerBound] }
+        // By the hundred, so that a line that comes drops none at the top
+        let from = max(0, (whole.lowerBound - 800))
+        return game.lines[from..<whole.lowerBound]
+    }
+
+    static let way = UserDefaults.standard.string(forKey: "fightWay").map { $0 == "main" || $0 == "fix" ? "" : $0 } ?? ""
+
+    private var list: some View {
         ScrollViewReader { proxy in
             let row = rows()
             ScrollView {
                 let whole = laidOut.whole.among(game.lines.lazy.map(\.id), following: following)
                 VStack(alignment: .leading, spacing: 0) {
                     LazyVStack(alignment: .leading, spacing: 0) {
-                        lineViews(game.lines[..<whole.lowerBound], row: row)
+                        lineViews(older(whole), row: row)
                     }
-                    .scrollTargetLayout()
+                    .scrollTargetLayout(isEnabled: !Self.way.contains("v") || !following || dragging)
                     VStack(alignment: .leading, spacing: 0) {
                         lineViews(game.lines[whole], row: row)
                     }
-                    .scrollTargetLayout()
+                    .scrollTargetLayout(isEnabled: !Self.way.contains("v") || !following || dragging)
                     LazyVStack(alignment: .leading, spacing: 0) {
                         lineViews(game.lines[whole.upperBound...], row: row)
                     }
-                    .scrollTargetLayout()
+                    .scrollTargetLayout(isEnabled: !Self.way.contains("v") || !following || dragging)
                     if let tail = game.tailLine {
                         row(tail)
                             .equatable()
@@ -159,7 +178,7 @@ struct ConsoleView: View {
                 guard caret, !caretLines.isEmpty, await focusCaret() == false else { return }
                 onCaretLeft("")
             }
-            .onChange(of: caretLine) {
+            .onChange(of: Self.way.contains("e") && !caret ? nil : caretLine) {
                 caretMenu = false
                 guard caret, let caretLine else { return }
                 // The last line is followed as new ones come; a line above it stays in view
@@ -252,23 +271,10 @@ struct ConsoleView: View {
                 startSizes.keeper.keep(screen: screen, in: startSizes.window)
             }
             .simultaneousGesture(pinch)
-            .environment(
-                \.openURL,
-                OpenURLAction { url in
-                    MainActor.assumeIsolated {
-                        guard let link = ConsoleRendering.linkID(url) else { return .systemAction }
-                        guard place.selection == nil else {
-                            place.selection = nil
-                            return .handled
-                        }
-                        if game.links.follow(link, item: nil) { unsentLinks?.add() }
-                        return .handled
-                    }
-                }
-            )
+            .modifier(ProbeLinks(on: Self.way.contains("e"), place: place, links: game.links, unsent: unsentLinks))
             // By the lines added, not those kept: once the oldest are dropped as new ones come, the count kept stays
             .onChange(of: game.linesAdded) {
-                if following { scrollToNewest(proxy) }
+                if following, !Self.way.contains("s") { scrollToNewest(proxy) }
             }
             .overlay {
                 if !atBottom {
@@ -736,5 +742,96 @@ private struct WheelRoom: Equatable {
         let top = -geometry.contentInsets.top
         let bottom = geometry.contentSize.height - geometry.containerSize.height + geometry.contentInsets.bottom
         ends = top...max(top, bottom)
+    }
+}
+
+/// Probe: the links' action, made again only when what it reaches changes
+private struct ProbeLinks: ViewModifier {
+    let on: Bool
+    let place: ConsolePlace
+    let links: MainConsoleLinks
+    let unsent: UnsentLinks?
+
+    func body(content: Content) -> some View {
+        content.environment(
+            \.openURL,
+            OpenURLAction { url in
+                MainActor.assumeIsolated {
+                    guard let link = ConsoleRendering.linkID(url) else { return .systemAction }
+                    guard place.selection == nil else {
+                        place.selection = nil
+                        return .handled
+                    }
+                    if links.follow(link, item: nil) { unsent?.add() }
+                    return .handled
+                }
+            })
+    }
+}
+
+/// Probe: UIKit's list under the same rows
+private struct ProbeCollection: UIViewRepresentable {
+    let lines: [ConsoleLine]
+    let following: Bool
+    let row: (ConsoleLine) -> ConsoleRow
+    let face: ConsoleFace
+    let background: Color
+
+    @MainActor final class Keeper: NSObject, UICollectionViewDataSource {
+        var lines: [ConsoleLine] = []
+        var row: ((ConsoleLine) -> ConsoleRow)?
+        var face: ConsoleFace?
+        private lazy var cell = UICollectionView.CellRegistration<UICollectionViewCell, ConsoleLine> {
+            [weak self] cell, _, line in
+            guard let self, let row = self.row, let face = self.face else { return }
+            cell.contentConfiguration = UIHostingConfiguration { row(line).equatable().consoleFace(face) }
+                .margins(.all, 0)
+        }
+
+        func ready() { _ = cell }
+
+        func collectionView(_ view: UICollectionView, numberOfItemsInSection section: Int) -> Int { lines.count }
+
+        func collectionView(_ view: UICollectionView, cellForItemAt at: IndexPath) -> UICollectionViewCell {
+            view.dequeueConfiguredReusableCell(using: cell, for: at, item: lines[at.item])
+        }
+    }
+
+    func makeCoordinator() -> Keeper { Keeper() }
+
+    func makeUIView(context: Context) -> UICollectionView {
+        let size = NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .estimated(20))
+        let group = NSCollectionLayoutGroup.horizontal(layoutSize: size, subitems: [NSCollectionLayoutItem(layoutSize: size)])
+        let layout = UICollectionViewCompositionalLayout(section: NSCollectionLayoutSection(group: group))
+        let view = UICollectionView(frame: .zero, collectionViewLayout: layout)
+        context.coordinator.ready()
+        view.dataSource = context.coordinator
+        return view
+    }
+
+    func updateUIView(_ view: UICollectionView, context: Context) {
+        let keeper = context.coordinator
+        keeper.row = row
+        keeper.face = face
+        view.backgroundColor = UIColor(background)
+        let (old, new) = (keeper.lines, lines)
+        guard let oldLast = old.last?.id, let newFirst = new.first?.id, let newLast = new.last?.id else {
+            keeper.lines = new
+            view.reloadData()
+            return
+        }
+        guard newLast != oldLast else { return }
+        let gone = old.firstIndex { $0.id >= newFirst } ?? old.count
+        let come = new.count - (old.count - gone)
+        UIView.performWithoutAnimation {
+            view.performBatchUpdates {
+                keeper.lines = new
+                view.deleteItems(at: (0..<gone).map { IndexPath(item: $0, section: 0) })
+                view.insertItems(at: (new.count - come..<new.count).map { IndexPath(item: $0, section: 0) })
+            }
+            if following {
+                view.scrollToItem(at: IndexPath(item: new.count - 1, section: 0), at: .bottom, animated: false)
+            }
+        }
     }
 }

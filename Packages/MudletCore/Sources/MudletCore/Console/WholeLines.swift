@@ -1,3 +1,5 @@
+import Foundation
+
 /// Which of a console's lines are laid out whole: its newest, from `batch` to two batches of them, where the others are
 /// laid out only as they come into view. A lazy stack guesses the height of the lines it has not laid out, and a
 /// scroll to a guessed end stops short of the newest line or past it, in empty space.
@@ -7,7 +9,7 @@
 public struct WholeLines {
     /// How many lines come before the oldest whole ones are let go: laying one out the other way makes its view again,
     /// so they go a few at a time
-    public static let batch = 100
+    public static let batch = (UserDefaults.standard.string(forKey: "fightWay") ?? "").contains("b") ? 30 : 100
 
     /// The whole lines' ids: as places among the lines they would move as the oldest are dropped or a script deletes one
     private var whole: Range<Int>?

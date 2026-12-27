@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Probe: the fight played by the app itself, no test attached
+# Probe: the fight played by the app itself, no test attached, over the ways to make each line cheaper
 set -uo pipefail
 mkdir -p /tmp/fight
 log=/tmp/fight/alone.log
@@ -7,30 +7,35 @@ log=/tmp/fight/alone.log
 udid=$(xcrun simctl list devices booted -j | python3 -c 'import json,sys
 print([d["udid"] for ds in json.load(sys.stdin)["devices"].values() for d in ds if d["name"] == "iPhone 17"][0])')
 xcrun simctl install "$udid" build/DerivedData/Build/Products/Debug-iphonesimulator/Mudlet.app
+play() { # round way mode kept
+  ends=$(grep -c "^end" "$log")
+  xcrun simctl launch --terminate-running-process "$udid" org.mudlet.mudlet -uiTestScreen fight \
+    -fightWay "$2" -fightMode "$3" -fightKept "$4" > /dev/null
+  n=0
+  while [ "$(grep -c "^end" "$log")" = "$ends" ] && [ "$n" -lt 40 ]; do
+    sleep 1
+    n=$((n + 1))
+    if [ "$1" = 2 ] && [ $((n % 3)) = 0 ] && [ "$(grep -c "^begin" "$log")" -gt "$ends" ]; then
+      xcrun simctl io "$udid" screenshot "/tmp/fight/$4-$3-$2-$n.png" > /dev/null 2>&1
+    fi
+    if [ "$1" = 3 ] && [ "$n" = 10 ]; then
+      sample "$(pgrep -x Mudlet | head -1)" 3 -file "/tmp/fight/$4-$3-$2.txt" > /dev/null 2>&1
+    fi
+  done
+  if [ "$n" = 40 ]; then echo "end $2 $3 $4 NEVER" >> "$log"; fi
+}
 for round in 1 2 3; do
   echo "round $round" >> "$log"
-  for kept in 150 10000; do
-    for mode in follow back scroll through idle; do
-      [ "$kept" = 150 ] && [ "$mode" != follow ] && continue
-      [ "$round" != 1 ] && [ "$mode" = idle ] && continue
-      for way in main fix; do
-        ends=$(grep -c "^end" "$log")
-        xcrun simctl launch --terminate-running-process "$udid" org.mudlet.mudlet -uiTestScreen fight \
-          -fightWay "$way" -fightMode "$mode" -fightKept "$kept" > /dev/null
-        n=0
-        while [ "$(grep -c "^end" "$log")" = "$ends" ] && [ "$n" -lt 60 ]; do
-          sleep 1
-          n=$((n + 1))
-          if [ "$round" = 2 ] && [ $((n % 2)) = 0 ] && [ "$(grep -c "^begin" "$log")" -gt "$ends" ]; then
-            xcrun simctl io "$udid" screenshot "/tmp/fight/$kept-$mode-$way-$n.png" > /dev/null 2>&1
-          fi
-          if [ "$round" = 3 ] && [ "$n" = 12 ]; then
-            sample "$(pgrep -x Mudlet | head -1)" 3 -file "/tmp/fight/$kept-$mode-$way.txt" > /dev/null 2>&1
-          fi
-        done
-        if [ "$n" = 60 ]; then echo "end $way $mode $kept NEVER" >> "$log"; fi
-      done
-    done
+  for way in fix e s v es ev esv esvb esvw esvwb c; do
+    if [ "$round" = 1 ]; then play 1 "$way" follow 150; fi
+    case "$round$way" in
+      1* | ?fix | ?esv | ?esvwb | ?c) play "$round" "$way" follow 10000 ;;
+    esac
+    case "$way" in
+      fix | esv | c)
+        play "$round" "$way" back 10000
+        play "$round" "$way" scroll 10000 ;;
+    esac
   done
 done
 xcrun simctl terminate "$udid" org.mudlet.mudlet || true
