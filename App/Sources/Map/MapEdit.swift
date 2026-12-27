@@ -153,8 +153,32 @@ private struct DirectionGrid: View {
     }
 }
 
+/// A field with its name beside it, or over it at the largest text sizes: a text field shows its own only while it is
+/// empty, and VoiceOver reads what is in it alone
+private struct NamedField: View {
+    let name: LocalizedStringResource
+    @Binding var text: String
+    let prompt: Text?
+
+    init(_ name: LocalizedStringResource, text: Binding<String>, prompt: Text? = nil) {
+        self.name = name
+        _text = text
+        self.prompt = prompt
+    }
+
+    var body: some View {
+        LabeledContent {
+            TextField(text: $text, prompt: prompt) { Text(name) }
+                .accessibilityLabel(Text(name))
+        } label: {
+            // The field says it
+            Text(name).accessibilityHidden(true)
+        }
+    }
+}
+
 /// The room's name, symbol, colour, weight and lock, saved as one editRoom of what changed
-private struct RoomDetailsSheet: View {
+struct RoomDetailsSheet: View {
     let room: RoomDetails
     let model: AppMapModel
 
@@ -188,10 +212,10 @@ private struct RoomDetailsSheet: View {
         let weightValue = Int(weight).flatMap { $0 >= 1 ? $0 : nil }
         Form {
             SheetRefusal(model: model)
-            TextField(text: $name) { Text(.roomEditName) }
-            TextField(text: $symbol) { Text(.roomEditSymbol) }
+            NamedField(.roomEditName, text: $name)
+            NamedField(.roomEditSymbol, text: $symbol)
             Section {
-                TextField(text: $weight) { Text(.roomEditWeight) }
+                NamedField(.roomEditWeight, text: $weight)
                     .keyboardType(.numberPad)
             } footer: {
                 // Wrong is told by a symbol and VoiceOver's reading too, not by red alone
@@ -216,7 +240,7 @@ private struct RoomDetailsSheet: View {
                     Text(.roomEditEnvsLoading)
                 }
             } header: {
-                Text(.roomEditEnv)
+                Text(.roomEditEnv).sectionHeading()
             }
         }
         .navigationTitle(Text(verbatim: MapWords.name(of: room)))
@@ -297,7 +321,7 @@ private struct EnvPalette: View {
 /// The room's exits by way: one picked leads to a room given by its number or found by its name, or tapped on the map
 /// next, with the exit back too or not, and an exit there is locked, unlocked or removed. Each closes it as the engine
 /// takes it; a refusal shows in it (SheetRefusal).
-private struct RoomExitsSheet: View {
+struct RoomExitsSheet: View {
     let room: RoomDetails
     let model: AppMapModel
 
@@ -312,6 +336,16 @@ private struct RoomExitsSheet: View {
     // How long the typing of a room's name pauses before it is looked for, and how many of the rooms found are listed
     private static let searchDelay = Duration.milliseconds(300)
     private static let shown = 5
+
+    /// With the exit that way picked already, for the tests
+    init(room: RoomDetails, model: AppMapModel, way: String? = nil) {
+        self.room = room
+        self.model = model
+        let led = room.exits.first { $0.direction == way }.map { String($0.to) } ?? ""
+        _way = State(initialValue: way)
+        _to = State(initialValue: led)
+        _led = State(initialValue: led)
+    }
 
     var body: some View {
         let exits = Dictionary(room.exits.map { ($0.direction, $0) }, uniquingKeysWith: { first, _ in first })
@@ -329,7 +363,7 @@ private struct RoomExitsSheet: View {
                 let exit = exits[picked]
                 Section {
                     Text(exitText(exit, way: picked))
-                    TextField(text: $to, prompt: Text(.roomEditExitToHint)) { Text(.roomEditExitTo) }
+                    NamedField(.roomEditExitTo, text: $to, prompt: Text(.roomEditExitToHint))
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
                     if let found, MapEditing.searchesByName(to) {
@@ -445,17 +479,24 @@ private struct ExitGrid: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        // At the accessibility sizes a compass's cells are too narrow for a word, so the ways go one under another
+        // Where a compass has no room for its words, in large text or a longer language, the ways go one under another
         if dynamicTypeSize.isAccessibilitySize {
-            VStack(spacing: 4) {
-                ForEach(MapEditing.exitWays.flatMap { $0.compactMap { $0 } }, id: \.self) { way in
-                    cell(way)
-                }
-            }
-            .buttonStyle(.borderless)
+            list
         } else {
-            compass
+            ViewThatFits(in: .horizontal) {
+                compass
+                list
+            }
         }
+    }
+
+    private var list: some View {
+        VStack(spacing: 4) {
+            ForEach(MapEditing.exitWays.flatMap { $0.compactMap { $0 } }, id: \.self) { way in
+                cell(way)
+            }
+        }
+        .buttonStyle(.borderless)
     }
 
     private var compass: some View {
@@ -464,7 +505,7 @@ private struct ExitGrid: View {
                 GridRow {
                     ForEach(MapEditing.exitWays[row].indices, id: \.self) { column in
                         if let way = MapEditing.exitWays[row][column] {
-                            cell(way)
+                            cell(way, wordWhole: true)
                         } else {
                             Color.clear
                                 .gridCellUnsizedAxes([.horizontal, .vertical])
@@ -479,7 +520,8 @@ private struct ExitGrid: View {
         .environment(\.layoutDirection, .leftToRight)
     }
 
-    private func cell(_ way: String) -> some View {
+    /// wordWhole keeps the way's word on one line, as wide as it needs
+    private func cell(_ way: String, wordWhole: Bool = false) -> some View {
         let exit = exits[way]
         let picked = way == chosen
         return Button {
@@ -488,6 +530,7 @@ private struct ExitGrid: View {
             VStack(spacing: 2) {
                 Text(verbatim: MapWords.way(way))
                     .fontWeight(exit != nil ? .bold : .regular)
+                    .fixedSize(horizontal: wordWhole, vertical: false)
                 if let exit {
                     HStack(spacing: 2) {
                         if exit.locked { Image(systemName: "lock.fill").imageScale(.small) }
@@ -495,6 +538,8 @@ private struct ExitGrid: View {
                             .font(.caption)
                             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                     }
+                    // A room's long name is cut rather than count in whether the compass fits
+                    .frame(minWidth: 0, idealWidth: wordWhole ? 0 : nil, maxWidth: .infinity)
                 } else {
                     Image(systemName: "plus").imageScale(.small)
                 }
@@ -603,7 +648,7 @@ private struct MoveRoomSheet: View {
 }
 
 /// The room's area renamed
-private struct RenameAreaSheet: View {
+struct RenameAreaSheet: View {
     let room: RoomDetails
     let model: AppMapModel
 
@@ -622,7 +667,7 @@ private struct RenameAreaSheet: View {
         let wanted = name.trimmingCharacters(in: .whitespaces)
         Form {
             SheetRefusal(model: model)
-            TextField(text: $name) { Text(.roomEditAreaName) }
+            NamedField(.roomEditAreaName, text: $name)
         }
         .navigationTitle(Text(.roomEditRenameAreaTitle))
         .navigationBarTitleDisplayMode(.inline)
