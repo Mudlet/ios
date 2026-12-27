@@ -42,6 +42,17 @@ import Testing
         #expect(library.drafts[hit] == nil)
     }
 
+    // Which its switch shows
+    @Test func unfoldingListsAnItemAgainThatAScriptSwitched() throws {
+        try engine.enableScriptItem(.alias, item: kick.id, enabled: false)
+        var place = OnePagePlace()
+        place.unfold(kick, in: library)
+        #expect(library.lists[.alias]?.first?.enabled == false)
+        try engine.enableScriptItem(.alias, item: kick.id, enabled: true)
+        place.reopen(in: library)
+        #expect(library.lists[.alias]?.first?.enabled == true)
+    }
+
     @Test func unfoldingAnotherAppliesTheFirst() throws {
         var place = OnePagePlace()
         place.unfold(hit, in: library)

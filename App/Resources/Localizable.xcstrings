@@ -15319,6 +15319,18 @@
         }
       }
     },
+    "scriptsNoticeAppliedOff" : {
+      "comment" : "Shown once a script item that is switched off is saved; the name of the item",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved “%@”, which is switched off"
+          }
+        }
+      }
+    },
     "scriptsNoticeDeleted" : {
       "comment" : "Shown once a script item is deleted, with Undo; the name of the item",
       "extractionState" : "manual",
@@ -15387,6 +15399,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "“%1$@” is now %2$lld of %3$lld at the top level"
+          }
+        }
+      }
+    },
+    "scriptsOffHint" : {
+      "comment" : "On the page of a trigger, alias, timer, key or button that is off, the line under its switch. A new timer, toolbar or button starts off",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It is off, and does nothing until you switch it on"
+          }
+        }
+      }
+    },
+    "scriptsOffHintScript" : {
+      "comment" : "On the page of a script that is off, the line under its switch. Mudlet runs a script's Lua each time it is saved, on or off, but tells it of events only while it is on",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It is off: it handles no events until you switch it on. Its Lua still runs when you save it"
+          }
+        }
+      }
+    },
+    "scriptsOnHintScript" : {
+      "comment" : "On the page of a script that is on, the line under its switch: what turning it off does",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off, it stays in the profile but handles no events"
           }
         }
       }
@@ -24530,7 +24578,7 @@
       }
     },
     "workbenchOn" : {
-      "comment" : "Workbench, a design of the script library. On an item's page, the switch that turns the item on or off",
+      "comment" : "On the page of an item of the script library, the switch that turns the item on or off",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -24542,7 +24590,7 @@
       }
     },
     "workbenchOnHint" : {
-      "comment" : "Workbench, a design of the script library. On an item's page, the line under the switch that turns the item on or off: what turning it off does",
+      "comment" : "On the page of an item of the script library, the line under the switch that turns the item on or off, while it is on: what turning it off does",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {

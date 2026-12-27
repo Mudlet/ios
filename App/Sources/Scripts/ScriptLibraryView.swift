@@ -995,7 +995,10 @@ struct ScriptNoticeBar: View {
 
     private func message(_ notice: ScriptNotice) -> LocalizedStringResource {
         switch notice {
-        case .applied(let item, _, _): .scriptsNoticeApplied(item.name)
+        case .applied(let item, _, _):
+            // As it is now, as the player may switch it on while this shows
+            library.saved[item.key]?.enabled ?? item.enabled
+                ? .scriptsNoticeApplied(item.name) : .scriptsNoticeAppliedOff(item.name)
         case .added(let key, _): .scriptsNoticeAdded(library.saved[key]?.name ?? "")
         case .moved(let name, let into, let place): moved(shownScriptName(name), into.map(shownScriptName), place)
         case .deleted(_, let name): .scriptsNoticeDeleted(name)

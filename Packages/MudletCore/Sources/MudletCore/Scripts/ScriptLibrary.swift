@@ -53,6 +53,8 @@ public final class ScriptLibrary {
     public private(set) var found: ScriptSearchAnswer?
 
     private var listed: [ScriptItemKind: [ScriptItemInfo]] = [:]
+    /// The item whose last apply its page's switch made as it switched it on, so that one Undo takes back both
+    private var switchedOnByApply: ScriptItemKey?
     private var problems: [ScriptItemKey: (code: String, problem: LuaProblem)] = [:]
 
     /// The most places the engine's search gives
@@ -102,11 +104,14 @@ public final class ScriptLibrary {
         }
     }
 
-    /// Reads the fields of key as open does, and tells why not where the engine refused, as for one that a script
-    /// deleted, which is then listed no more; whether it opened
+    /// Reads the fields of key as open does, and lists its kind again, as a script may have switched it; tells why not
+    /// where the engine refused, as for one that a script deleted, which is then listed no more; whether it opened
     public func openOrTell(_ key: ScriptItemKey) -> Bool {
         open(key)
-        guard let reason = unopened[key] else { return true }
+        guard let reason = unopened[key] else {
+            ask(key.kind)
+            return true
+        }
         tell(.refused(EngineRefusal(reason)))
         return false
     }
@@ -144,6 +149,7 @@ public final class ScriptLibrary {
         // The engine keeps a name as the player gave it, trimmed, or an alias's pattern for none
         ask(key.kind)
         // An Undo of an earlier apply of this item would lose this one, and another's would be taken for this one's
+        switchedOnByApply = nil
         notices.removeAll { if case .applied = $0 { true } else { false } }
         if let previous, let item = saved[key] { tell(.applied(item: item, previous: previous, problem: problem)) }
         return true
@@ -164,9 +170,13 @@ public final class ScriptLibrary {
     /// Saves previous over what an apply saved, as the Undo of .applied; what the player changed since stays a draft,
     /// without what is undone, which applying it would save again
     public func undo(_ previous: ScriptItem) {
+        // First, or what is given back would run
+        let switchesOff = switchedOnByApply == previous.key
+        if switchesOff { enable(previous.key, false) }
         do throws(EngineRefusal) {
             try engine.editScriptItem(previous.kind, item: previous.id, fields: previous.fields)
         } catch {
+            if switchesOff { enable(previous.key, true) }
             tell(.refused(error))
             return
         }
@@ -232,6 +242,7 @@ public final class ScriptLibrary {
 
     /// Switches key on or off, and lists its kind again, as those in a folder follow it
     public func enable(_ key: ScriptItemKey, _ enabled: Bool) {
+        if switchedOnByApply == key { switchedOnByApply = nil }
         do throws(EngineRefusal) {
             try engine.enableScriptItem(key.kind, item: key.id, enabled: enabled)
         } catch {
@@ -239,6 +250,18 @@ public final class ScriptLibrary {
         }
         if saved[key] != nil { open(key) }
         ask(key.kind)
+    }
+
+    /// Switches key on or off from its page, whose changes not applied are saved before it is switched on, so that what
+    /// runs is what the page shows: a new timer has no time until then, and Mudlet switches none of those on. Not
+    /// switched on where the engine refused them.
+    public func enableAsShown(_ key: ScriptItemKey, _ enabled: Bool) {
+        let applies = enabled && drafts[key] != nil
+        if applies, !apply(key) { return }
+        // As the apply read it: the game's Lua may have switched it on since the page showed it off
+        let wasOn = saved[key]?.enabled == true
+        enable(key, enabled)
+        if applies, !wasOn, saved[key]?.enabled == true { switchedOnByApply = key }
     }
 
     /// Moves key last into the folder parent, 0 for the top level, as a drag in the desktop editor does, and tells
