@@ -277,6 +277,9 @@ final class GameUITests: UITestCase {
         XCTAssertTrue(app.textFields["Find a room"].waitForExistence(timeout: 10))
         app.pressKey("f", modifierFlags: .command)
         XCTAssertTrue(app.textFields["Search the game's text"].waitForExistence(timeout: 5))
+        app.pressKey("f", modifierFlags: [.command, .option])
+        app.typeText("hall")
+        waitForText("hall", in: app.textFields["Find a room"])
     }
 
     @MainActor
