@@ -1,7 +1,9 @@
 import Foundation
 import MudletCore
 import MudletCoreTesting
+import Observation
 import SwiftUI
+import Synchronization
 import Testing
 
 @testable import Mudlet
@@ -168,6 +170,31 @@ struct GameSessionTests {
         game.disconnect()
         #expect(game.connection == .disconnected)
         #expect(game.banner == nil)
+    }
+
+    /// The lag comes with each prompt, and the game screen reads the colours: told of both, it was made again each time
+    @Test func aStatusTellsOnlyThoseThatReadIt() throws {
+        let (_, game) = try connectedGame()
+        let told = Mutex<[String]>([])
+        func read(_ name: String) {
+            withObservationTracking {
+                _ = game.statuses[name]
+            } onChange: {
+                told.withLock { $0.append(name) }
+            }
+        }
+        read("consoleColors")
+        read("lag")
+        read("timeStamps")
+        game.status("lag", value: "0.12 0.05")
+        #expect(told.withLock { $0 } == ["lag"])
+        game.status("timeStamps", value: "true")
+        #expect(told.withLock { $0 } == ["lag", "timeStamps"])
+        read("lag")
+        game.status("lag", value: "0.12 0.05")
+        #expect(told.withLock { $0 } == ["lag", "timeStamps"], "said again as it was")
+        game.status("consoleColors", value: "#000000 #c0c0c0")
+        #expect(told.withLock { $0 } == ["lag", "timeStamps", "consoleColors"], "it is told of its own still")
     }
 
     @Test func timeStampsShowAsTheEngineSaysAndEachLineKeepsItsTime() throws {
