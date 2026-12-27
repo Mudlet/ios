@@ -66,14 +66,6 @@
                     }
                     .environment(context.engine))
             },
-            "gameBindsHelpsKey": { context in
-                bindHelpsKey(context)
-                return AnyView(
-                    NavigationStack {
-                        GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
-                    }
-                    .environment(context.engine))
-            },
             "startBindsHelpsKey": { context in
                 bindHelpsKey(context)
                 return AnyView(RootView(engine: context.engine))
