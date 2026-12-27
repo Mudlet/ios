@@ -19,6 +19,15 @@ struct WholeLinesTests {
         #expect(whole.among(0..<36_050, following: true) == 35_950..<36_050)
     }
 
+    // Small text on an iPad's whole screen
+    @Test mutating func theyFillAViewOfMoreRowsThanABatch() {
+        #expect(whole.among(0..<500, following: true, filling: 150) == 350..<500)
+        #expect(whole.among(0..<649, following: true, filling: 150) == 350..<649)
+        #expect(whole.among(0..<650, following: true, filling: 150) == 500..<650)
+        #expect(whole.among(0..<650, following: true, filling: 180) == 470..<650)
+        #expect(whole.among(0..<650, following: true, filling: 40) == 470..<650)
+    }
+
     @Test mutating func aConsoleOpenedScrolledBackHasItsNewestWhole() {
         #expect(whole.among(0..<5000, following: false) == 4900..<5000)
     }
