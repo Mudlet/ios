@@ -157,7 +157,8 @@ struct ConsoleView: View {
             // Where the older lines have the space they take, the oldest would pull the text up with them as they go
             .onChange(of: [game.clears, game.lines.first?.id]) { old, new in
                 guard old[0] == new[0], !following else { return }
-                laidOut.measured = false
+                // With none left there is no height to come
+                laidOut.measured = laidOut.olderHeight == 0
                 if spaceHeld == nil && laidOut.olderHeight > 0 {
                     (spaceFits, spaceRefit) = (false, laidOut.olderHeight)
                     laidOut.fitsAgain = true
