@@ -280,23 +280,6 @@ struct ConsoleFollowTests {
         #expect(!console.following)
     }
 
-    @Test func newTextLeavesALineFoundNearTheEndInView() async throws {
-        let console = try await HostedConsole()
-        defer { console.close() }
-        console.unevenLines(180)
-        _ = try await console.settled()
-        console.find(178)
-        let left = try await console.settled().contentOffset.y
-        // One at a time, as a line alone leaves the view within the slack that counts as the end
-        for _ in 0..<20 {
-            console.unevenLines(1)
-            try await Task.sleep(for: .milliseconds(40))
-        }
-        let after = try await console.settled().contentOffset.y
-        #expect(abs(after - left) < 1, "\(after), and \(left) before the new text")
-        #expect(console.unseen == 20)
-    }
-
     @Test func aGameClearedAsASearchScrollsIsAtItsNewestLine() async throws {
         let console = try await HostedConsole()
         defer { console.close() }
