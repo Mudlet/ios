@@ -51,6 +51,10 @@ struct MapAutoDownloadNotice: View {
                     } label: {
                         Text(.mapDownloadCancel)
                             .frame(minWidth: 44, minHeight: 44)
+                            // Beside the message, which has the width first, the word would break, and with the text
+                            // alone of its size the frame would stay at 44, less than most words for it; under the
+                            // message, at the accessibility sizes, a long one may need to
+                            .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: false)
                     }
                 }
                 Button(action: auto.dismiss) {
