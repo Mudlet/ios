@@ -141,6 +141,7 @@ struct ConsoleView: View {
                 laidOut.drag = nil
                 laidOut.drawn = [:]
                 dragged = nil
+                sought = nil
             }
             // A script deleted the line being written: the next line takes its number, not its place in the selection
             .onChange(of: lastNumber) { _, last in cutSelection(to: last) }
@@ -165,6 +166,7 @@ struct ConsoleView: View {
             .onChange(of: caretLine) {
                 caretMenu = false
                 guard caret, let caretLine else { return }
+                sought = nil
                 // The last line is followed as new ones come; a line above it stays in view
                 setFollowing(caretAt == nil)
                 follow(caretLine, proxy)
@@ -198,6 +200,8 @@ struct ConsoleView: View {
             .onScrollPhaseChange { old, new, context in
                 // A touch's, VoiceOver's or a keyboard's scroll, which animate, as the app's own scrolls do not
                 let moving: [ScrollPhase] = [.interacting, .decelerating, .animating]
+                // A finger that catches a scroll slowing down too
+                if new == .interacting { sought = nil }
                 if moving.contains(new) && !moving.contains(old) {
                     playerScrolling = true
                     placed = true
@@ -223,6 +227,7 @@ struct ConsoleView: View {
             .task { await bringBack(proxy) }
             // The scroll that would say where it ended goes with the view
             .onDisappear {
+                sought = nil
                 guard playerScrolling else { return }
                 playerScrolling = false
                 setFollowing(laidOut.atBottom)
@@ -517,6 +522,7 @@ struct ConsoleView: View {
         var room = from
         room.offset = offset
         placed = true
+        sought = nil
         setFollowing(following)
         // Kept at once, as a quick turn's next notch may come before the scroll view reports where it went
         wheelRoom = room
@@ -601,9 +607,8 @@ struct ConsoleView: View {
             // Once in view its height and its neighbours' were known, and that scroll centred it
             if shown { break }
         }
+        // Not followed even where the view shows the end: new text would scroll the line away
         sought = nil
-        // The line may be so near the end that the view shows the end too
-        if laidOut.atBottom { setFollowing(true) }
     }
 
     /// Whether the view shows the text's end. Text that fits the view is all at the bottom, wherever the offset puts
