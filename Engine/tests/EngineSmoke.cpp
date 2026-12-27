@@ -455,6 +455,17 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     }
     check(events.hasStatus("Smoke", "connection=connected"), "the connection reported connected");
 
+    // Mudlet's Hunspell with the dictionary the app carries, which run_engine_smoke.py names, a word of its own added
+    const std::string spelling = mb::runLua(engine, "Smoke", "echo('spelling: ' .. tostring(spellCheckWord('mudletsmoke')) .. ' ' "
+                                                             ".. tostring(spellCheckWord('swrod')) .. ' ' "
+                                                             ".. tostring(table.contains(spellSuggestWord('swrod'), 'sword')) .. '\\n')");
+    check(spelling.empty(), "runLua, the spelling of two words: " + said(spelling, "ran"));
+    const auto spelled = events.waitForLine("Smoke", "spelling: ", std::chrono::seconds(30));
+    check(spelled && spelled->text == "spelling: true false true",
+          "Mudlet knows a word of the dictionary, and corrects one that is not: " + (spelled ? spelled->text : "(no answer)"));
+    const std::string shownSoFar = events.shown("Smoke");
+    check(shownSoFar.find("spell-check") == std::string::npos, "no warning of a missing dictionary: " + shownSoFar);
+
     // A profile's save writes each of its aliases, so with enough of them it outlasts the calls a test makes around it.
     // A try that lost that race doubles them for the next, up to a cap, so a fast machine catches it too
     auto addAliases = [&](const std::string& name, int& count, int to) {
