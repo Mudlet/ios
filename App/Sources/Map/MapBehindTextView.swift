@@ -81,6 +81,8 @@ struct MapCornerView: View {
 
     @Environment(\.escapeTaken) private var escapeTaken
     @State private var controls = false
+    /// What the panel shows, all of it
+    @State private var panelHeight = CGFloat.infinity
 
     var body: some View {
         let map = corner.map
@@ -93,7 +95,9 @@ struct MapCornerView: View {
                 .offset(x: corner.right ? map.right - 44 : map.x, y: map.y)
             if controls {
                 panel
-                    .frame(width: corner.panel.w, height: corner.panel.h, alignment: .top)
+                    .frame(
+                        width: corner.panel.w, height: corner.panel.h, alignment: corner.below ? .top : .bottom
+                    )
                     .offset(x: corner.panel.x, y: corner.panel.y)
             }
         }
@@ -161,6 +165,8 @@ struct MapCornerView: View {
         .buttonStyle(.plain)
     }
 
+    // As small as what it shows, scrolling where the corner's room for it is less: one scroll view for both, as another
+    // layout in its place as a button comes or goes would lose VoiceOver's place and the keyboard's
     private var panel: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
@@ -174,7 +180,14 @@ struct MapCornerView: View {
                 }
             }
             .padding(4)
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.height
+            } action: {
+                panelHeight = $0
+            }
         }
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(maxHeight: panelHeight)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
         .accessibilityAction(.escape) { controls = false }
         .preference(key: MapTakesEscape.self, value: true)

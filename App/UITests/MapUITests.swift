@@ -20,6 +20,45 @@ final class MapUITests: UITestCase {
         XCTAssertFalse(notice.exists)
     }
 
+    // The map is black in the light appearance too, where the buttons over it are dark
+    @MainActor
+    func testTheMapsButtonsAreSeenOverIt() throws {
+        // In front of the game, which is what the map has its black from
+        let app = launch(["-uiTestScreen", "mapCorner"])
+        let corner = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Small map of'")).firstMatch
+        XCTAssertTrue(corner.waitForExistence(timeout: 30))
+        corner.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["Map of the game"].firstMatch.waitForExistence(timeout: 10))
+        screenshot(app, named: "map-buttons")
+        for name in ["Zoom out of the map", "Zoom in on the map"] {
+            let button = app.buttons[name].firstMatch
+            XCTAssertTrue(button.isEnabled, name)
+            // WCAG's least for an icon
+            XCTAssertGreaterThanOrEqual(Self.contrast(in: button.screenshot().image), 3, name)
+        }
+    }
+
+    // An iPad's map is larger than its controls, whose panel is then no larger than they are
+    @MainActor
+    func testTheSmallMapsControlsAreInAPanelAsSmallAsTheyAre() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "a phone's can be lower than its controls")
+        let app = launch(["-uiTestScreen", "mapCorner"])
+        let controls = app.buttons["Show the map's controls"]
+        XCTAssertTrue(controls.waitForExistence(timeout: 30))
+        controls.tap()
+        let hide = app.buttons["Hide the small map"]
+        XCTAssertTrue(hide.waitForExistence(timeout: 5))
+        screenshot(app, named: "map-corner-controls")
+        // XCTest takes a scroll view's frame from what is in it, so the panel is looked for in the picture: a strip across
+        // where a panel as high as the map would have its foot, starting beside it, is all the console's one colour
+        let map = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Small map of'")).firstMatch.frame
+        let picture = app.screenshot().image
+        let strip = CGRect(x: map.minX + 2, y: map.maxY + map.height * 0.7, width: map.width / 2, height: 40)
+            .applying(CGAffineTransform(scaleX: picture.scale, y: picture.scale))
+        let crop = UIImage(cgImage: try XCTUnwrap(picture.cgImage?.cropping(to: strip)))
+        XCTAssertEqual(Self.contrast(in: crop), 1, "the panel goes on below its controls")
+    }
+
     // A focused field has a key before the app's key commands
     @MainActor
     func testEscapeFromTheInputLineHidesTheMapsControlsFirst() throws {

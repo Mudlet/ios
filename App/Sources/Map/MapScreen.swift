@@ -176,6 +176,9 @@ private struct MapSearchBar: View {
             }
         }
         .padding(8)
+        // The map under it is black in the light appearance too, where its dark icons would not show; as the rooms found
+        // under it
+        .background(.regularMaterial)
         .background {
             // Command-F, as a search field takes it in Apple's apps: a button no one sees, for its key command alone. Its
             // title shows in the list of shortcuts. An icon's label, and no size: as text, the background centres it
