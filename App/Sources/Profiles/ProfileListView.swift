@@ -398,9 +398,11 @@ struct ProfileListView: View {
         .profileFileDrop(transfers)
         .sheet(item: $details, onDismiss: connectFromDetails) { game in
             ListedGameDetail(game: game) { connectingFromDetails = game }
+                .pageSheet()
         }
         .sheet(item: $editing, onDismiss: showOpenedFromEditor) { target in
             ProfileEditor(engine: engine, profile: target.profile, listed: games) { openedFromEditor = $0 }
+                .pageSheet()
         }
         .putAwayForAGame {
             details = nil

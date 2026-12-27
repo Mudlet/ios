@@ -411,7 +411,8 @@ class UITestCase: XCTestCase {
     }
 
     /// The profile editor's Copy and Export and what is under them, from the top: at the default size a heading is 40
-    /// points high, a button 52, and the notes two lines and five. The audit named "Delete" in run 50927054937,
+    /// points high, a button 52, and the notes two lines and five. In an iPad's page-wide sheet the first note is one
+    /// line, and two, 117 points high, once grown. The audit named "Delete" in run 50927054937,
     /// "Export" in 50962811072 and "Export to a file" in 50994332183, a different one as their places on the screen
     /// change, though all are in the styles of the rows above, which pass, and above the middle of an iPhone's the
     /// double-length "Copy Copy" in 51721748676 and "Copy settings only Copy settings only" in 51809850756.
@@ -419,7 +420,7 @@ class UITestCase: XCTestCase {
     static let profileEditorsLowRows = [
         LowRow(kind: .heading, label: "Copy", grown: 60), LowRow(kind: .button, label: "Copy", grown: 70),
         LowRow(kind: .button, label: "Copy settings only", grown: 70),
-        LowRow(kind: .note, label: "Makes a new profile", grown: 120),
+        LowRow(kind: .note, label: "Makes a new profile", grown: 100),
         LowRow(kind: .heading, label: "Export", grown: 60), LowRow(kind: .button, label: "Export to a file", grown: 70),
         LowRow(kind: .note, label: "Saves this profile's settings", grown: 200),
         LowRow(kind: .button, label: "Delete", grown: 70),

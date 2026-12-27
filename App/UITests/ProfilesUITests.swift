@@ -98,6 +98,38 @@ final class ProfilesUITests: UITestCase {
     }
 
     @MainActor
+    func testASwipeDownClosesTheEditorOnlyWithNothingToLose() throws {
+        let app = launch()
+        addAGame(app)
+        let bar = app.navigationBars["New game"]
+        XCTAssertTrue(bar.waitForExistence(timeout: 10))
+        let foot = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98))
+        let head = bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        head.press(forDuration: 0.1, thenDragTo: foot)
+        XCTAssertTrue(bar.waitForNonExistence(timeout: 5), "nothing was typed")
+        addAGame(app)
+        let name = app.textFields["Name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 10))
+        enter("Test Game", in: name)
+        head.press(forDuration: 0.1, thenDragTo: foot)
+        let question = app.alerts["Discard your changes?"]
+        XCTAssertTrue(question.waitForExistence(timeout: 5), "what was typed is asked about")
+        screenshot(app, named: "editor-swiped-down-with-changes")
+        try audit(app)
+        question.buttons["Keep Editing"].tap()
+        XCTAssertTrue(question.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(name.value as? String, "Test Game")
+        head.press(forDuration: 0.1, thenDragTo: foot)
+        XCTAssertTrue(question.waitForExistence(timeout: 5), "asked each time")
+        question.buttons["Discard Changes"].tap()
+        XCTAssertTrue(bar.waitForNonExistence(timeout: 5), "Discard closes it")
+        // The start screen knows that it went
+        addAGame(app)
+        XCTAssertTrue(bar.waitForExistence(timeout: 10))
+        XCTAssertNotEqual(name.value as? String, "Test Game")
+    }
+
+    @MainActor
     func testReturnInThePortSavesThePortTyped() throws {
         let app = launch()
         addAGame(app)

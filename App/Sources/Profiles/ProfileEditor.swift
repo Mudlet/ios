@@ -22,6 +22,7 @@ struct ProfileEditor: View {
     @State private var diagonalsHeld: Bool
     @State private var refusal: String?
     @State private var askingDelete = false
+    @State private var askingDiscard = false
     @State private var askingCopy: CopyRequest?
     /// The new game this editor saved, though what came after failed
     @State private var savedAs: String?
@@ -49,6 +50,8 @@ struct ProfileEditor: View {
         original = profile
         self.onOpenGame = onOpenGame
         fromLink = profile == nil && draft != nil
+        _start = State(initialValue: profile ?? draft ?? Profile())
+        _startPort = State(initialValue: String((profile ?? draft ?? Profile()).port))
         _profile = State(initialValue: profile ?? draft ?? Profile())
         let kept = profile.map { PadSettings.diagonals($0.name) } ?? true
         _diagonals = State(initialValue: kept)
@@ -56,6 +59,9 @@ struct ProfileEditor: View {
         _portText = State(initialValue: String((profile ?? draft ?? Profile()).port))
     }
 
+    /// What the fields held as this opened, spaces and all, or as they were last saved, for what came after failed
+    @State private var start: Profile
+    @State private var startPort: String
     private let fromLink: Bool
     /// The games Mudlet lists, whose unused profile is deleted without a question
     private let listed: [ListedGame]
@@ -124,6 +130,12 @@ struct ProfileEditor: View {
     private var unsaved: Bool {
         edited != original || !password.isEmpty || forgetPassword || !proxyPassword.isEmpty || forgetProxyPassword
             || proxyEdited || diagonals != diagonalsHeld
+    }
+
+    /// Whether the player changed anything here that is not saved
+    private var typed: Bool {
+        profile != start || portText != startPort || !password.isEmpty || forgetPassword
+            || !proxyPassword.isEmpty || forgetProxyPassword || proxyEdited || diagonals != diagonalsHeld
     }
 
     /// Whether something is lost as this closes: what is typed, or an export under way or not taken yet
@@ -344,6 +356,20 @@ struct ProfileEditor: View {
             }
             .closeGameQuestion($closing, close: close)
             .staysForAGame(typed: held)
+            // A swipe down can be meant for the list, where Cancel is asked for by name
+            .refusesSwipe(while: typed) { askingDiscard = true }
+            // An alert, as nothing was tapped for an iPad's popover to point at
+            .alert(Text(.editorDiscardTitle), isPresented: $askingDiscard) {
+                Button(role: .destructive) {
+                    dismiss()
+                } label: {
+                    Text(.editorDiscard)
+                }
+                Button(role: .cancel) {
+                } label: {
+                    Text(.editorKeepEditing)
+                }
+            }
         }
     }
 
@@ -442,6 +468,10 @@ struct ProfileEditor: View {
     /// Saves the profile, its passwords and, for a saved game, its proxy
     private func persist() throws {
         try engine.save(edited, password: password, forgetPassword: forgetPassword && password.isEmpty)
+        start = profile
+        startPort = portText
+        password = ""
+        forgetPassword = false
         if diagonals != diagonalsHeld {
             PadSettings.setDiagonals(diagonals, game: edited.name)
             diagonalsHeld = diagonals
@@ -452,6 +482,8 @@ struct ProfileEditor: View {
         if let changed {
             proxyHeld = changed
         }
+        proxyPassword = ""
+        forgetProxyPassword = false
     }
 
     private func save() {
