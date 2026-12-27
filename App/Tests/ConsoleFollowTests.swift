@@ -123,10 +123,17 @@ private final class HostedConsole {
     /// 55 lines of art that a phone wraps, in one batch, then a question and the prompt
     func burst() { context.game.engine.send("burst") }
 
-    /// Lines of a fight, in the colours of one
+    /// The line at the top of what shows
+    var top: Int? { context.kept.place.top(clears: context.game.clears) }
+
+    var firstKept: Int? { context.game.lines.first?.id }
+
+    /// Lines of a fight, in the colours of one, some of them of more rows than others
     func fight(_ numbers: Range<Int>) {
         for number in numbers {
-            let text = "You hit the city guard with your steel longsword for \(number % 97) damage."
+            let text =
+                "You hit the city guard with your steel longsword for \(number % 97) damage."
+                + String(repeating: " Blood runs down the guard's armour.", count: number % 3)
             context.game.line(
                 text,
                 runs: [
@@ -188,6 +195,13 @@ private final class HostedConsole {
     func belowTheView() async throws -> CGFloat {
         let scroll = try await settled()
         return scroll.contentSize.height + scroll.adjustedContentInset.bottom - scroll.bounds.maxY
+    }
+
+    /// Taps the clock, which scrolls to the text's start
+    func scrollToStart() async throws {
+        let scroll = try await settled()
+        scroll.setContentOffset(CGPoint(x: 0, y: -scroll.adjustedContentInset.top), animated: true)
+        try await until("the console still follows the newest line") { !following }
     }
 
     /// Scrolls up by distance as a keyboard or VoiceOver does, which animate
@@ -279,37 +293,63 @@ struct ConsoleFollowTests {
         #expect(console.following)
     }
 
-    // The older lines are listed only once the player scrolls back
+    // The older lines are listed only once the player scrolls back, above those being read
     @Test func aPlayerWhoScrollsBackInALongGameStaysWhereTheyScrolledTo() async throws {
         let console = try await HostedConsole()
         defer { console.close() }
         console.fight(0..<3000)
-        let newest = try await console.settled().contentSize.height
+        let newest = try #require(try await topSettled(console))
         try await console.scrollUp(by: 400)
-        var below = try await console.belowTheView()
+        let below = try await console.belowTheView()
         #expect(abs(below - 400) < 2, "\(below) pt from the end")
-        let whole = try await console.settled().contentSize.height
-        #expect(whole > 5 * newest, "\(whole) pt of text, and \(newest) while the newest line was followed")
-        // As more lines come, and the oldest are dropped
+        let top = try #require(console.top)
+        #expect((newest - 20..<newest).contains(top), "line \(top), and \(newest) before")
         console.fight(3000..<3010)
-        below = try await console.belowTheView()
-        let added = 10 * whole / 3000
-        #expect(abs(below - 400 - added) < added / 5, "\(below) pt from the end after ten more lines")
+        #expect(try await topSettled(console) == top)
         #expect(console.unseen == 10)
+    }
+
+    @Test func theOldestLinesGoWithoutMovingThoseBeingRead() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<10_000)
+        _ = try await console.settled()
+        try await console.scrollUp(by: 400)
+        let top = try #require(try await topSettled(console))
+        let first = try #require(console.firstKept)
+        console.fight(10_000..<10_200)
+        #expect(try await topSettled(console) == top)
+        #expect(try #require(console.firstKept) > first, "none have gone")
     }
 
     @Test func voiceOverReadsUpPastTheNewestLines() async throws {
         let console = try await HostedConsole()
         defer { console.close() }
         console.fight(0..<1000)
-        let newest = try await console.settled().contentSize.height
-        // Three fingers down, a screen at a time
+        var top = try #require(try await topSettled(console))
+        // Three fingers down, a screen at a time, further than the lines laid out whole go
         for _ in 0..<30 {
-            let scroll = try await console.settled()
-            #expect(scroll.accessibilityScroll(.up))
+            #expect(try await console.settled().accessibilityScroll(.up))
+            let next = try #require(try await topSettled(console))
+            #expect((top - 40..<top).contains(next), "from line \(top) to \(next)")
+            top = next
         }
-        let below = try await console.belowTheView()
-        #expect(below > newest, "\(below) pt up, and \(newest) pt of the newest lines")
+        #expect(top < 1000 - 2 * WholeLines.batch)
+    }
+
+    @Test func theStartOfALongGameIsScrolledTo() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<3000)
+        _ = try await console.settled()
+        try await console.scrollToStart()
+        #expect(try await topSettled(console) == console.firstKept)
+        #expect(try await console.settled().contentOffset.y < 1)
+    }
+
+    private func topSettled(_ console: HostedConsole) async throws -> Int? {
+        _ = try await console.settled()
+        return console.top
     }
 
     // Each question waits for the engine on the main thread, but an answer missing has VoiceOver read a concealed link
