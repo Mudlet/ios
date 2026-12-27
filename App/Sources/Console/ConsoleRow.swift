@@ -95,3 +95,59 @@ struct ConsoleRow: View, @MainActor Equatable {
         }
     }
 }
+
+/// Makes the rows of a console's lines
+struct ConsoleRows {
+    /// What the rows show beside their lines, by which a list of lines knows whether any changed
+    struct Look: Equatable {
+        let colors: ConsoleColors
+        let links: ObjectIdentifier
+        let timeStamps: TimeZone?
+        let blinkText: Bool
+        let searchQuery: String
+        let selection: LineSelection?
+        let tellsPlaces: Bool
+        /// The caret's line, by its id, and whether its menu shows
+        let caret: Int?
+        let caretMenu: Bool
+        /// The line VoiceOver is sent to
+        let read: Int?
+        let searches: Bool
+        let makesTriggers: Bool
+    }
+
+    let look: Look
+    let row: (ConsoleLine) -> ConsoleRow
+
+    @MainActor
+    func views(of lines: ArraySlice<ConsoleLine>) -> some View {
+        ForEach(lines) { line in
+            row(line)
+                .equatable()
+                .id(line.id)
+        }
+    }
+}
+
+/// Lines of the main console laid out only as they come into view, for a player scrolled back. It is left alone while
+/// nothing in it changed: going through thousands of lines for each one the game sends holds up the scroll.
+struct ConsoleLineList: View, @MainActor Equatable {
+    let lines: ArraySlice<ConsoleLine>
+    /// How often the game's lines have been changed (`GameSession.rewrites`)
+    let rewrites: Int
+    let rows: ConsoleRows
+
+    // By their ends, not line by line: a line keeps its id, comes last and is changed only as rewrites counts
+    static func == (one: Self, other: Self) -> Bool {
+        one.lines.count == other.lines.count && one.lines.first?.id == other.lines.first?.id
+            && one.lines.last?.id == other.lines.last?.id && one.rewrites == other.rewrites
+            && one.rows.look == other.rows.look
+    }
+
+    var body: some View {
+        LazyVStack(alignment: .leading, spacing: 0) {
+            rows.views(of: lines)
+        }
+        .scrollTargetLayout()
+    }
+}
