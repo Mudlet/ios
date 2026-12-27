@@ -82,6 +82,9 @@ import Testing
         let help = KeyBinding(key: 0x48, modifiers: KeyModifier.shift.bit | KeyModifier.meta.bit)
         #expect(GameShortcuts.binding(.help) == help)
         #expect(BoundKeyCommand.all([help]).map(\.binding) == [help], "a binding on Help's key is the binding's")
+        let findRoom = KeyBinding(key: 0x46, modifiers: KeyModifier.meta.bit | KeyModifier.alt.bit)
+        #expect(GameShortcuts.binding(.findRoom) == findRoom)
+        #expect(BoundKeyCommand.all([findRoom]).map(\.binding) == [findRoom], "and one on the room search's")
         #expect(GameShortcuts.binding(.complete) == nil, "Tab")
     }
 }
