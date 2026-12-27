@@ -176,6 +176,78 @@ import Testing
         }
     }
 
+    // Combat with "You hit" in it, then "kick", then "Greet"
+    private func three() -> (combat: ScriptItemKey, kick: ScriptItemKey, greet: ScriptItemKey) {
+        let kick = engine.scripts.put(ScriptItem(id: 0, name: "kick", details: .trigger(.init())))
+        let greet = engine.scripts.put(ScriptItem(id: 0, name: "Greet", details: .trigger(.init())))
+        library.ask(.trigger)
+        return (ScriptItemKey(.trigger, combat), ScriptItemKey(.trigger, kick), ScriptItemKey(.trigger, greet))
+    }
+
+    private var atTop: [String]? { library.lists[.trigger]?.children(of: 0).map(\.name) }
+
+    @Test func aStepSaysTheItemsPlace() {
+        let (_, kick, _) = three()
+        #expect(library.canStep(kick, up: true))
+        #expect(library.step(kick, up: true))
+        #expect(atTop == ["kick", "Combat", "Greet"])
+        #expect(library.notices == [.moved(name: "kick", into: nil, place: ScriptPlace(1, of: 3))])
+        #expect(!library.canStep(kick, up: true), "already first")
+        #expect(!library.step(kick, up: true))
+        #expect(library.step(kick, up: false))
+        #expect(atTop == ["Combat", "kick", "Greet"], "past a folder and what is in it")
+        #expect(
+            library.notices == [.moved(name: "kick", into: nil, place: ScriptPlace(2, of: 3))],
+            "the next step's place takes the turn of the last one's")
+        #expect(!library.step(hitKey, up: false), "alone in its folder")
+        library.move(kick, into: combat)
+        #expect(library.step(kick, up: true))
+        #expect(library.notices == [.moved(name: "kick", into: "Combat", place: ScriptPlace(1, of: 2))])
+    }
+
+    @Test func aStepOverItemsAloneCountsItemsAlone() {
+        let (combat, kick, _) = three()
+        #expect(!library.canStep(kick, up: true, alike: true))
+        #expect(!library.canStep(combat, up: false, alike: true))
+        #expect(library.step(kick, up: false, alike: true))
+        #expect(library.notices == [.moved(name: "kick", into: nil, place: ScriptPlace(2, of: 2))])
+    }
+
+    @Test func aStepGoesPastADeletedItemWhoseUndoIsOfferedAndDoesNotCountIt() {
+        let (combat, kick, greet) = three()
+        library.deleteLater(greet, name: "Greet")
+        #expect(!library.canStep(kick, up: false), "only a hidden one is under it")
+        library.keep(greet)
+        library.deleteLater(kick, name: "kick")
+        #expect(library.step(combat, up: false))
+        #expect(library.notices.last == .moved(name: "Combat", into: nil, place: ScriptPlace(2, of: 2)))
+        library.keep(kick)
+        #expect(atTop == ["kick", "Greet", "Combat"])
+    }
+
+    @Test func aStepGoesByTheItemsThereNow() {
+        let (combat, kick, greet) = three()
+        // As a script may, since the library last listed them
+        try? engine.moveScriptItem(.trigger, item: greet.id, parent: 0, position: 0)
+        #expect(library.step(kick, up: true))
+        #expect(atTop == ["Greet", "kick", "Combat"])
+        try? engine.deleteScriptItem(.trigger, item: combat.id)
+        #expect(library.canStep(kick, up: false), "as it was listed")
+        #expect(!library.step(kick, up: false))
+        #expect(atTop == ["Greet", "kick"], "which it then shows")
+    }
+
+    @Test func aModulesFolderIsNeitherSteppedNorMoved() {
+        let (combat, kick, _) = three()
+        engine.scripts.pinned = [combat]
+        library.ask(.trigger)
+        #expect(library.lists[.trigger]?.first?.pinned == true)
+        #expect(!library.canStep(combat, up: false))
+        #expect(!library.canStep(kick, up: true), "nor is it stepped over at the top, where Mudlet puts it last")
+        library.move(combat, into: 0)
+        #expect(library.notices == [.refused(EngineRefusal("a module's own folder stays"))])
+    }
+
     @Test func aDeleteHidesTheItemUntilItsUndoGoes() {
         library.ask(.trigger)
         library.deleteLater(ScriptItemKey(.trigger, combat), name: "Combat")

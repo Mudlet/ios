@@ -365,6 +365,84 @@ final class ScriptDesignsUITests: UITestCase {
         XCTAssertTrue(app.buttons["Undo"].waitForNonExistence(timeout: 5))
     }
 
+    /// The audit takes these for cut in the folders' list, where each one's crop and the screen show it whole (runs
+    /// 52103695014, 52110453989 and 52115565103)
+    private static let misreadFolders = [
+        "Combat", "synced",
+        "In a module. Mudlet forgets changes there when the game is next opened, unless the module is synced.",
+    ].map { Misread(type: .textClipped, label: $0) }
+
+    // A touch held on a row, in the current design and in Workbench, whose rows are the ones that open in place
+    @MainActor
+    func testAnItemMovesByTheMenuATouchHeldOpens() throws {
+        for (screen, name) in [("scriptsMovesFolder", "current"), ("scriptsWorkbenchMoves", "workbench")] {
+            let app = launch(["-uiTestScreen", screen])
+            func row(_ name: String) -> XCUIElement {
+                app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+            }
+            XCTAssertTrue(row("Wave").waitForExistence(timeout: 30))
+            row("Wave").press(forDuration: 1)
+            let up = app.buttons["Move Up"]
+            XCTAssertTrue(up.waitForExistence(timeout: 5))
+            screenshot(app, named: "moves-\(name)-menu")
+            up.tap()
+            XCTAssertTrue(app.staticTexts["“Wave” is now 2 of 5 at the top level"].waitForExistence(timeout: 5))
+            XCTAssertLessThan(row("Wave").frame.minY, row("Greet").frame.minY)
+
+            // A module's says why it has none
+            row("synced").press(forDuration: 1)
+            XCTAssertTrue(
+                app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'A module'"))
+                    .firstMatch.waitForExistence(timeout: 5))
+            screenshot(app, named: "moves-\(name)-module")
+            XCTAssertFalse(up.exists)
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)).tap()
+            XCTAssertTrue(
+                app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'A module'"))
+                    .firstMatch.waitForNonExistence(timeout: 5))
+
+            row("shared").press(forDuration: 1)
+            app.buttons["Move to…"].tap()
+            XCTAssertTrue(app.navigationBars["Move “shared”"].waitForExistence(timeout: 5))
+            screenshot(app, named: "moves-\(name)-folders")
+            if screen == "scriptsMovesFolder" { try audit(app, misread: Self.misreadFolders) }
+            app.buttons["Combat"].firstMatch.tap()
+            XCTAssertTrue(app.staticTexts["Moved “shared” into “Combat”"].waitForExistence(timeout: 5))
+        }
+    }
+
+    // The unfolded item's Move, and that its folder shows where it went
+    @MainActor
+    func testAnItemsPageMovesIt() throws {
+        let app = launch(["-uiTestScreen", "scriptsOnePageMoves"])
+        let wave = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Wave'")).firstMatch
+        XCTAssertTrue(wave.waitForExistence(timeout: 30))
+        wave.tap()
+        let move = app.buttons["Move"]
+        scrollTo(move, in: app)
+        move.tap()
+        XCTAssertTrue(app.buttons["Move Up"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Move Down"].isEnabled, "the last item, though folders are listed after it")
+        screenshot(app, named: "moves-one-page-menu")
+        app.buttons["Move to…"].tap()
+        app.buttons["Combat"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Moved “Wave” into “Combat”"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.textFields["Name"].waitForExistence(timeout: 5), "unfolded where it went")
+        screenshot(app, named: "moves-one-page-moved")
+
+        app.terminate()
+        let current = launch(["-uiTestScreen", "scriptsMovesFolder"])
+        let greet = current.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Greet'")).firstMatch
+        XCTAssertTrue(greet.waitForExistence(timeout: 30))
+        greet.tap()
+        XCTAssertTrue(current.textFields["Name"].waitForExistence(timeout: 10))
+        current.navigationBars.buttons.matching(NSPredicate(format: "label == 'More'")).firstMatch.tap()
+        XCTAssertTrue(current.buttons["Move Down"].waitForExistence(timeout: 5))
+        screenshot(current, named: "moves-page-menu")
+        current.buttons["Move Down"].tap()
+        XCTAssertTrue(current.staticTexts["“Greet” is now 3 of 5 at the top level"].waitForExistence(timeout: 5))
+    }
+
     @MainActor
     func testWorkbenchsItemPage() throws {
         try checkScreen(uiTestScreen: "scriptsWorkbenchItem", ready: "Lua", waiving: true)

@@ -11,6 +11,8 @@ public final class FakeScripts {
     private var nextId = 1
     /// What checkLua says of code, and what an item whose Lua it is then cannot run for
     public var luaCheck: (String) -> LuaProblem? = { _ in nil }
+    /// The folders of modules, which are neither moved nor deleted
+    public var pinned: Set<ScriptItemKey> = []
     /// The tables IEngine.variables lists, by path, the globals under none
     public var variables: [[VariableKey]: Variables] = [:]
 
@@ -33,7 +35,8 @@ public final class FakeScripts {
         return list.map { item in
             ScriptItemInfo(
                 id: item.id, parent: item.parent, name: item.name, folder: item.folder, enabled: item.enabled,
-                active: runs(item, in: list), package: item.package, error: item.error, summary: summary(item))
+                active: runs(item, in: list), package: item.package, error: item.error, summary: summary(item),
+                pinned: pinned.contains(item.key))
         }
     }
 
@@ -96,6 +99,7 @@ public final class FakeScripts {
     }
 
     func move(_ kind: ScriptItemKind, _ id: Int, parent: Int, position: Int) throws(EngineRefusal) {
+        try checkNotPinned(kind, id)
         var list = items[kind] ?? []
         let moving = subtree(id, in: list)
         if moving.contains(parent) { throw EngineRefusal("an item cannot go into itself") }
@@ -113,6 +117,7 @@ public final class FakeScripts {
 
     func delete(_ kind: ScriptItemKind, _ id: Int) throws(EngineRefusal) {
         _ = try find(kind, id)
+        try checkNotPinned(kind, id)
         let gone = subtree(id, in: items[kind] ?? [])
         items[kind]?.removeAll { gone.contains($0.id) }
     }
@@ -154,6 +159,10 @@ public final class FakeScripts {
             throw EngineRefusal("no \(kind) with the id \(id)")
         }
         return item
+    }
+
+    private func checkNotPinned(_ kind: ScriptItemKind, _ id: Int) throws(EngineRefusal) {
+        if pinned.contains(ScriptItemKey(kind, id)) { throw EngineRefusal("a module's own folder stays") }
     }
 
     private func replace(_ item: ScriptItem) {

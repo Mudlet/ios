@@ -305,14 +305,23 @@ public struct OnePagePlace: Sendable {
         if let unfolded, library.drafts[unfolded] != nil { library.apply(unfolded) }
     }
 
+    /// Shows key's row or heading, whatever hides it now, as one just moved, and with it an item unfolded in it
+    @MainActor
+    public mutating func reveal(_ key: ScriptItemKey, in library: ScriptLibrary) {
+        if only != nil { only = key.kind }
+        collapsed.remove(ScriptItemKey(key.kind, 0))
+        for above in (library.lists[key.kind] ?? []).path(to: key.id) where above.id != key.id {
+            collapsed.remove(ScriptItemKey(key.kind, above.id))
+        }
+    }
+
     /// Goes to key, new or found by a search, whatever hides it now: an item unfolds, and a folder's heading shows what
     /// is under it, or the folder unfolds too where unfoldsFolder
     @MainActor
     public mutating func show(_ key: ScriptItemKey, in library: ScriptLibrary, unfoldsFolder: Bool = false) {
-        if only != nil { only = key.kind }
+        reveal(key, in: library)
+        collapsed.remove(key)
         let items = library.lists[key.kind] ?? []
-        collapsed.remove(ScriptItemKey(key.kind, 0))
-        for above in items.path(to: key.id) { collapsed.remove(ScriptItemKey(key.kind, above.id)) }
         if !unfoldsFolder && items.first(where: { $0.id == key.id })?.folder == true {
             target = key
         } else {
