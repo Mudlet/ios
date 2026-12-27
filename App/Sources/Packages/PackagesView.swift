@@ -152,7 +152,7 @@ struct PackagesView: View {
             TextField(text: $url) {
                 Text(.packagesURL)
             }
-            .accessibilityLabel(Text(.packagesURL))
+            .probeLabel(Text(.packagesURL))
             .keyboardType(.URL)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()

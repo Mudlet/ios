@@ -629,7 +629,7 @@ private struct ScriptAddAlert: ViewModifier {
                 TextField(text: $name) {
                     Text(.scriptsName)
                 }
-                .accessibilityLabel(Text(.scriptsName))
+                .probeLabel(Text(.scriptsName))
                 Button {
                     add(request)
                 } label: {

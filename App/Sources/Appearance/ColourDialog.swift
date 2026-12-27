@@ -169,7 +169,7 @@ struct ColourDialog: View {
             ) {
                 Text(.colourDialogName)
             }
-            .accessibilityLabel(Text(.colourDialogName))
+            .probeLabel(Text(.colourDialogName))
             .focused($typing)
             .font(.body.monospaced())
             .textInputAutocapitalization(.never)
