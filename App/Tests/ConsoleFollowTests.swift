@@ -51,11 +51,12 @@ private final class HostedConsole {
         @State private var atBottom = true
 
         var body: some View {
+            // As the game screen, which reads them for the console's colours and so gives it other actions with each
+            let _ = context.game.statuses
             if space.shown {
                 ConsoleView(
                     game: context.game, place: context.kept.place, atBottom: $atBottom, searchFound: space.searchFound,
                     searchSteps: space.searchFound ?? 0,
-                    // Made anew with each update, as the game screen's are, so a line given them is drawn again
                     lineActions: ConsoleLineActions(search: { [space] in space.searchFound = nil })
                 )
                 .padding(.vertical, 100)
@@ -341,6 +342,7 @@ struct ConsoleDrawingTests {
         var next = 500
         let drawn = try await Self.drawn(in: console) {
             console.fight(next..<next + 1)
+            console.status("health", "\(next)")
             next += 1
         }
         // Itself, and one more that leaves the newest, which are laid out whole
