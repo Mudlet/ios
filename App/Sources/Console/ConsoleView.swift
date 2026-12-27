@@ -103,82 +103,110 @@ struct ConsoleView: View {
 
     @State private var jumps = 0
     @State private var grown = 0
+    private var jumpsAsked: Int { jumpRequests + jumps }
 
     private var list: some View {
         ScrollViewReader { proxy in
-            let row = rows()
-            ScrollView {
-                text(row)
-            }
-            // Behind the console and out to the screen's sides: the ShapeStyle background would run under the bars too,
-            // which keep the system's colours
-            .background { Color(colors.background).ignoresSafeArea(edges: .horizontal) }
-            .defaultScrollAnchor(.bottom)
-            .scrollPosition($scroll)
-            .onScrollGeometryChange(for: WheelRoom.self) {
-                WheelRoom($0)
-            } action: { _, room in
-                wheelRoom = room
-            }
-            .gesture(ConsoleWheelScroll { notches, shift, control in turned(notches, shift: shift, control: control) })
-            .coordinateSpace(.named(Self.space))
-            .gesture(
-                ConsoleMouseDrag(width: consoleSize.width, onPress: { laidOut.pressedAt = scrolledTo }) {
-                    from, to, state in
-                    if state == .began {
-                        laidOut.drag = MouseSelection(from: from, to: to, pressedAt: laidOut.pressedAt)
-                        dragging = true
-                        drags += 1
-                    } else {
-                        laidOut.drag?.to = to
-                        laidOut.drag?.ended = state != .changed
+            follows(keyed(proxy), proxy)
+                .overlay {
+                    if !atBottom {
+                        JumpPlace(clearOf: padOverText) {
+                            Button {
+                                jumpToNewest(proxy)
+                            } label: {
+                                Label {
+                                    unseen > 0 ? Text(.gameJumpToNewestCount(unseen)) : Text(.gameJumpToNewest)
+                                } icon: {
+                                    Image(systemName: "arrow.down")
+                                }
+                            }
+                            .buttonStyle(SeeThroughButtonStyle())
+                            // ⌘↓ moves the caret to the last line while it has the keys
+                            .keyboardShortcut(caret ? nil : KeyboardShortcut(.downArrow, modifiers: .command))
+                        }
                     }
                 }
-            )
-            .task(id: drags) { await selectDragged() }
-            // The lines a drag has selected so far are gone, and a new one may take the number of the line being
-            // written: it selects nothing more until the button goes down again
-            .onChange(of: game.clears) {
-                laidOut.drag = nil
-                laidOut.drawn = [:]
-                dragged = nil
+        }
+    }
+
+    private func keyed(_ proxy: ScrollViewProxy) -> some View {
+        let row = rows()
+        return ScrollView {
+            text(row)
+        }
+        // Behind the console and out to the screen's sides: the ShapeStyle background would run under the bars too,
+        // which keep the system's colours
+        .background { Color(colors.background).ignoresSafeArea(edges: .horizontal) }
+        .defaultScrollAnchor(.bottom)
+        .scrollPosition($scroll)
+        .onScrollGeometryChange(for: WheelRoom.self) {
+            WheelRoom($0)
+        } action: { _, room in
+            wheelRoom = room
+        }
+        .gesture(ConsoleWheelScroll { notches, shift, control in turned(notches, shift: shift, control: control) })
+        .coordinateSpace(.named(Self.space))
+        .gesture(
+            ConsoleMouseDrag(width: consoleSize.width, onPress: { laidOut.pressedAt = scrolledTo }) {
+                from, to, state in
+                if state == .began {
+                    laidOut.drag = MouseSelection(from: from, to: to, pressedAt: laidOut.pressedAt)
+                    dragging = true
+                    drags += 1
+                } else {
+                    laidOut.drag?.to = to
+                    laidOut.drag?.ended = state != .changed
+                }
             }
-            // A script deleted the line being written: the next line takes its number, not its place in the selection
-            .onChange(of: lastNumber) { _, last in cutSelection(to: last) }
-            .onChange(of: game.takenTail) { _, taken in
-                if let taken { cutSelection(to: Int64(taken) - 1) }
-            }
-            // Before a line's links
-            .highPriorityGesture(
-                TapGesture().onEnded { place.selection = nil }, isEnabled: place.selection != nil && !dragging
-            )
-            .focusable(caret)
-            .focused($caretFocused)
-            .onKeyPress(phases: [.down, .repeat, .up]) { press in caretKey(press, proxy) }
-            .onChange(of: caret, initial: true) { startCaret(proxy) }
-            // The focus asked for once the console is focusable, after the update that made it so. Where it never comes,
-            // the keys, which would reach nothing here, go back to the input line. A task of the caret's, so one that
-            // ends is cancelled, rather than one that would read the caret as it was.
-            .task(id: caret) {
-                guard caret, !caretLines.isEmpty, await focusCaret() == false else { return }
-                onCaretLeft("")
-            }
-            .onChange(of: caretLine) {
-                caretMenu = false
-                guard caret, let caretLine else { return }
-                // The last line is followed as new ones come; a line above it stays in view
-                setFollowing(caretAt == nil)
-                follow(caretLine, proxy)
-            }
-            .onChange(of: caretFocused) { wasFocused, focused in
-                // The line's menu takes the focus while it shows
-                if caret && wasFocused && !focused && !caretMenu { onCaretLeft(nil) }
-            }
-            .putAwayForAGame { caretMenu = false }
-            .task(id: caretMenu) {
-                guard !caretMenu, caret, !caretMenuLeaves else { return }
-                _ = await focusCaret()
-            }
+        )
+        .task(id: drags) { await selectDragged() }
+        // The lines a drag has selected so far are gone, and a new one may take the number of the line being
+        // written: it selects nothing more until the button goes down again
+        .onChange(of: game.clears) {
+            laidOut.drag = nil
+            laidOut.drawn = [:]
+            dragged = nil
+        }
+        // A script deleted the line being written: the next line takes its number, not its place in the selection
+        .onChange(of: lastNumber) { _, last in cutSelection(to: last) }
+        .onChange(of: game.takenTail) { _, taken in
+            if let taken { cutSelection(to: Int64(taken) - 1) }
+        }
+        // Before a line's links
+        .highPriorityGesture(
+            TapGesture().onEnded { place.selection = nil }, isEnabled: place.selection != nil && !dragging
+        )
+        .focusable(caret)
+        .focused($caretFocused)
+        .onKeyPress(phases: [.down, .repeat, .up]) { press in caretKey(press, proxy) }
+        .onChange(of: caret, initial: true) { startCaret(proxy) }
+        // The focus asked for once the console is focusable, after the update that made it so. Where it never comes,
+        // the keys, which would reach nothing here, go back to the input line. A task of the caret's, so one that
+        // ends is cancelled, rather than one that would read the caret as it was.
+        .task(id: caret) {
+            guard caret, !caretLines.isEmpty, await focusCaret() == false else { return }
+            onCaretLeft("")
+        }
+        .onChange(of: caretLine) {
+            caretMenu = false
+            guard caret, let caretLine else { return }
+            // The last line is followed as new ones come; a line above it stays in view
+            setFollowing(caretAt == nil)
+            follow(caretLine, proxy)
+        }
+        .onChange(of: caretFocused) { wasFocused, focused in
+            // The line's menu takes the focus while it shows
+            if caret && wasFocused && !focused && !caretMenu { onCaretLeft(nil) }
+        }
+        .putAwayForAGame { caretMenu = false }
+        .task(id: caretMenu) {
+            guard !caretMenu, caret, !caretMenuLeaves else { return }
+            _ = await focusCaret()
+        }
+    }
+
+    private func follows(_ view: some View, _ proxy: ScrollViewProxy) -> some View {
+        view
             // With the text's height and the view's end, so each change that leaves a followed view short of the end,
             // a scroll that landed short among them, scrolls it again
             .onScrollGeometryChange(for: TextEnd.self) {
@@ -228,7 +256,7 @@ struct ConsoleView: View {
                 playerScrolling = false
                 setFollowing(laidOut.atBottom)
             }
-            .onChange(of: jumpRequests + jumps) { jumpToNewest(proxy) }
+            .onChange(of: jumpsAsked) { jumpToNewest(proxy) }
             .onChange(of: searchSteps) {
                 guard let searchFound else { return }
                 placed = true
@@ -258,25 +286,6 @@ struct ConsoleView: View {
             .onChange(of: game.linesAdded) {
                 if following { scrollToNewest(proxy) }
             }
-            .overlay {
-                if !atBottom {
-                    JumpPlace(clearOf: padOverText) {
-                        Button {
-                            jumpToNewest(proxy)
-                        } label: {
-                            Label {
-                                unseen > 0 ? Text(.gameJumpToNewestCount(unseen)) : Text(.gameJumpToNewest)
-                            } icon: {
-                                Image(systemName: "arrow.down")
-                            }
-                        }
-                        .buttonStyle(SeeThroughButtonStyle())
-                        // ⌘↓ moves the caret to the last line while it has the keys
-                        .keyboardShortcut(caret ? nil : KeyboardShortcut(.downArrow, modifiers: .command))
-                    }
-                }
-            }
-        }
     }
 
     private func text(_ row: @escaping (ConsoleLine) -> ConsoleRow) -> some View {
