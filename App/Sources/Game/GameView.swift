@@ -481,7 +481,7 @@ struct GameView: View {
             .onAppear { scriptsUp = true }
             .onDisappear { scriptsUp = false }
         }
-        .sheet(isPresented: $extrasShown) { GameExtrasSheet(game: game, profile: profile).pageSheet() }
+        .sheet(isPresented: $extrasShown) { GameExtrasSheet(game: game, profile: profile) }
         .aboutScreen(isPresented: $aboutShown, engine: engine)
         // Not nil while the library or the package manager is up, which would leave the key to the start screen's,
         // whose About cannot show over it: blocked instead, so the menu's item is disabled. Not under anything else
