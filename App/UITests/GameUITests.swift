@@ -240,6 +240,21 @@ final class GameUITests: UITestCase {
         XCTAssertTrue(search.waitForNonExistence(timeout: 5))
     }
 
+    // The map beside the text has a search of its own, which is not to take the key from the text's
+    @MainActor
+    func testCommandFSearchesTheTextWithTheMapBesideIt() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's map beside the text")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        addTeardownBlock { @MainActor in XCUIDevice.shared.orientation = .portrait }
+        let app = openGame()
+        XCTAssertTrue(app.textFields["Find a room"].waitForExistence(timeout: 10))
+        app.pressKey("f", modifierFlags: .command)
+        XCTAssertTrue(app.textFields["Search the game's text"].waitForExistence(timeout: 5))
+        app.pressKey("f", modifierFlags: [.command, .option])
+        app.typeText("hall")
+        waitForText("hall", in: app.textFields["Find a room"])
+    }
+
     // An iPad turned upright moves the map from beside the text to over it, which is not the player opening the map
     @MainActor
     func testTurningAnIPadWithTheMapShownLeavesTheLineTheKeyboard() throws {
