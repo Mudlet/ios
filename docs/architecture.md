@@ -1415,7 +1415,8 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   (`Profile.newNameProblem`) and a refusal shows the engine's reason, in its English, as on Android. While Save is off,
   why is under the address and in Save's VoiceOver hint, and Return in a field saves, or says why it cannot. A stored
   password is never shown: a new one replaces it, Forget password removes it, and deleting the profile forgets it and
-  its proxy's. While Secure connection (TLS) is off, a line under the password says it goes to the game unencrypted, as
+  its proxy's. A swipe down with changes not saved asks whether to discard them (`refusesSwipe`), where Cancel drops
+  them. While Secure connection (TLS) is off, a line under the password says it goes to the game unencrypted, as
   on Android. Delete is off while the game is open, as the engine would refuse it; Close game above it closes the game,
   asking first while closing it would end a connection or Mudlet's retries (`AppEngine.connectionState(of:)`, as the
   switcher asks), or while the switcher does not list it, then VoiceOver goes to Delete. A Keychain that will not save,
