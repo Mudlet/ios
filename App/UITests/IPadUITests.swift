@@ -1,7 +1,7 @@
 import XCTest
 
 /// The screens as an iPad shows them, in landscape at its regular width, each audited and photographed. Skipped on an
-/// iPhone; CI runs them on its iPad simulator while IPAD_TESTS is on.
+/// iPhone; CI runs them where a run on `main` has its turn on an iPad.
 final class IPadUITests: UITestCase {
     // UIDevice and XCUIDevice are the main actor's, which setUp and tearDown are not
     @MainActor
