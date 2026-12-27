@@ -71,6 +71,7 @@ final class IPadUITests: UITestCase {
             app.buttons[close].firstMatch.tap()
             XCTAssertTrue(bar.waitForNonExistence(timeout: 10), name)
         }
+    }
 
     @MainActor
     func testThePackagesKeepToAReadableWidth() throws {
