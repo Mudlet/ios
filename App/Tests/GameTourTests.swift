@@ -72,8 +72,8 @@ extension ScreenChecksTests {
         }
         let game = PushedGame(context: context, tour: tour, held: false)
         _ = try await ScreenHost.show(game, variant, ready: "Welcome") { _ in
-            let window = try #require(
-                UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first)
+            let windows = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }
+            let window = try #require(windows.first)
             for _ in 0..<2 { try await Self.nextStep(in: window) }
             for button in buttons {
                 try await Self.nextStep(in: window)
