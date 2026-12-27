@@ -370,6 +370,23 @@ struct ConsoleFollowTests {
         }
     }
 
+    @Test func theOldestLinesGoWithoutMovingAGameComeBackTo() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<10_000)
+        _ = try await console.settled()
+        console.find(9_000)
+        _ = try await console.settled()
+        try await console.show(false)
+        try await console.show(true)
+        let top = try #require(try await topSettled(console))
+        #expect(abs(top - 9_000) < 40, "line \(top) at the top")
+        for start in [10_000, 10_200, 10_400] {
+            console.fight(start..<start + 200)
+            #expect(try await topSettled(console) == top)
+        }
+    }
+
     // As when someone reads back through a long fight: the space of the lines gone does not stay empty above
     @Test func theSpaceOfTheOldestLinesGoesWithThem() async throws {
         let console = try await HostedConsole()
