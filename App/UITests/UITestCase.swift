@@ -512,10 +512,11 @@ class UITestCase: XCTestCase {
     /// And in 51288211091 an item's name in its selected row, and a Recipes card's line, each black in its crop on the
     /// row's pale beige or grey. And in 51285148652 two black ones: the last game in view on the start screen's "Find a
     /// game", at the foot of its glass over a game, 17.9:1, and the double-length hint beside it, 13.1:1. And the
-    /// library's count of keys in 52111760973, 20:1 in its screenshot. Waived only while the crop's own contrast is
-    /// enough (`contrast(in:)`)
+    /// library's count of keys in 52111760973, and its row for the variables in double length in 52118244731, both 20:1 in
+    /// the screenshots. Waived only while the crop's own contrast is enough (`contrast(in:)`)
     static let misreadContrastsOnAnIPad: Set<String> = [
         "Aliases 0", "You hit", "A line starts with “You hit”", "Carrion Fields", "0",
+        "Variables Variables",
         "Pick a game to play it, or add one. Pick a game to play it, or add one.",
     ]
 
