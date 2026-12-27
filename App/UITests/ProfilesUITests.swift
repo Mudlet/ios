@@ -158,6 +158,8 @@ final class ProfilesUITests: UITestCase {
         // Under it, and not there at the largest text size until scrolled to
         let password = app.secureTextFields["Proxy password"]
         scrollTo(password, in: app)
+        // On an iPad's sheet, shorter than a phone's screen, one swipe can take it from under the foot to past the top
+        scrollEitherWay(to: password, in: app)
         XCTAssertTrue(password.exists)
         XCTAssertFalse(app.switches["Connect through a proxy"].exists)
         let openOffline = app.buttons["Open offline"]

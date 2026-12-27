@@ -38,9 +38,7 @@ final class MapUITests: UITestCase {
         app.pressKey(.escape)
         XCTAssertTrue(hide.waitForNonExistence(timeout: 5), "Esc hides the controls")
         app.pressKey("x")
-        let typed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "lokx"), object: line)
-        XCTAssertEqual(
-            XCTWaiter().wait(for: [typed], timeout: 5), .completed, "the field holds \(line.value ?? "nothing")")
+        waitForText("lokx", in: line)
     }
 
     @MainActor

@@ -172,8 +172,8 @@ class UITestCase: XCTestCase {
     ///   lines in the script library, whole on the game's screen), that
     ///   scrolls in its one-line field, or that runs on past the edge of its scrolling list;
     /// - the contrast of a disabled control, which WCAG exempts, of a button, whose glass the system draws, of a list
-    ///   section's heading, which iOS 26 lays on a sheet's glass, of the game's own text and its links, in the colours
-    ///   the game and Mudlet chose, and of text under or just below a translucent bar or the keyboard, under or just
+    ///   section's heading, which iOS 26 lays on a sheet's glass, of the game's own text and its links and its scripts'
+    ///   labels, in the colours the game, its scripts and Mudlet chose, and of text under or just below a translucent bar or the keyboard, under or just
     ///   above the search field floating at a list's foot (each one's crop attached, `keepsCrop`), or partly scrolled
     ///   out of its list, or on an iPad wholly, which the audit measures against the blur of the edge's effect or
     ///   against what lies beyond;
@@ -191,6 +191,7 @@ class UITestCase: XCTestCase {
     /// - with `listRowsTextClipped`, "Text clipped" on a row's text the audit was seen to misread, its frame inside its
     ///   list's cell and the window, or on a bar title it was, inside its bar and clear of its buttons, each one's crop
     ///   attached to the result for a person to check (`keepsCrop`).
+    /// - on an iPad, "Text clipped" on a search field's double-length prompt, `cutPrompts`, its crop attached.
     /// - with `notice`, the frame of a notice the app shows over a list, the contrast of text partly under it, which
     ///   the audit measures against the notice.
     /// - on an iPad, the contrast of `misreadContrastsOnAnIPad` and of `misreadSettingsLines`, each one's crop attached.
@@ -276,6 +277,9 @@ class UITestCase: XCTestCase {
         func misreadPrompt(_ element: XCUIElement) -> Bool {
             onAnIPad && element.elementType == .searchField && Self.misreadPrompts.contains(element.label)
         }
+        func cutPrompt(_ element: XCUIElement) -> Bool {
+            onAnIPad && element.elementType == .searchField && Self.cutPrompts.contains(element.label)
+        }
         let cells = listRowsTextClipped ? app.cells.allElementsBoundByIndex.map(\.frame) : []
         let misread = (atTheLargest ? Self.misreadRowTextsAtTheLargest : Self.misreadRowTexts)
             .union(!onAnIPad ? [] : atTheLargest ? Self.misreadOnAnIPadAtTheLargest : Self.misreadOnAnIPad)
@@ -307,6 +311,7 @@ class UITestCase: XCTestCase {
                     ignored =
                         [.button, .textField, .secureTextField].contains(element.elementType)
                         || partlyScrolledOut(element) || stripFrame.contains(element.frame)
+                        || (cutPrompt(element) && self.keepsCrop(of: element, waived: "Text clipped"))
                         || (listRowsTextClipped
                             && (wholeInACell(element) || wholeInABar(element) || misreadPrompt(element))
                             && self.keepsCrop(of: element, waived: "Text clipped"))
@@ -367,8 +372,8 @@ class UITestCase: XCTestCase {
     }
 
     /// Text whose contrast is not the app's to choose: a section heading on a sheet's glass, the game's own text, in
-    /// the console and in its scripts' windows
-    static let ownColours: Set<String> = ["sectionHeading", "consoleLine", "windowLine"]
+    /// the console and in its scripts' windows, and a script's label, in the colours of the script's style sheet
+    static let ownColours: Set<String> = ["sectionHeading", "consoleLine", "windowLine", "scriptLabel"]
 
     /// The game's own lines, whose links are inline in its text, as WCAG 2.5.8 exempts from a target's least size:
     /// the line is as tall as the game's font, which the player pinches to their size
@@ -473,9 +478,11 @@ class UITestCase: XCTestCase {
     static let misreadRowTextsAtTheLargest: Set<String> = ["Share", "Copy", "Open a GitHub issue", "Open another game"]
 
     /// And on an iPad, in the library beside an item, in run 51288211091: the double-length texts of the row that picks
-    /// the design, each whole in its crop, and at the largest size "Variables" on one line and "Error Console" on two
+    /// the design, each whole in its crop, and at the largest size "Variables" on one line and "Error Console" on two.
+    /// And the design picked, "Current", in 51830325835 and 52080093731, whole on its one line in both screenshots
     static let misreadOnAnIPad: Set<String> = [
         "Script editor design Script editor design", "Workbench Workbench", "Experimental Experimental",
+        "Current",
     ]
     static let misreadOnAnIPadAtTheLargest: Set<String> = ["Variables", "Error Console"]
 
@@ -487,6 +494,11 @@ class UITestCase: XCTestCase {
         "Search all scripts", "Search all scripts Search all scripts", "Search Search", "Search settings",
         "Search variable names", "Search variable names Search variable names",
     ]
+
+    /// And one that is cut, but in double length alone: the packages', in the field iOS puts in an iPad's bar,
+    /// 240 points wide, in runs 51830325835 and 52080093731. In the usual length, where the audit has it in full, it is
+    /// whole
+    static let cutPrompts: Set<String> = ["Search packages Search packages"]
 
     /// A listed game's name as its page's bar title, which the audit named as cut in each of main's runs from
     /// 50801948640 to 50879187557, and again in 50892607939 once the title could take a smaller size: the screenshots
