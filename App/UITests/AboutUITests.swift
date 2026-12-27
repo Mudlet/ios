@@ -17,6 +17,7 @@ final class AboutUITests: UITestCase {
         about.buttons["Done"].tap()
         XCTAssertTrue(about.waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Add a game"].isHittable)
+        XCTAssertNotNil(ProcessInfo.processInfo.environment["PROBE_AGAIN"], "probe: fails the first time")
     }
 
     // As Android's: under the version, the Mudlet the engine was built from, the commit or that it is not known, and

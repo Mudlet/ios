@@ -92,6 +92,17 @@ run_tests() {
 status=0
 run_tests "$name" "$touches" "build/$name-summary.json" ${only[@]+"${only[@]}"} || status=$?
 
+# PROBE: the second touch of the first test, made to read as lost
+python3 - "$touches" <<'P'
+import sys
+lines = open(sys.argv[1], errors="replace").read().splitlines()
+print("PROBE touches", len(lines), "services", sum("new virtual service" in l for l in lines), "last:", lines[-1])
+at = [i for i, l in enumerate(lines) if "new virtual service" in l][1]
+stamp = lines[at][:23]
+lines[at + 1:at + 1] = [stamp + " E  backboardd PROBE *** unknown digitizer", stamp + " E  backboardd PROBE skipping event"]
+open(sys.argv[1], "w").write("\n".join(lines) + "\n")
+P
+export TEST_RUNNER_PROBE_AGAIN=1
 if [ "$status" = 0 ]; then
   rm -f "$touches"
 elif [ -s "$touches" ] && [ -s "build/$name-summary.json" ] \
