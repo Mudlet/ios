@@ -51,8 +51,8 @@ private final class HostedConsole {
         @State private var atBottom = true
 
         var body: some View {
-            // As the game screen, which reads them for the console's colours and so gives it other actions with each
-            let _ = context.game.statuses
+            // As a game screen made again while the game goes on, which gives the console other actions each time
+            let _ = (context.game.statuses["health"], context.game.statuses["lag"])
             if space.shown {
                 ConsoleView(
                     game: context.game, place: context.kept.place, atBottom: $atBottom, searchFound: space.searchFound,
@@ -190,6 +190,13 @@ private final class HostedConsole {
         return scroll.contentSize.height + scroll.adjustedContentInset.bottom - scroll.bounds.maxY
     }
 
+    /// Scrolls up by distance as a keyboard or VoiceOver does, which animate
+    func scrollUp(by distance: CGFloat) async throws {
+        let scroll = try await settled()
+        scroll.setContentOffset(CGPoint(x: 0, y: scroll.contentOffset.y - distance), animated: true)
+        try await until("the console still follows the newest line") { !following }
+    }
+
     private static func scrollView(in view: UIView) -> UIScrollView? {
         (view as? UIScrollView) ?? view.subviews.lazy.compactMap { scrollView(in: $0) }.first
     }
@@ -270,6 +277,39 @@ struct ConsoleFollowTests {
         try await console.show(true)
         #expect(try await console.belowTheView() < 24)
         #expect(console.following)
+    }
+
+    // The older lines are listed only once the player scrolls back
+    @Test func aPlayerWhoScrollsBackInALongGameStaysWhereTheyScrolledTo() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<3000)
+        let newest = try await console.settled().contentSize.height
+        try await console.scrollUp(by: 400)
+        var below = try await console.belowTheView()
+        #expect(abs(below - 400) < 2, "\(below) pt from the end")
+        let whole = try await console.settled().contentSize.height
+        #expect(whole > 5 * newest, "\(whole) pt of text, and \(newest) while the newest line was followed")
+        // As more lines come, and the oldest are dropped
+        console.fight(3000..<3010)
+        below = try await console.belowTheView()
+        let added = 10 * whole / 3000
+        #expect(abs(below - 400 - added) < added / 5, "\(below) pt from the end after ten more lines")
+        #expect(console.unseen == 10)
+    }
+
+    @Test func voiceOverReadsUpPastTheNewestLines() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<1000)
+        let newest = try await console.settled().contentSize.height
+        // Three fingers down, a screen at a time
+        for _ in 0..<30 {
+            let scroll = try await console.settled()
+            #expect(scroll.accessibilityScroll(.up))
+        }
+        let below = try await console.belowTheView()
+        #expect(below > newest, "\(below) pt up, and \(newest) pt of the newest lines")
     }
 
     // Each question waits for the engine on the main thread, but an answer missing has VoiceOver read a concealed link
@@ -363,6 +403,25 @@ struct ConsoleDrawingTests {
             console.status("lag", "\(lag)")
         }
         #expect(drawn == 0)
+    }
+
+    // The lists of the older and of the newer lines, which are thousands long, each go through all of theirs
+    @Test func aLineFromTheGameLeavesTheOlderOnesAloneWhileThePlayerIsScrolledBack() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<500)
+        try await console.scrollUp(by: 400)
+        _ = try await console.settled()
+        var next = 500
+        var least = Int.max
+        for _ in 0..<10 {
+            let before = ConsoleLineList.drawings
+            console.fight(next..<next + 1)
+            next += 1
+            try await console.shown()
+            least = min(least, ConsoleLineList.drawings - before)
+        }
+        #expect(least == 1)
     }
 }
 
