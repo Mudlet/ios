@@ -170,6 +170,12 @@ private final class HostedConsole {
         return scroll
     }
 
+    /// Until the screen has shown what changed: the frame under way may have been made before it
+    func shown() async throws {
+        let from = frames.shown
+        try await until("the screen shows no frames") { frames.shown >= from + 3 }
+    }
+
     /// How far the text's end is below what shows
     func belowTheView() async throws -> CGFloat {
         let scroll = try await settled()
@@ -309,24 +315,26 @@ struct ConsoleLinkAskingTests {
 @MainActor
 @Suite(.serialized)
 struct ConsoleCostTests {
-    /// The main thread's own time, which a busy Mac does not add to
+    /// The main thread's own milliseconds, which a busy Mac does not add to
     private static func worked() -> Double {
         Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)) / 1e6
     }
 
-    /// The main thread's milliseconds for each line that comes to a console that has kept lines
+    /// The main thread's milliseconds for a line that comes to a console that has kept lines: the least of ten, as other
+    /// suites' tests do their work on it between
     private static func cost(kept: Int) async throws -> Double {
         let console = try await HostedConsole()
         defer { console.close() }
         console.fight(0..<kept)
-        try await Task.sleep(for: .seconds(1))
-        let before = worked()
-        for line in kept..<kept + 20 {
+        _ = try await console.settled()
+        var least = Double.infinity
+        for line in kept..<kept + 10 {
+            let before = worked()
             console.fight(line..<line + 1)
-            // Longer than a frame, so that each line is laid out by itself
-            try await Task.sleep(for: .milliseconds(50))
+            try await console.shown()
+            least = min(least, worked() - before)
         }
-        return (worked() - before) / 20
+        return least
     }
 
     /// In a fight a game sends some thirty lines a second, and 10,000 are kept: a line that cost as many lines' work
