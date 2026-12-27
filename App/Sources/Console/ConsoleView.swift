@@ -80,7 +80,17 @@ struct ConsoleView: View {
     // How far towards an edge a drag goes before it scrolls: one along a line near the edge does not
     private static let edgeScrollSlop: CGFloat = 8
 
+    static let way = UserDefaults.standard.string(forKey: "fightWay") ?? ""
+    private var scrollsOnLine: Bool { !Self.way.contains("s") }
+
     var body: some View {
+        list.onReceive(NotificationCenter.default.publisher(for: Notification.Name("probeBack"))) { _ in
+            placed = true
+            setFollowing(false)
+        }
+    }
+
+    private var list: some View {
         ScrollViewReader { proxy in
             let row = rows()
             ScrollView {
@@ -267,7 +277,7 @@ struct ConsoleView: View {
             .modifier(ConsoleLinkTaps(place: place, links: game.links, unsentLinks: unsentLinks))
             // By the lines added, not those kept: once the oldest are dropped as new ones come, the count kept stays
             .onChange(of: game.linesAdded) {
-                if following { scrollToNewest(proxy) }
+                if following, scrollsOnLine { scrollToNewest(proxy) }
             }
             .overlay {
                 if !atBottom {
