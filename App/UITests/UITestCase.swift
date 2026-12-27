@@ -281,12 +281,25 @@ class UITestCase: XCTestCase {
         func cutPrompt(_ element: XCUIElement) -> Bool {
             onAnIPad && element.elementType == .searchField && Self.cutPrompts.contains(element.label)
         }
-        let cells = listRowsTextClipped ? app.cells.allElementsBoundByIndex.map(\.frame) : []
         let misread = (atTheLargest ? Self.misreadRowTextsAtTheLargest : Self.misreadRowTexts)
             .union(!onAnIPad ? [] : atTheLargest ? Self.misreadOnAnIPadAtTheLargest : Self.misreadOnAnIPad)
+        // The cells as they are at the finding, not before the audit, which moved the library's rows 12 points down in
+        // run 52153195899, and all in one snapshot, as the rows may still move. Its text there is told by its size
         func wholeInACell(_ element: XCUIElement) -> Bool {
-            element.elementType == .staticText && misread.contains(element.label)
-                && app.frame.contains(element.frame) && cells.contains { $0.contains(element.frame) }
+            guard element.elementType == .staticText, misread.contains(element.label),
+                let screen = try? app.snapshot()
+            else { return false }
+            let (label, size) = (element.label, element.frame.size)
+            func holdsIt(_ shown: any XCUIElementSnapshot, in cell: CGRect) -> Bool {
+                if shown.elementType == .staticText, shown.label == label, shown.frame.size == size,
+                    cell.contains(shown.frame), screen.frame.contains(shown.frame)
+                {
+                    return true
+                }
+                let within = shown.elementType == .cell ? shown.frame : cell
+                return shown.children.contains { holdsIt($0, in: within) }
+            }
+            return holdsIt(screen, in: .null)
         }
         let barButtons = listRowsTextClipped ? app.navigationBars.buttons.allElementsBoundByIndex.map(\.frame) : []
         func wholeInABar(_ element: XCUIElement) -> Bool {
