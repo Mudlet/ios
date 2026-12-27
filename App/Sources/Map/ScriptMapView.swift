@@ -36,7 +36,7 @@ struct ScriptMapView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         // As MapSearchBar: its light colours are lost on the map's black
-                        .background(Color(.systemBackground), ignoresSafeAreaEdges: [])
+                        .background(probeMapAsOnMain ? Color.clear : Color(.systemBackground), ignoresSafeAreaEdges: [])
                     MapCanvas(model: model)
                         .modifier(AskForMap(model: model))
                         .accessibilitySortPriority(1)

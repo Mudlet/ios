@@ -359,8 +359,10 @@ struct ScreenChecksTests {
     }
 
     // In light and dark, over the black the game screen puts the map on, which no screen of UITestScreens has
-    @Test(arguments: [UIUserInterfaceStyle.light, .dark], [false, true])
-    func theMapsButtonsStandOut(_ style: UIUserInterfaceStyle, aScripts: Bool) async throws {
+    @Test(arguments: [false, true])
+    func theMapsButtonsStandOut(asOnMain: Bool) async throws {
+      probeMapAsOnMain = asOnMain
+      for style in [UIUserInterfaceStyle.light, .dark] { for aScripts in [false, true] {
         let context = try ScreenHost.context()
         try #require(context.game.engine as? FakeEngine).map = FakeMapSession(map: .demo)
         let model = context.game.mapModel
@@ -386,9 +388,11 @@ struct ScreenChecksTests {
             for label in ["Zoom out of the map", "Zoom in on the map", "Edit the map"] {
                 let button = try #require(elements.first { $0.label == label }, "no \(label)")
                 let contrast = try Self.contrast(in: window, button.frame.insetBy(dx: 4, dy: 4).integral)
-                #expect(contrast >= 3, "\(label) is drawn at \(contrast) to 1")
+                print("MAP main \(asOnMain) style \(style.rawValue) script \(aScripts) \(label) \(contrast)")
+                #expect(contrast >= 3, "main \(asOnMain) style \(style.rawValue) script \(aScripts) \(label) is drawn at \(contrast) to 1")
             }
         }
+      } }
     }
 
     /// Of the lightest and the darkest pixel drawn in `part` of the window
