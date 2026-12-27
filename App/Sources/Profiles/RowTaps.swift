@@ -1,6 +1,39 @@
+import OSLog
 import SwiftUI
 import UIKit
 import UIKit.UIGestureRecognizerSubclass
+
+private let tapLog = Logger(subsystem: "org.mudlet.mudlet", category: "TapProbe")
+
+func tapProbe(_ said: String) {
+    tapLog.notice("\(said, privacy: .public)")
+}
+
+extension UIApplication {
+    static func watchEventsForProbe() {
+        guard let old = class_getInstanceMethod(UIApplication.self, #selector(UIApplication.sendEvent(_:))),
+            let new = class_getInstanceMethod(UIApplication.self, #selector(UIApplication.probeSendEvent(_:)))
+        else { return }
+        method_exchangeImplementations(old, new)
+        tapProbe("watching")
+    }
+
+    @objc func probeSendEvent(_ event: UIEvent) {
+        for touch in event.allTouches ?? [] {
+            let at = touch.location(in: nil)
+            let late = ProcessInfo.processInfo.systemUptime - touch.timestamp
+            let what =
+                "phase \(touch.phase.rawValue) at \(at.x),\(at.y) late \(late) window \(touch.window.map { String(describing: type(of: $0)) } ?? "none") view \(touch.view.map { String(describing: type(of: $0)) } ?? "none")"
+            tapProbe("event \(what)")
+        }
+        probeSendEvent(event)
+        for touch in event.allTouches ?? [] where touch.phase == .ended || touch.phase == .cancelled {
+            let all = (touch.gestureRecognizers ?? []).map { "\(type(of: $0)):\($0.state.rawValue)" }.joined(
+                separator: " ")
+            tapProbe("after \(all)")
+        }
+    }
+}
 
 /// Keeps what is no tap on a row from being taken for one, in the start screen's lists, where it would connect a game
 /// nobody asked for:
@@ -28,11 +61,14 @@ final class RowTaps {
     /// Runs what a row does, unless its tap was none of a row's: any row's, as the eye's own row goes from under the tap
     /// and another takes its place
     func onRow(_ action: () -> Void) {
+        tapProbe("onRow taken \(String(describing: self.taken?.by))")
         if taken == nil { action() }
+        tapProbe("onRow over")
     }
 
     /// The finger that lifts was a swipe's that came all at once
     fileprivate func jumped() {
+        tapProbe("jumped")
         take(by: .jump)
     }
 
@@ -82,6 +118,7 @@ private struct RowTouches: UIViewRepresentable {
             super.didMoveToWindow()
             jumps.view?.removeGestureRecognizer(jumps)
             window?.addGestureRecognizer(jumps)
+            tapProbe("jumps on \(self.window == nil ? "none" : "window")")
         }
     }
 
@@ -110,20 +147,26 @@ private final class FingerJumps: UIGestureRecognizer {
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        tapProbe("jumps touchesBegan \(touches.map { $0.location(in: nil) })");
         for touch in touches { places[touch] = touch.location(in: nil) }
         taps.touched()
     }
 
-    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) { follow(touches) }
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+        tapProbe("jumps touchesMoved \(touches.map { $0.location(in: nil) })"); follow(touches)
+    }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+        tapProbe("jumps touchesEnded \(touches.map { $0.location(in: nil) })");
         follow(touches)
         // Before the list and its buttons have the lift, as a window's recognizers do
         if !jumped.isDisjoint(with: touches) { taps.jumped() }
         lifted(touches)
     }
 
-    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) { lifted(touches) }
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
+        tapProbe("jumps touchesCancelled \(touches.map { $0.location(in: nil) })"); lifted(touches)
+    }
 
     override func reset() {
         super.reset()

@@ -50,94 +50,45 @@ for runtime, devices in listed["devices"].items():
         if device["name"] == fields.get("name"):
             print(device["udid"]); sys.exit()
 ' "$destination")
-if [ -n "$simulator" ]; then
+# A probe, never to be merged: the first tap of a first launch, on a simulator erased each time
+end=$((SECONDS + 100 * 60))
+round=0
+: > "build/$name.log"
+: > "$touches"
+while [ "$SECONDS" -lt "$end" ]; do
+  round=$((round + 1))
+  way=$([ $((round % 2)) = 0 ] && echo busy || echo plain)
+  xcrun simctl shutdown "$simulator" > /dev/null 2>&1 || true
+  xcrun simctl erase "$simulator"
   xcrun simctl bootstatus "$simulator" -b > /dev/null
-  # Streamed during the tests, as `log show` after them reads the simulator's whole log: two minutes for ten of tests
   xcrun simctl spawn "$simulator" log stream --style compact --predicate \
     '(subsystem == "com.apple.BackBoard" AND category == "TouchEvents")
-      OR (subsystem == "com.apple.recap" AND category == "Playback")' > "$touches" 2>&1 &
+      OR (subsystem == "com.apple.recap" AND category == "Playback")
+      OR (subsystem == "org.mudlet.mudlet" AND category == "TapProbe")' > "build/$name-round-touches.log" 2>&1 &
   touches_pid=$!
-fi
-
-status=0
-# Each test at most 15 minutes, half again the slowest that has passed (607 s, on Intel; 186 s on Apple silicon): a
-# stuck one fails, and the runner is restarted for the rest, where without a limit it waits out the step's own time
-xcodebuild test-without-building -project Mudlet.xcodeproj -scheme Mudlet -destination "$destination" \
-  -derivedDataPath build/DerivedData -resultBundlePath "$result" ${only[@]+"${only[@]}"} \
-  -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 900 2>&1 \
-  | tee "build/$name.log" | xcbeautify --renderer github-actions || status=$?
-
-stop_touches
-if [ "$status" = 0 ]; then
-  rm -f "$touches"
-fi
-
-if [ -d "$result" ]; then
-  xcrun xcresulttool export attachments --path "$result" --output-path "build/screenshots/$name" > /dev/null || true
-  xcrun xcresulttool get test-results summary --path "$result" --compact > "build/$name-summary.json" || true
-fi
-
-python3 - "$name" "$destination" "build/screenshots/$name" "build/$name-summary.json" "$@" <<'PY'
-import json, os, re, sys
-from pathlib import Path
-
-name, destination, shots, summary_path = sys.argv[1], sys.argv[2], Path(sys.argv[3]), Path(sys.argv[4])
-named = sorted(set(sys.argv[5:]))
-artifacts = os.environ.get("ARTIFACTS", "app-")
-unmatched = False
-
-
-def short(file_name, limit=200):
-    """At most limit bytes, as a file name may have 255: a debug description's name holds the element's whole label.
-    Cut from the middle, as the end holds the attachment's index and UUID, which keep the names apart."""
-    if len(file_name.encode()) <= limit:
-        return file_name
-    head, tail = file_name[:-48], file_name[-48:]
-    while head and len(f"{head}…{tail}".encode()) > limit:
-        head = head[:-1]
-    return f"{head}…{tail}"
-
-
-# xcresulttool names each file by a UUID and lists the names the tests gave them in manifest.json
-manifest = shots / "manifest.json"
-if manifest.exists():
-    for test in json.loads(manifest.read_text()):
-        for attachment in test.get("attachments", []):
-            exported = shots / attachment["exportedFileName"]
-            wanted = attachment.get("suggestedHumanReadableName") or attachment["exportedFileName"]
-            if exported.exists():
-                # upload-artifact refuses these in a file name, and XCTest's own attachments have them
-                exported.rename(shots / short(re.sub(r'[\\/"<>|*?:\r\n]', "-", wanted)))
-    manifest.unlink()
-
-lines = [f"### Tests on {name} ({destination})"]
-if summary_path.exists() and summary_path.stat().st_size:
-    summary = json.loads(summary_path.read_text())
-    lines.append(
-        f"{summary.get('result', '?')}: {summary.get('passedTests', 0)} passed, {summary.get('failedTests', 0)} failed, "
-        f"{summary.get('skippedTests', 0)} skipped of {summary.get('totalTestCount', 0)}")
-    for failure in summary.get("testFailures", []):
-        text = failure.get("failureText", "").replace("\n", " ")
-        lines.append(f"- `{failure.get('testIdentifierString', failure.get('testName', '?'))}`: {text}")
-        print(f"::error title={name}: {failure.get('testName', '?')}::{text}")
-    # xcodebuild passes over an identifier that matches no test, as one misspelled. Where each names a test method,
-    # each runs one test, so one short is one unmatched; a class or a bundle runs an unknown number, so then only a run
-    # of none shows it
-    ran = summary.get("totalTestCount", 0)
-    methods = all(identifier.count("/") == 2 for identifier in named)
-    unmatched = bool(named) and (ran < len(named) if methods else ran == 0)
-    if unmatched:
-        lines.append(f"{ran} tests ran for the {len(named)} identifiers given: one or more matched no test.")
-        print(f"::error title={name}::{lines[-1]}")
-else:
-    lines.append(f"No test results: see the log above, or the {artifacts}test-results artifact.")
-lines.append(f"Screenshots: {len(list(shots.glob('*.png')))}, in the {artifacts}screenshots artifact")
-
-if "GITHUB_STEP_SUMMARY" in os.environ:
-    with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
-        out.write("\n".join(lines) + "\n\n")
-print("\n".join(lines))
-sys.exit(1 if unmatched else 0)
-PY
-
-exit "$status"
+  hogs=()
+  if [ "$way" = busy ]; then
+    for _ in 1 2 3; do yes > /dev/null & hogs+=($!); done
+  fi
+  rm -rf "$result"
+  status=0
+  xcodebuild test-without-building -project Mudlet.xcodeproj -scheme Mudlet -destination "$destination" \
+    -derivedDataPath build/DerivedData -resultBundlePath "$result" ${only[@]+"${only[@]}"} \
+    -test-timeouts-enabled YES -default-test-execution-time-allowance 900 \
+    > "build/$name-round.log" 2>&1 || status=$?
+  for hog in ${hogs[@]+"${hogs[@]}"}; do kill "$hog" || true; done
+  stop_touches
+  { echo "ROUND $round $way: status $status"; cat "build/$name-round-touches.log"; } >> "$touches"
+  {
+    echo "ROUND $round $way: status $status, at $((SECONDS / 60)) min"
+    grep -E "error:|Test Case .*(passed|failed)|Synthesize|Checking exist|Start Test|Open org|Launch" \
+      "build/$name-round.log" || true
+  } | tee -a "build/$name.log" | grep -E "ROUND|error:|passed|failed" || true
+  if [ "$status" != 0 ]; then
+    mkdir -p "build/screenshots/$name/failed-$round-$way"
+    xcrun xcresulttool export attachments --path "$result" --output-path "build/screenshots/$name/failed-$round-$way" \
+      > /dev/null || true
+  fi
+done
+echo "::error::a probe, failed to keep its log"
+exit 1

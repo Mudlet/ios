@@ -12,6 +12,7 @@ struct MudletApp: App {
 
     init() {
         #if DEBUG
+            UIApplication.watchEventsForProbe()
             let engineFolder = Self.resetForUITests()
             PadConditions.setKeyboardForUITests()
             GameNotifications.shared.takeTapsForUITests()
@@ -108,6 +109,7 @@ struct MudletApp: App {
         }
         .commands { GameCommands() }
         .onChange(of: scenePhase) { _, phase in
+            tapProbe("scene \(String(describing: phase))")
             LaunchNotices.shared.moved(to: phase)
             background.phaseChanged(to: phase)
             // The app's phase, once for all its windows. Inactive too: under the app switcher it can be swiped away
