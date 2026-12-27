@@ -20,6 +20,24 @@ final class MapUITests: UITestCase {
         XCTAssertFalse(notice.exists)
     }
 
+    // An iPad's map is larger than its controls, whose panel is then no larger than they are
+    @MainActor
+    func testTheSmallMapsControlsAreInAPanelAsSmallAsTheyAre() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "a phone's can be lower than its controls")
+        let app = launch(["-uiTestScreen", "mapCorner"])
+        let controls = app.buttons["Show the map's controls"]
+        XCTAssertTrue(controls.waitForExistence(timeout: 30))
+        controls.tap()
+        let hide = app.buttons["Hide the small map"]
+        XCTAssertTrue(hide.waitForExistence(timeout: 5))
+        screenshot(app, named: "map-corner-controls")
+        let map = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Small map of'")).firstMatch
+        let panel = app.scrollViews.containing(NSPredicate(format: "label == 'Hide the small map'")).firstMatch
+        // A row of buttons, and the area and level under it
+        XCTAssertGreaterThan(panel.frame.height, hide.frame.height * 2)
+        XCTAssertLessThan(panel.frame.height, map.frame.height * 0.6)
+    }
+
     // A focused field has a key before the app's key commands
     @MainActor
     func testEscapeFromTheInputLineHidesTheMapsControlsFirst() throws {
