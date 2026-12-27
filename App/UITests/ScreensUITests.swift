@@ -203,6 +203,22 @@ final class ScreensUITests: UITestCase {
     }
 
     @MainActor
+    func testProbeTheExitsInLargeText() throws {
+        for size in ["XL", "XXL", "XXXL"] {
+            for old in [true, false] {
+                let app = XCUIApplication()
+                app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory" + size]
+                app.launchArguments += ["-uiTestScreen", "mapRoomExits"] + Self.noGameTour + Self.noCallouts + Self.reset
+                if old { app.launchEnvironment["MUDLET_NAMELESS"] = "1" }
+                app.launch()
+                XCTAssertTrue(app.staticTexts["southwest"].waitForExistence(timeout: 30))
+                print("probe", size, old, app.staticTexts["southwest"].frame, app.staticTexts["up"].frame)
+                screenshot(app, named: "probe-\(size)-\(old ? "old" : "new")")
+            }
+        }
+    }
+
+    @MainActor
     func testTheSheetOfARoomsExits() throws {
         try checkScreen(uiTestScreen: "mapRoomExits", ready: "Exits of")
     }

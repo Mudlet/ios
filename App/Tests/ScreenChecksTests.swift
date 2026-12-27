@@ -438,6 +438,7 @@ struct ScreenChecksTests {
         let (elements, _) = try await ScreenHost.show(sheet, .plain, ready: "northwest")
         let ways = elements.filter { $0.label.hasSuffix(", no exit") && $0.traits.contains(.button) }
         #expect(ways.count > 6, "\(elements)")
+        for way in ways { print("probe way", way.label, way.frame) }
         #expect(Set(ways.map { $0.frame.height.rounded() }).count == 1, "\(ways)")
     }
 
