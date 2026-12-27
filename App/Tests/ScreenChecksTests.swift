@@ -423,11 +423,47 @@ struct ScreenChecksTests {
         for name in screen.fields {
             let named = elements.filter { $0.label == name }
             #expect(named.count == 1 && named.allSatisfy(\.textEntry), "\(name): \(elements)")
-            guard variant != .largestText, let field = named.first else { continue }
+            guard variant != .largestText, let field = named.first?.field else { continue }
             // Its name's room, as a field with none starts at the row's own edge, some 40 points in
-            let before = variant == .plain ? field.frame.minX : bounds.maxX - field.frame.maxX
+            let before = variant == .plain ? field.minX : bounds.maxX - field.maxX
             #expect(before > 60, "\(name) beside it: \(field)")
         }
+    }
+
+    // A prompt alone names a field only while it is empty: with text in it, VoiceOver says the text and not what it is
+    @Test(arguments: [SettingsPage.display, .input, .logging])
+    func aSettingsFieldSaysItsName(_ page: SettingsPage) async throws {
+        let context = try ScreenHost.context()
+        let fake = try #require(context.game.engine as? FakeEngine)
+        // The fake takes only the settings it holds
+        fake.configValues[AppSetting.logNameFormat.key] = .string(LogNameFormat.dateAndTime.mudletValue)
+        // The log's name has its field with this alone
+        try context.game.settings.change(AppSetting.logNameFormat, to: .named)
+        // Higher than the window, so that every row is made
+        let screen = NavigationStack { SettingsPageView(page: page, owner: context.game.settings) }
+            .environment(context.engine).frame(height: 4000)
+        try await everyFieldSaysItsName(screen, "\(page)")
+    }
+
+    @Test func aColoursNameSaysWhatItIs() async throws {
+        let make = try #require(UITestScreens.screens["colourDialog"])
+        try await everyFieldSaysItsName(make(try ScreenHost.context()), "the colour dialog")
+    }
+
+    @Test func aScriptWindowsCommandLineSaysItsName() async throws {
+        let session = try ScreenHost.context().game.scriptWindows
+        let screen = VStack {
+            heading
+            WindowCommandLineView(session: session, name: "chat")
+        }
+        try await everyFieldSaysItsName(screen, "the command line")
+    }
+
+    private func everyFieldSaysItsName(_ screen: some View, _ name: String) async throws {
+        let (elements, _) = try await ScreenHost.show(screen, .plain)
+        let fields = elements.filter(\.textEntry)
+        #expect(!fields.isEmpty, "\(name): \(elements)")
+        #expect(!fields.contains { $0.label.isEmpty }, "\(name): \(fields.map { ($0.label, $0.value) })")
     }
 
     // Each with the start of a label it shows once it has loaded, near its top, and one for the largest text where

@@ -240,7 +240,7 @@ struct RoomDetailsSheet: View {
                     Text(.roomEditEnvsLoading)
                 }
             } header: {
-                Text(.roomEditEnv)
+                Text(.roomEditEnv).sectionHeading()
             }
         }
         .navigationTitle(Text(verbatim: MapWords.name(of: room)))

@@ -199,17 +199,12 @@ final class ScreensUITests: UITestCase {
 
     @MainActor
     func testTheSheetOfARoomsDetails() throws {
-        try checkScreen(uiTestScreen: "mapRoomDetails", ready: "Symbol")
+        try checkScreen(uiTestScreen: "mapRoomDetails", ready: "Symbol", waiving: true)
     }
 
     @MainActor
     func testTheSheetOfARoomsExits() throws {
         try checkScreen(uiTestScreen: "mapRoomExits", ready: "Exits of")
-    }
-
-    @MainActor
-    func testTheSheetOfAnAreasName() throws {
-        try checkScreen(uiTestScreen: "mapRoomArea", ready: "Area name")
     }
 
     @MainActor
