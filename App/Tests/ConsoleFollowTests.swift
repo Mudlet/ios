@@ -357,6 +357,26 @@ struct ConsoleFollowTests {
         #expect(try #require(console.firstKept) > first, "none have gone")
     }
 
+    // As when someone reads back through a long fight: the space of the lines gone does not stay empty above
+    @Test func theSpaceOfTheOldestLinesGoesWithThem() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<10_000)
+        _ = try await console.settled()
+        try await console.scrollUp(by: 400)
+        let top = try #require(try await topSettled(console))
+        for start in stride(from: 10_000, to: 19_900, by: 1_100) {
+            console.fight(start..<start + 1_100)
+            _ = try await console.settled()
+        }
+        #expect(try await topSettled(console) == top)
+        #expect(!console.following)
+        let scroll = try await console.settled()
+        let above = CGFloat(top - (try #require(console.firstKept)))
+        #expect(above < 200, "\(above) lines are left above")
+        #expect(scroll.contentOffset.y < above * 80 + 4 * scroll.bounds.height, "\(scroll.contentOffset.y) pt above")
+    }
+
     @Test func voiceOverReadsUpPastTheNewestLines() async throws {
         let console = try await HostedConsole()
         defer { console.close() }
