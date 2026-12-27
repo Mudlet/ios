@@ -56,13 +56,14 @@ struct GameTourTargetsTests {
         }
     }
 
-    @Test func theTitleBarsButtonsAreFoundOnceTheScreenIsPushed() async throws {
+    @Test(arguments: [false, true]) func theTitleBarsButtonsAreFoundOnceTheScreenIsPushed(asOnMain: Bool) async throws {
         let targets = TourTargets()
         let context = try ScreenHost.context()
         _ = try await ScreenHost.show(Pushed(context: context, targets: targets), .plain, ready: "Scripts of") {
             for (target, label) in [(TourTarget.scripts, "Scripts of Fake"), (.settings, "Game")] {
                 let button = try #require($0.first { $0.label == label }, "no button \(label)").frame
-                let found = try #require(targets.frame(of: target), "\(label) is not found")
+                let found = try #require(asOnMain ? targets.frames[target] : targets.frame(of: target), "\(label) is not found")
+                print("TOUR main \(asOnMain) \(label) found \(found) button \(button)")
                 #expect(
                     abs(found.midX - button.midX) < 6 && abs(found.midY - button.midY) < 6,
                     "\(label) is found at \(found), and is at \(button)")

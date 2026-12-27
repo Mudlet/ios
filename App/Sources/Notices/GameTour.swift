@@ -70,6 +70,7 @@ final class TourTargets {
 
     @ObservationIgnored private var marks: [TourTarget: Mark] = [:]
     var readyScreens: Set<UUID> = []
+    var frames: [TourTarget: CGRect] = [:]
 
     func mark(_ target: TourTarget, by view: UIView) { marks[target] = Mark(view: view) }
 
@@ -95,6 +96,12 @@ private struct TourTargetMark: ViewModifier {
         content.background {
             if let targets { TourTargetView(target: target, targets: targets) }
         }
+            .onGeometryChange(for: CGRect.self) {
+                $0.frame(in: .global)
+            } action: {
+                targets?.frames[target] = $0
+            }
+            .onDisappear { targets?.frames[target] = nil }
     }
 }
 
