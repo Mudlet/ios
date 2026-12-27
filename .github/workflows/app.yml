@@ -682,9 +682,9 @@ jobs:
           App/Scripts/ci-test.sh "$DEVICE" "platform=iOS Simulator,name=$MODEL,OS=$SIMULATOR_OS" $ONLY_TESTING || status=1
           TEST_RUNNER_MUDLET_NAMELESS=1 App/Scripts/ci-test.sh nameless "platform=iOS Simulator,name=iPhone 17,OS=$SIMULATOR_OS" MudletTests/ScreenChecksTests || true
           pad="platform=iOS Simulator,name=iPad (A16),OS=$SIMULATOR_OS"
-          App/Scripts/ci-test.sh editor "$pad" MudletUITests/ScriptDesignsUITests/testATimersTimeIsWhatIsTyped MudletUITests/ScriptDesignsUITests/testANewToolbarAndMenuAreCalledSoAndNamedSo MudletUITests/ScreensUITests/testTheSheetOfARoomsExits MudletUITests/ScreensUITests/testTheSheetOfARoomsDetails || true
-          for again in 1; do
-            App/Scripts/ci-test.sh "library$again" "$pad" MudletUITests/ScreensUITests/testTheScriptLibrary || true
+          for again in 1 2; do
+            App/Scripts/ci-test.sh "pad$again" "$pad" MudletUITests/ScreensUITests/testTheSheetOfARoomsExits || true
+            App/Scripts/ci-test.sh "phone$again" "platform=iOS Simulator,name=iPhone 17,OS=$SIMULATOR_OS" MudletUITests/ScreensUITests/testTheSheetOfARoomsExits || true
           done
           exit $status
 
