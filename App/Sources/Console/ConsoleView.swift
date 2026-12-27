@@ -55,6 +55,7 @@ struct ConsoleView: View {
     @State private var spaceFits = false
     // What is held for them once that was put right with the player scrolled back; nil until then
     @State private var spaceRefit: CGFloat?
+    @State private var refits = 0
     @State private var wheel = ConsoleWheel()
     @State private var wheelRoom: WheelRoom?
     // Whether a drag of the mouse selects lines, which has them say where they are, and those it has selected so far
@@ -144,10 +145,20 @@ struct ConsoleView: View {
             .onChange(of: caretLine) {
                 caretMenu = false
                 guard caret, let caretLine else { return }
-                if let caretAt, laidOut.isOlder(caretAt) { spaceFits = true }
+                if let caretAt, caretAt == game.lines.first?.id { spaceFits = true }
                 // The last line is followed as new ones come; a line above it stays in view
                 setFollowing(caretAt == nil)
                 follow(caretLine, proxy)
+            }
+            // Putting the older lines' space right scrolls to where the text was before the caret's own scroll
+            .task(id: refits) {
+                if caret, laidOut.atCaret, caretAt != nil, let caretLine { follow(caretLine, proxy) }
+            }
+            // Where the older lines have the space they take, the oldest would pull the text up with them as they go
+            .onChange(of: [game.clears, game.lines.first?.id]) { old, new in
+                if old[0] == new[0] && !following && spaceFits && laidOut.olderHeight > 0 {
+                    (spaceFits, spaceRefit) = (false, laidOut.olderHeight)
+                }
             }
             .onChange(of: caretFocused) { wasFocused, focused in
                 // The line's menu takes the focus while it shows
@@ -178,10 +189,10 @@ struct ConsoleView: View {
             .onScrollPhaseChange { old, new, context in
                 // A touch's, VoiceOver's or a keyboard's scroll, which animate, as the app's own scrolls do not
                 let moving: [ScrollPhase] = [.interacting, .decelerating, .animating]
-                if new == .animating { laidOut.animates(from: context.geometry.contentOffset.y) }
-                if old == .animating { laidOut.animatedUntil = .now }
+                if new == .animating { laidOut.animatedFrom = (context.geometry.contentOffset.y, .now) }
                 if moving.contains(new) && !moving.contains(old) {
                     playerScrolling = true
+                    laidOut.atCaret = false
                     placed = true
                     setFollowing(false)
                 } else if new == .idle && playerScrolling {
@@ -343,6 +354,7 @@ struct ConsoleView: View {
         room.grow(above: missing)
         wheelRoom = room
         scroll.scrollTo(y: room.offset)
+        refits += 1
     }
 
     /// What makes the lines' rows. The game is read here and not in the function, which every row made calls: each would
@@ -483,6 +495,7 @@ struct ConsoleView: View {
     }
 
     private func follow(_ line: Int, _ proxy: ScrollViewProxy) {
+        laidOut.atCaret = true
         proxy.scrollTo(line)
         readLine = line
     }
@@ -563,6 +576,7 @@ struct ConsoleView: View {
     private func scrolled(_ from: WheelRoom, to offset: Double, following: Bool) {
         var room = from
         room.offset = offset
+        laidOut.atCaret = false
         placed = true
         setFollowing(following)
         // Kept at once, as a quick turn's next notch may come before the scroll view reports where it went
@@ -681,9 +695,8 @@ private struct ConsoleLinkTaps: ViewModifier {
 private final class LaidOut {
     /// As the view's state it would be one layout late, and a long game's first would lay out every line
     var whole = WholeLines()
-    /// Where the animated scroll, or the first of those that followed each other as a key was held, began, and when
-    private var animatedFrom = (offset: CGFloat.zero, at: ContinuousClock.now)
-    var animatedUntil: ContinuousClock.Instant?
+    /// Where an animated scroll began, and when
+    var animatedFrom = (offset: CGFloat.zero, at: ContinuousClock.now)
     /// The space held for the lines older than the whole ones; nil until the newest line is followed with some
     private(set) var space: CGFloat?
     /// The first whole line as the space was measured
@@ -698,27 +711,20 @@ private final class LaidOut {
     /// The whole lines in view, by their ids
     var inView: Set<Int> = []
     var atBottom = false
+    /// Whether the view went to the caret's line last, rather than where the player scrolled it
+    var atCaret = false
     var drag: MouseSelection?
     /// Where the text was scrolled to as the mouse's button last went down
     var pressedAt: MouseSelection.ScrolledTo?
     /// Where the lines are while the mouse is dragged, by their numbers
     var drawn: [Int64: DrawnLine] = [:]
 
-    func animates(from offset: CGFloat) {
-        if let animatedUntil, ContinuousClock.now - animatedUntil < .milliseconds(500) { return }
-        animatedFrom = (offset, .now)
-    }
-
-    /// Whether the line is among those the space is held for
-    func isOlder(_ line: Int) -> Bool { spaceIsAbove.map { line < $0 } ?? false }
-
-    /// Whether the animated scroll that ended here went to the text's start at once. One of a page after another, as a
-    /// key held down makes, ends there too where the older lines have too little space, short of lines not yet shown:
-    /// no key turns twenty pages a second, or has begun to repeat in half of one.
+    /// Whether the animated scroll that ended here went to the text's start at once, by how far it went and how fast. One
+    /// of a page, or of a page after another as a key held down makes, ends there too where the older lines have too
+    /// little space, short of lines not yet shown.
     func wentToStart(_ now: ScrollGeometry) -> Bool {
         let pages = (animatedFrom.offset - now.contentOffset.y) / max(now.containerSize.height, 1)
-        let seconds = (ContinuousClock.now - animatedFrom.at) / .seconds(1)
-        return now.contentOffset.y <= 0 && (seconds < 0.5 || pages > 20 * seconds)
+        return now.contentOffset.y <= 0 && pages > max(3, 12 * ((ContinuousClock.now - animatedFrom.at) / .seconds(1)))
     }
 
     /// Holds space for this many older lines, above the first of the whole ones. Kept until that is another or the
