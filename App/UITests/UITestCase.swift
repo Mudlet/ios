@@ -511,10 +511,11 @@ class UITestCase: XCTestCase {
     /// 51209245096 and 51231994220, and not on a phone; in the screenshot it is (124, 88, 13) on (252, 253, 252), 6.3:1.
     /// And in 51288211091 an item's name in its selected row, and a Recipes card's line, each black in its crop on the
     /// row's pale beige or grey. And in 51285148652 two black ones: the last game in view on the start screen's "Find a
-    /// game", at the foot of its glass over a game, 17.9:1, and the double-length hint beside it, 13.1:1. Waived only
-    /// while the crop's own contrast is enough (`contrast(in:)`)
+    /// game", at the foot of its glass over a game, 17.9:1, and the double-length hint beside it, 13.1:1. And the
+    /// library's count of keys in 52111760973, 20:1 in its screenshot. Waived only while the crop's own contrast is
+    /// enough (`contrast(in:)`)
     static let misreadContrastsOnAnIPad: Set<String> = [
-        "Aliases 0", "You hit", "A line starts with “You hit”", "Carrion Fields",
+        "Aliases 0", "You hit", "A line starts with “You hit”", "Carrion Fields", "0",
         "Pick a game to play it, or add one. Pick a game to play it, or add one.",
     ]
 
