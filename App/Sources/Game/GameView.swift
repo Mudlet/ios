@@ -486,7 +486,13 @@ struct GameView: View {
         // Not nil while the library or the package manager is up, which would leave the key to the start screen's,
         // whose About cannot show over it: blocked instead, so the menu's item is disabled. Not under anything else
         // presented over this screen either, the history say, which would drop it and leave its flag set.
-        .focusedSceneValue(\.openAbout, { if !cover.covered { aboutShown = true } })
+        .focusedSceneValue(
+            \.openAbout,
+            AboutAction(
+                open: { if !cover.covered { aboutShown = true } },
+                // The caret has no binding on such a key run (`BoundKeys`)
+                keyBound: !caret && game.keyBindings.contains { $0 == GameShortcuts.binding(.help) })
+        )
         .focusedSceneValue(\.aboutBlocked, scriptsUp || packagesUp)
         .modifier(
             SelectLinesPresenter(

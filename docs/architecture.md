@@ -1426,7 +1426,8 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   controller of its own for that, as a key command is matched before a focused text field types the key only from a
   responder above the field. A key a main window shortcut takes (⌘R, ⌘D) stays the shortcut's, and a binding on
   Control+R takes it from the history, as Android's bindings come before its Control keys. The app's Help menu drops its
-  Shift-Command-H while the game in front binds it, as a menu's key would beat the binding.
+  Shift-Command-H while the focus is in a game that binds it and not on the caret, as a menu's key would beat the
+  binding (`AboutAction.keyBound`).
 - The game's caret key (`AppSetting.caretKey`: Tab, Control+Tab or F6) is a key command of its own on that controller,
   before the bindings, as desktop's beats a binding on it, and before Tab's completion; the Game menu drops its
   Control+Tab while that is the caret key, as a menu's key would beat it. It moves the keyboard's focus from the input

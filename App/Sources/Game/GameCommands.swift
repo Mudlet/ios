@@ -30,11 +30,18 @@ struct StartScreenActions {
     let importProfile: (() -> Void)?
 }
 
+/// Opens Help and about over the screen in the focused window that has the focus, for the app's Help menu
+struct AboutAction {
+    let open: () -> Void
+    /// A binding of the game's takes Help's key there
+    var keyBound = false
+}
+
 extension FocusedValues {
     @Entry var gameScreen: GameScreenActions?
     @Entry var startScreen: StartScreenActions?
     /// Opens Help and about over the start screen or the game screen, whichever has the focus: each presents its own
-    @Entry var openAbout: (() -> Void)?
+    @Entry var openAbout: AboutAction?
     /// True while the game screen that gives openAbout has the script library or the package manager over it, where
     /// About cannot show
     @Entry var aboutBlocked: Bool?
@@ -61,14 +68,12 @@ struct GameCommands: Commands {
         // would work only while that menu is open
         CommandGroup(replacing: .help) {
             Button {
-                openAbout?()
+                openAbout?.open()
             } label: {
                 Text(.aboutTitle)
             }
-            // Not while the front game binds it: a menu's key would beat the binding (`BoundKeys`)
-            .keyboardShortcut(
-                shown?.game.keyBindings.contains { $0 == GameShortcuts.binding(.help) } == true ? nil : .game(.help)
-            )
+            // A menu's key would beat the binding (`BoundKeys`)
+            .keyboardShortcut(openAbout?.keyBound == true ? nil : .game(.help))
             .disabled(openAbout == nil || aboutBlocked == true)
         }
         // SwiftUI's: MudletCore has a CommandMenu of its own, the packages' commands

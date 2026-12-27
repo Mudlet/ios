@@ -109,6 +109,32 @@ final class IPadUITests: UITestCase {
         XCTAssertTrue(help.waitForExistence(timeout: 10), "no list with no game open")
     }
 
+    /// Beside a game that binds Help's key, the key is the game's with the focus in it, and Help's with it in the list
+    @MainActor
+    func testHelpsKeyIsTheGamesOnlyWithTheFocusInIt() throws {
+        try landscapeOnAnIPad()
+        let app = launch(["-uiTestScreen", "startBindsHelpsKey"])
+        profileRow(app, "Fake").tap()
+        let field = app.textFields["Command"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        app.pressHelpKey()
+        XCTAssertTrue(app.staticTexts["bow"].waitForExistence(timeout: 10), "the binding's command")
+        let about = app.navigationBars["Help and about"]
+        XCTAssertFalse(about.exists)
+
+        app.buttons["Show Sidebar"].firstMatch.tap()
+        XCTAssertTrue(app.startBar.waitForExistence(timeout: 5))
+        let find = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Find a game'")).firstMatch
+        scrollTo(find, in: app)
+        find.tap()
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        app.pressHelpKey()
+        XCTAssertTrue(about.waitForExistence(timeout: 5), "the start screen's own Help and about")
+    }
+
     @MainActor
     func testAListedGamesDetailsInLandscape() throws {
         try landscapeOnAnIPad()

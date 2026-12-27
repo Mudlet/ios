@@ -134,7 +134,16 @@ final class ScreensUITests: UITestCase {
         XCTAssertTrue(app.buttons["Scripts of Fake"].waitForExistence(timeout: 30))
         app.pressHelpKey()
         XCTAssertTrue(app.staticTexts["bow"].waitForExistence(timeout: 10), "the binding's command")
-        XCTAssertFalse(app.navigationBars["Help and about"].exists)
+        let about = app.navigationBars["Help and about"]
+        XCTAssertFalse(about.exists)
+        // The caret takes no binding on a key that types nothing, so the key is Help's again
+        let field = app.textFields["Command"]
+        field.tap()
+        app.pressKey(.tab)
+        let left = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == false"), object: field)
+        XCTAssertEqual(XCTWaiter().wait(for: [left], timeout: 5), .completed, "the caret has the keys")
+        app.pressHelpKey()
+        XCTAssertTrue(about.waitForExistence(timeout: 5))
     }
 
     @MainActor

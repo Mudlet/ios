@@ -56,7 +56,7 @@ to the app though ⌘H is its own; on a Mac, Simulator.app has it too, for Devic
 
 | Keys | What they do | Where |
 |---|---|---|
-| ⇧⌘H | Help and about, unless the game in front binds ⇧⌘H | start screen and game screen, by the app's Help menu (`GameCommands`) |
+| ⇧⌘H | Help and about, unless the focus is in a game that binds ⇧⌘H | start screen and game screen, by the app's Help menu (`GameCommands`) |
 | ⌘N | Add a game | start screen |
 | ⌘I | Import a profile | start screen |
 | ↑, ↓ | The row above or below, and from the search field to the games found; Return opens the game, or does what the row says | start screen |

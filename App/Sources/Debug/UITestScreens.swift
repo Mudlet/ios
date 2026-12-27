@@ -67,21 +67,16 @@
                     .environment(context.engine))
             },
             "gameBindsHelpsKey": { context in
-                // Logged in once only, as the host makes the screen again on each update
-                if let fake = context.game.engine as? FakeEngine, fake.sent.isEmpty,
-                    let help = GameShortcuts.binding(.help)
-                {
-                    fake.send("Ann")
-                    fake.sendHidden("secret")
-                    fake.keyBindings = [help]
-                    fake.boundCommand = "bow"
-                    context.game.keyBindings([help])
-                }
+                bindHelpsKey(context)
                 return AnyView(
                     NavigationStack {
                         GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
                     }
                     .environment(context.engine))
+            },
+            "startBindsHelpsKey": { context in
+                bindHelpsKey(context)
+                return AnyView(RootView(engine: context.engine))
             },
             "gameRefusedCertificate": { context in
                 context.game.certificateRefused(
@@ -625,6 +620,21 @@
                 fonts: ConsoleFonts(settings: settings, folder: fonts), repositoryFetch: AppEngine.noRepository)
             control.host = engine
             return try engine.connect("Fake").map { Context(engine: engine, game: $0) }
+        }
+
+        /// A binding on Help's key that sends "bow", and Tab as the caret key
+        private static func bindHelpsKey(_ context: Context) {
+            // Logged in once only, as the host makes the screen again on each update
+            guard let fake = context.game.engine as? FakeEngine, fake.sent.isEmpty,
+                let help = GameShortcuts.binding(.help)
+            else { return }
+            fake.send("Ann")
+            fake.sendHidden("secret")
+            fake.keyBindings = [help]
+            fake.boundCommand = "bow"
+            context.game.keyBindings([help])
+            fake.configValues[AppSetting.caretKey.key] = .string(CaretKey.tab.mudletValue)
+            try? context.game.settings.refresh()
         }
 
         /// The screen `name`, or what went wrong, for the test's log and screenshot
