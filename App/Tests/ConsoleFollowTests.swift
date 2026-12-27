@@ -57,13 +57,16 @@ private final class HostedConsole {
                 ConsoleView(
                     game: context.game, place: context.kept.place, atBottom: $atBottom, searchFound: space.searchFound,
                     searchSteps: space.searchFound ?? 0,
-                    lineActions: ConsoleLineActions(search: { [space] in space.searchFound = nil })
+                    lineActions: ConsoleLineActions(search: endSearch)
                 )
                 .padding(.vertical, 100)
                 .padding(.bottom, space.keyboard)
                 .environment(context.engine)
             }
         }
+
+        // This view's own, as the game screen's are, which SwiftUI takes for others each time the view is made
+        private func endSearch() { space.searchFound = nil }
     }
 
     private let window: UIWindow
