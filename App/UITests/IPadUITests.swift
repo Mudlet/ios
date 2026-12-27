@@ -72,6 +72,23 @@ final class IPadUITests: UITestCase {
         }
     }
 
+    /// What is typed in the editor is there after the iPad is turned, and back
+    @MainActor
+    func testTheEditorKeepsWhatIsTypedAsTheIPadTurns() throws {
+        try landscapeOnAnIPad()
+        let app = launch()
+        addAGame(app)
+        let name = app.textFields["Name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 10))
+        name.tap()
+        name.typeText("Half typed")
+        for turned in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            XCUIDevice.shared.orientation = turned
+            waitForText("Half typed", in: name)
+            screenshot(app, named: "ipad-editor-turned-\(turned.rawValue)")
+        }
+    }
+
     /// Upright, the list is over part of the place a game goes to
     @MainActor
     func testTheListLeavesTheHintToPickAGameInView() throws {
