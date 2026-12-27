@@ -144,6 +144,17 @@ private final class HostedConsole {
         }
     }
 
+    /// Text from the game, every third line of which wraps over several rows
+    func unevenLines(_ count: Int) {
+        for number in 1...count {
+            let text = "Line \(number)" + (number % 3 == 0 ? String(repeating: " and more of it", count: 20) : "")
+            context.game.line(text, runs: [], isPrompt: false, time: 0, lineId: 0)
+        }
+    }
+
+    /// The line at the top of the view, by its id
+    var top: Int? { context.kept.place.top(clears: context.game.clears) }
+
     /// The game's scripts give these links another tool tip
     func nameLinks(_ links: Range<Int>, _ tooltip: String) throws {
         let engine = try #require(context.game.engine as? FakeEngine)
@@ -250,6 +261,20 @@ struct ConsoleFollowTests {
         let below = try await console.belowTheView()
         #expect(below < 24, "\(below) pt short")
         #expect(console.unseen == 0)
+    }
+
+    // The heights guessed for lines not laid out put one far away where it is not
+    @Test(arguments: [2, 1000, 5000])
+    func aSearchScrollsToTheLineFoundInALongGame(_ line: Int) async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.unevenLines(6000)
+        _ = try await console.settled()
+        console.find(line)
+        _ = try await console.settled()
+        let top = try #require(console.top, "nothing at the top")
+        #expect(top <= line && line < top + 40, "\(line) was found, and \(top) is at the top")
+        #expect(!console.following)
     }
 
     // Once with all of its text in view, once with more than fits
