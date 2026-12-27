@@ -50,6 +50,7 @@ struct ProfileNameSheet<Extra: View>: View {
                 Section {
                     LabeledContent {
                         TextField(text: $name) { Text(.editorName) }
+                            .accessibilityLabel(Text(.editorName))
                             .textInputAutocapitalization(.words)
                             .autocorrectionDisabled()
                             .submitLabel(.done)
