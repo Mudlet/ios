@@ -10,7 +10,7 @@ Everything is in [`App/Resources/Licences`](../App/Resources/Licences):
 
 | File | What | Written by |
 |---|---|---|
-| `notices.json` | this app, Mudlet, Qt, the libraries `scripts/build-mudlet-deps.sh` builds, what Mudlet's own build adds (Lua and its C modules, Communi, QtKeychain, fonts, two of them in `App/Resources/Fonts` too, icons, a 3D model, Lua files), and MudletCore's packages | hand |
+| `notices.json` | this app, Mudlet, Qt, the libraries `scripts/build-mudlet-deps.sh` builds, what Mudlet's own build adds (Lua and its C modules, Communi, QtKeychain, fonts, two of them in `App/Resources/Fonts` too, icons, a 3D model, Lua files), the spelling dictionary in `App/Resources/Dictionaries`, and MudletCore's packages | hand |
 | `qt-third-party.json` | the code from others inside the Qt modules the engine links, from Qt's `qt_attribution.json` files, FFmpeg among it | `scripts/qt-attributions.py` |
 | `texts/<id>.txt` | the text of each licence, named by its SPDX identifier, from Qt's `LICENSES/`, the SPDX list or Mudlet/android; or a component's own, named by its id | hand, `qt-attributions.py` |
 
@@ -24,7 +24,7 @@ yet. `Packages/MudletRtc/Scripts/build.sh`, which pins them, fails while the lis
 
 What differs from Android: OpenSSL for playing through a PC alone (Qt uses Apple's Secure Transport), no libc++, zlib or
 Material icons (the system's, or none), no Vulkan, `QProcess`, Qt SQL or spatial audio (Qt for iOS has none, or the engine links none), and
-FFmpeg as Qt for iOS ships it.
+FFmpeg as Qt for iOS ships it. The spelling dictionary is iOS's alone.
 
 ## The versions inside Qt's prebuilt libraries
 
