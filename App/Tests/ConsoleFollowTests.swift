@@ -284,7 +284,11 @@ struct ConsoleFollowTests {
         _ = try await console.settled()
         console.find(178)
         let left = try await console.settled().contentOffset.y
-        console.unevenLines(20)
+        // One at a time, as a line alone leaves the view within the slack that counts as the end
+        for _ in 0..<20 {
+            console.unevenLines(1)
+            try await Task.sleep(for: .milliseconds(40))
+        }
         let after = try await console.settled().contentOffset.y
         #expect(abs(after - left) < 1, "\(after), and \(left) before the new text")
         #expect(console.unseen == 20)
@@ -302,6 +306,20 @@ struct ConsoleFollowTests {
         console.unevenLines(200)
         #expect(try await console.belowTheView() < 24)
         #expect(console.following)
+    }
+
+    @Test func aGameLeftAsASearchScrollsIsAtTheLineFound() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.unevenLines(6000)
+        _ = try await console.settled()
+        console.find(2000)
+        try await Task.sleep(for: .milliseconds(20))
+        try await console.show(false)
+        try await console.show(true)
+        _ = try await console.settled()
+        let top = try #require(console.top, "nothing at the top")
+        #expect(top <= 2000 && 2000 < top + 40, "\(top) is at the top")
     }
 
     // Once with all of its text in view, once with more than fits
