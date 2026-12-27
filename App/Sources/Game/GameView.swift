@@ -153,7 +153,7 @@ struct GameView: View {
                     scriptMapper: MapPlacement.scriptMapperShown(game.scriptWindows.state.windows),
                     scriptMapperDrawn: scriptMapperDrawn,
                     placement: $map.placement, windows: windowsOverConsole,
-                    focusRequests: mapFocusRequests,
+                    focusRequests: mapFocusRequests, typing: lineHasFocus,
                     // A binding on it comes first, as on the history's, and in the scripts over this it is the Lua
                     // field's own Find and Replace, which a key command of what is under them could take
                     besideSearchKey: scriptsUp

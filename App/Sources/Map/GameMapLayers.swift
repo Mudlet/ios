@@ -27,6 +27,8 @@ struct GameMapLayers<Console: View>: View {
     let windows: [CGRect]
     /// Each gives the map in front a hardware keyboard's focus
     let focusRequests: Int
+    /// The game's own input line has the keyboard
+    let typing: Bool
     /// The room search's key in the map beside the text: two owners of a key command leave which one runs to chance
     let besideSearchKey: KeyboardShortcut?
     let hideCorner: () -> Void
@@ -35,11 +37,14 @@ struct GameMapLayers<Console: View>: View {
     @Environment(\.displayScale) private var displayScale
     @Environment(\.escapeTaken) private var escapeTaken
     @State private var textShown: Float = 0
+    /// The map was last beside the text, or came in front from there, as the window grew too narrow for both
+    @State private var cameFromBeside = false
 
     init(
         model: AppMapModel, foreground: Int, background: Int, behindText: Bool, inCorner: Bool, besideText: Bool,
         scriptMapper: Bool, scriptMapperDrawn: Bool, placement: Binding<MapPlacement>, windows: [CGRect] = [],
-        focusRequests: Int = 0, besideSearchKey: KeyboardShortcut? = nil, hideCorner: @escaping () -> Void,
+        focusRequests: Int = 0, typing: Bool = false, besideSearchKey: KeyboardShortcut? = nil,
+        hideCorner: @escaping () -> Void,
         @ViewBuilder console: () -> Console
     ) {
         self.model = model
@@ -53,6 +58,7 @@ struct GameMapLayers<Console: View>: View {
         _placement = placement
         self.windows = windows
         self.focusRequests = focusRequests
+        self.typing = typing
         self.besideSearchKey = besideSearchKey
         self.hideCorner = hideCorner
         self.console = console()
@@ -73,6 +79,10 @@ struct GameMapLayers<Console: View>: View {
                         .background(Color.black)
                         .accessibilityElement(children: .contain)
                 }
+            }
+            .onChange(of: layers.place, initial: true) { _, place in
+                // In front, it stays as it was: how the map got there
+                if place != .inFront { cameFromBeside = place == .beside }
             }
             .onChange(of: layers.cutOut, initial: true) { _, cut in model.textBehind = cut }
             .preference(key: MapFitsBeside.self, value: layers.fits)
@@ -123,7 +133,8 @@ struct GameMapLayers<Console: View>: View {
     }
 
     private func inFrontMap(_ layers: MapLayers) -> some View {
-        MapScreen(model: model, takesFocus: true, focusRequests: focusRequests)
+        // An iPad turned or a window's new size, not the player, put it there: the line under it goes on being typed
+        MapScreen(model: model, takesFocus: !(cameFromBeside && typing), focusRequests: focusRequests)
             // The console under it is hidden from VoiceOver, so it starts again on the map
             .onAppear { AccessibilityNotification.ScreenChanged().post() }
             .background {

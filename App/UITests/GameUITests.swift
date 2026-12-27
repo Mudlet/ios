@@ -255,6 +255,33 @@ final class GameUITests: UITestCase {
         waitForText("hall", in: app.textFields["Find a room"])
     }
 
+    // An iPad turned upright moves the map from beside the text to over it, which is not the player opening the map
+    @MainActor
+    func testTurningAnIPadWithTheMapShownLeavesTheLineTheKeyboard() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's map beside the text")
+        let app = openGame()
+        app.navigationBars.buttons["Map"].tap()
+        XCTAssertTrue(app.textFields["Find a room"].waitForExistence(timeout: 10))
+        XCUIDevice.shared.orientation = .landscapeLeft
+        addTeardownBlock { @MainActor in XCUIDevice.shared.orientation = .portrait }
+        // The text is out of VoiceOver's reach only while the map is over it
+        let text = app.staticTexts["Welcome to Fake MUD!"]
+        XCTAssertTrue(text.waitForExistence(timeout: 10), "the map is beside the text")
+        let line = app.textFields["Command"]
+        line.tap()
+        line.typeText("half")
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(text.waitForNonExistence(timeout: 10), "the map is over the text")
+        // Longer than the map takes to ask for the focus
+        Thread.sleep(forTimeInterval: 1)
+        let focused = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: line)
+        XCTAssertEqual(XCTWaiter().wait(for: [focused], timeout: 5), .completed, "the line has the keyboard")
+        screenshot(app, named: "ipad-turned-while-typing")
+        line.typeText(" typed")
+        waitForText("half typed", in: line)
+    }
+
     @MainActor
     func testADropShowsTheBannerAndReconnectTakesItAway() throws {
         let app = openGame()
