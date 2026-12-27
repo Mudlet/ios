@@ -47,6 +47,9 @@ struct ConsoleView: View {
     // Whether the view shows `place`: it opens at the newest line, which a player scrolled back is not at
     @State private var placed = false
     @State private var playerScrolling = false
+    /// The line a search found, until the view shows it
+    @State private var sought: Int?
+    @State private var seeks = 0
     @State private var pinchFrom: Int?
     @State private var consoleSize = CGSize.zero
     @State private var scroll = ScrollPosition()
@@ -187,7 +190,7 @@ struct ConsoleView: View {
                 guard !playerScrolling, placed || following else { return }
                 if end.atBottom {
                     // A drag of the mouse that scrolls up is within the slack at first
-                    if !dragging { setFollowing(true) }
+                    if !dragging && sought == nil { setFollowing(true) }
                 } else if following {
                     // New lines, a keyboard or a pinch moved the bottom: still followed
                     scrollToNewest(proxy)
@@ -199,6 +202,7 @@ struct ConsoleView: View {
                 if moving.contains(new) && !moving.contains(old) {
                     playerScrolling = true
                     placed = true
+                    sought = nil
                     setFollowing(false)
                 } else if new == .idle && playerScrolling {
                     playerScrolling = false
@@ -229,8 +233,11 @@ struct ConsoleView: View {
                 guard let searchFound else { return }
                 placed = true
                 setFollowing(false)
-                proxy.scrollTo(searchFound, anchor: .center)
+                if probeAsOnMain { proxy.scrollTo(searchFound, anchor: .center); return }
+                sought = searchFound
+                seeks += 1
             }
+            .task(id: seeks) { await seek(proxy) }
             .onGeometryChange(for: CGSize.self) {
                 $0.size
             } action: {
@@ -569,6 +576,7 @@ struct ConsoleView: View {
 
     private func jumpToNewest(_ proxy: ScrollViewProxy) {
         placed = true
+        sought = nil
         setFollowing(true)
         scrollToNewest(proxy)
     }
@@ -600,6 +608,23 @@ struct ConsoleView: View {
             if laidOut.top == top { break }
         }
         placed = true
+        // The line may be so near the end that the view shows the end too
+        if laidOut.atBottom { setFollowing(true) }
+    }
+
+    /// Scrolls to the line a search found
+    private func seek(_ proxy: ScrollViewProxy) async {
+        guard let line = sought else { return }
+        // More than once, as bringBack: in a long game the heights guessed put the line many screens away
+        for _ in 0..<20 {
+            let shown = laidOut.inView.contains(line)
+            proxy.scrollTo(line, anchor: .center)
+            // The player may have scrolled or jumped to the newest line meanwhile
+            guard (try? await Task.sleep(for: .milliseconds(50))) != nil, sought == line else { return }
+            // Once in view its height and its neighbours' were known, and that scroll centred it
+            if shown { break }
+        }
+        sought = nil
         // The line may be so near the end that the view shows the end too
         if laidOut.atBottom { setFollowing(true) }
     }
