@@ -181,7 +181,8 @@ private struct MapSearchBar: View {
             // title shows in the list of shortcuts. An icon's label, and no size: as text, the background centres it
             // across the bar, where the accessibility audit reads it, unseen, as failing its contrast.
             Button {
-                searching = true
+                // Not under the settings, say, whose own field would lose the keyboard to one out of sight
+                if !cover.covered { searching = true }
             } label: {
                 Label {
                     Text(.mapSearchPlaceholder)
