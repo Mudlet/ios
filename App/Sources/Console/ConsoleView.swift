@@ -70,7 +70,7 @@ struct ConsoleView: View {
     private static let bottomSlack: CGFloat = 24
     // The keyboard and a pinch resize the console in many small steps: only where it comes to rest goes to the game
     static let screenSizeSettle = Duration.milliseconds(200)
-    private static let space = "console"
+    static let space = "console"
     // Android's: how near an edge a drag scrolls, and by how much at most each 16 ms
     private static let edgeScrollZone: Float = 32
     private static let edgeScrollMost: Float = 12
@@ -79,26 +79,25 @@ struct ConsoleView: View {
 
     var body: some View {
         ScrollViewReader { proxy in
-            let blinkText = game.blinkText
-            // Once, as it goes through all the lines kept
-            let boxed = caret ? caretLine : nil
+            let row = rows()
             ScrollView {
                 let whole = laidOut.whole.among(game.lines.lazy.map(\.id), following: following)
                 VStack(alignment: .leading, spacing: 0) {
                     LazyVStack(alignment: .leading, spacing: 0) {
-                        lineViews(game.lines[..<whole.lowerBound], blinkText: blinkText, boxed: boxed)
+                        lineViews(game.lines[..<whole.lowerBound], row: row)
                     }
                     .scrollTargetLayout()
                     VStack(alignment: .leading, spacing: 0) {
-                        lineViews(game.lines[whole], blinkText: blinkText, boxed: boxed)
+                        lineViews(game.lines[whole], row: row)
                     }
                     .scrollTargetLayout()
                     LazyVStack(alignment: .leading, spacing: 0) {
-                        lineViews(game.lines[whole.upperBound...], blinkText: blinkText, boxed: boxed)
+                        lineViews(game.lines[whole.upperBound...], row: row)
                     }
                     .scrollTargetLayout()
                     if let tail = game.tailLine {
-                        lineView(tail, blinkText: blinkText, boxed: boxed)
+                        row(tail)
+                            .equatable()
                             .id(tail.id)
                     }
                 }
@@ -288,69 +287,46 @@ struct ConsoleView: View {
         }
     }
 
-    private func lineViews(_ lines: ArraySlice<ConsoleLine>, blinkText: Bool, boxed: Int?) -> some View {
+    private func lineViews(_ lines: ArraySlice<ConsoleLine>, row: @escaping (ConsoleLine) -> ConsoleRow) -> some View {
         ForEach(lines) { line in
-            lineView(line, blinkText: blinkText, boxed: boxed)
+            row(line)
+                .equatable()
                 .id(line.id)
         }
     }
 
-    /// boxed is the caret's line while the console has the keys
-    private func lineView(_ line: ConsoleLine, blinkText: Bool, boxed: Int?) -> some View {
-        ConsoleLineView(
-            line: line, colors: colors, links: game.links, timeStamps: game.timeStampsShown, blinkText: blinkText,
-            searchQuery: searchQuery, actions: lineActions
-        )
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background { selectionMark(line) }
-        .accessibilityAddTraits(isSelected(line) ? .isSelected : [])
-        .overlay {
-            if line.id == boxed {
-                Rectangle().stroke(Color(colors.foreground), lineWidth: 2)
-                    .popover(isPresented: $caretMenu) {
-                        VStack(alignment: .leading, spacing: 12) {
-                            ConsoleLineMenu.Items(text: line.text, actions: lineActions) { leaving in
-                                caretMenuLeaves = leaving
-                                caretMenu = false
-                                if leaving { onCaretLeft(nil) }
-                            }
-                        }
-                        .padding()
-                        .presentationCompactAdaptation(.popover)
-                    }
+    /// Makes a line's row. The game is read here and not in the function returned, which every row made calls: each would
+    /// observe the game by itself, and a change of it would then cost as many updates as there are rows
+    private func rows() -> (ConsoleLine) -> ConsoleRow {
+        let (colors, links) = (self.colors, game.links)
+        let (timeStamps, blinkText) = (game.timeStampsShown, game.blinkText)
+        let (tail, linesAdded) = (game.tailLine?.id, game.linesAdded)
+        // Once, as it goes through all the lines kept
+        let boxed = caret ? caretLine : nil
+        let selection = dragged ?? place.selection
+        let atCaret =
+            boxed == nil
+            ? nil
+            : ConsoleRow.Caret(menu: $caretMenu) { leaving in
+                caretMenuLeaves = leaving
+                caretMenu = false
+                if leaving { onCaretLeft(nil) }
+            }
+        return { [laidOut, dragging, searchQuery, lineActions, readLine = $readLine] line in
+            // The line still being written has the number it takes once ended
+            let number = Int64(line.id == tail ? linesAdded : line.id)
+            return ConsoleRow(
+                line: line, number: number, colors: colors, links: links, timeStamps: timeStamps, blinkText: blinkText,
+                searchQuery: searchQuery, selected: selection?.contains(number) == true, tellsPlace: dragging,
+                caret: line.id == boxed ? atCaret : nil, actions: lineActions, readLine: readLine
+            ) {
+                laidOut.drawn[number] = $0
             }
         }
-        .accessibilityFocused($readLine, equals: line.id)
-    }
-
-    /// The line's number in a selection: the line still being written has the one it takes once ended
-    private func number(_ line: ConsoleLine) -> Int64 {
-        Int64(line.id == game.tailLine?.id ? game.linesAdded : line.id)
     }
 
     /// The newest line's number, the line still being written counted
     private var lastNumber: Int64 { Int64(game.tailLine == nil ? game.linesAdded - 1 : game.linesAdded) }
-
-    private func isSelected(_ line: ConsoleLine) -> Bool {
-        (dragged ?? place.selection)?.contains(number(line)) == true
-    }
-
-    /// A selected line's background, which while the mouse is dragged is behind each line, to say where it is: the
-    /// lines' places as they scroll would cost every scroll
-    @ViewBuilder private func selectionMark(_ line: ConsoleLine) -> some View {
-        let selected = isSelected(line)
-        if selected || dragging {
-            let id = number(line)
-            Color(colors.foreground).opacity(selected ? 0.3 : 0)
-                .onGeometryChange(for: DrawnLine?.self) { [dragging] geometry in
-                    guard dragging else { return nil }
-                    let frame = geometry.frame(in: .named(Self.space))
-                    return DrawnLine(Int(id), top: Int(frame.minY.rounded()), bottom: Int(frame.maxY.rounded()))
-                } action: {
-                    laidOut.drawn[id] = $0
-                }
-        }
-    }
 
     /// The number of the line at y down from the console's top, or of the nearest in view
     private func lineNumber(at y: CGFloat) -> Int64? {
