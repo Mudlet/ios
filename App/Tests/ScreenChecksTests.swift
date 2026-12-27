@@ -412,7 +412,8 @@ struct ScreenChecksTests {
 
     @Test func surveyOthers() async throws {
         let context = try ScreenHost.context()
-        try await survey("colourDialog", try #require(UITestScreens.screens["colourDialog"])(context))
+        let dialog = try #require(UITestScreens.screens["colourDialog"])
+        try await survey("colourDialog", dialog(context))
         try await survey(
             "command line",
             VStack {
