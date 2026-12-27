@@ -41,6 +41,20 @@ final class MapUITests: UITestCase {
         XCTAssertEqual(Self.contrast(in: crop), 1, "the panel goes on below its controls")
     }
 
+    // The map is black in the light appearance too, where the buttons over it are dark
+    @MainActor
+    func testTheMapsButtonsAreSeenOverIt() throws {
+        let app = launch(["-uiTestScreen", "mapDrawn"])
+        XCTAssertTrue(app.descendants(matching: .any)["Map of the game"].firstMatch.waitForExistence(timeout: 30))
+        screenshot(app, named: "map-buttons")
+        for name in ["Zoom out of the map", "Zoom in on the map"] {
+            let button = app.buttons[name].firstMatch
+            XCTAssertTrue(button.isEnabled, name)
+            // WCAG's least for an icon
+            XCTAssertGreaterThanOrEqual(Self.contrast(in: button.screenshot().image), 3, name)
+        }
+    }
+
     // A focused field has a key before the app's key commands
     @MainActor
     func testEscapeFromTheInputLineHidesTheMapsControlsFirst() throws {
