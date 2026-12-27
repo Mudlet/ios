@@ -156,8 +156,11 @@ struct ConsoleView: View {
             }
             // Where the older lines have the space they take, the oldest would pull the text up with them as they go
             .onChange(of: [game.clears, game.lines.first?.id]) { old, new in
-                if old[0] == new[0] && !following && spaceHeld == nil && laidOut.olderHeight > 0 {
+                guard old[0] == new[0], !following else { return }
+                laidOut.measured = false
+                if spaceHeld == nil && laidOut.olderHeight > 0 {
                     (spaceFits, spaceRefit) = (false, laidOut.olderHeight)
+                    laidOut.fitsAgain = true
                 }
             }
             .onChange(of: caretFocused) { wasFocused, focused in
@@ -204,7 +207,7 @@ struct ConsoleView: View {
             }
             .onChange(of: following, initial: true) {
                 atBottom = following
-                if following { (spaceFits, spaceRefit) = (false, nil) }
+                if following { (spaceFits, spaceRefit, laidOut.fitsAgain) = (false, nil, false) }
             }
             // A tenth of a line: a line taller than the view shows no more of itself than that
             .onScrollTargetVisibilityChange(idType: Int.self, threshold: 0.1) { ids in
@@ -329,7 +332,7 @@ struct ConsoleView: View {
             .onGeometryChange(for: CGFloat.self) {
                 $0.size.height
             } action: { height in
-                laidOut.olderHeight = height
+                (laidOut.olderHeight, laidOut.measured) = (height, true)
                 fitSpace()
             }
     }
@@ -341,11 +344,11 @@ struct ConsoleView: View {
     private func fitSpace(toStart: Bool = false) {
         // Listed only once the view is made again, with no height until then
         guard !following, !spaceFits, !playerScrolling, let space = spaceHeld, var room = wheelRoom,
-            laidOut.olderHeight > 0 || !laidOut.hasOlder
+            laidOut.measured, laidOut.olderHeight > 0 || !laidOut.hasOlder
         else { return }
         let missing = laidOut.olderHeight - space
-        if min(room.offset, room.offset + missing) < 4 * consoleSize.height {
-            spaceFits = true
+        if laidOut.fitsAgain || min(room.offset, room.offset + missing) < 4 * consoleSize.height {
+            (spaceFits, laidOut.fitsAgain) = (true, false)
         } else if abs(missing) > 3 * consoleSize.height {
             spaceRefit = laidOut.olderHeight
         } else {
@@ -704,6 +707,11 @@ private final class LaidOut {
     private var spaceIsAbove: Int?
     /// The height the older lines take, as far as the list of them knows
     var olderHeight: CGFloat = 0
+    /// Whether that is of the lines there are, rather than from before the oldest went
+    var measured = true
+    /// Whether the older lines, held as the oldest went, are to take their own space again: lines never laid out below
+    /// the player, as after a jump far back, would move the text each time their heights are known
+    var fitsAgain = false
     var hasOlder = false
     /// The whole lines' height each, on average; nil until they are laid out
     var lineHeight: CGFloat?
