@@ -15,7 +15,8 @@ struct ConsoleLineView: View {
     let line: ConsoleLine
     let colors: ConsoleColors
     let links: MainConsoleLinks
-    let timeStamps: Bool
+    /// The time zone the line's time is shown in, or nil while timestamps are hidden
+    let timeStamps: TimeZone?
     let blinkText: Bool
     /// What the search looks for, whose matches are marked; empty for no search
     var searchQuery = ""
@@ -44,7 +45,7 @@ struct ConsoleLineView: View {
             let _ = Self.drawings += 1
         #endif
         let spans = ConsoleLinks.linkSpans(line.runs, length: line.text.utf16.count)
-        let stamp = timeStamps && line.time > 0 ? timeStamp(Int(line.time)) : nil
+        let stamp = timeStamps.flatMap { line.time > 0 ? timeStamp(Int(line.time), zone: $0) : nil }
         if spans.isEmpty {
             ConsoleLineText(
                 text: Self.drawn(line.text), runs: line.runs, colors: colors, blinkText: blinkText, stamp: stamp,
