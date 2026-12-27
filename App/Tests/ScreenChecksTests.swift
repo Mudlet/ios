@@ -358,6 +358,63 @@ struct ScreenChecksTests {
         #expect(findings.isEmpty, "\(findings)")
     }
 
+    // In light and dark, over the black the game screen puts the map on, which no screen of UITestScreens has
+    @Test(arguments: [UIUserInterfaceStyle.light, .dark], [false, true])
+    func theMapsButtonsStandOut(_ style: UIUserInterfaceStyle, aScripts: Bool) async throws {
+        let context = try ScreenHost.context()
+        try #require(context.game.engine as? FakeEngine).map = FakeMapSession(map: .demo)
+        let model = context.game.mapModel
+        let screen = Group {
+            if aScripts {
+                ScriptMapView(model: model, rect: CGRect(x: 0, y: 0, width: 360, height: 600))
+            } else {
+                GameMapLayers(
+                    model: model, foreground: 0xC0C0C0, background: 0, behindText: false, inCorner: false,
+                    besideText: false, scriptMapper: false, scriptMapperDrawn: false,
+                    placement: .constant(MapPlacement(inFront: true)), hideCorner: {}
+                ) { Color.clear }
+            }
+        }
+        _ = try await ScreenHost.show(screen, .plain, ready: "Edit the map") { elements in
+            let window = try #require(
+                UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first)
+            window.overrideUserInterfaceStyle = style
+            // The buttons work once the engine has drawn the map
+            for _ in 0..<100 where model.frame == nil { try await Task.sleep(for: .milliseconds(50)) }
+            try #require(model.frame != nil)
+            try await Task.sleep(for: .milliseconds(500))
+            for label in ["Zoom out of the map", "Zoom in on the map", "Edit the map"] {
+                let button = try #require(elements.first { $0.label == label }, "no \(label)")
+                let contrast = try Self.contrast(in: window, button.frame.insetBy(dx: 4, dy: 4).integral)
+                #expect(contrast >= 3, "\(label) is drawn at \(contrast) to 1")
+            }
+        }
+    }
+
+    /// Of the lightest and the darkest pixel drawn in `part` of the window
+    private static func contrast(in window: UIWindow, _ part: CGRect) throws -> Double {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 2
+        let drawn = UIGraphicsImageRenderer(bounds: part, format: format).image { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }
+        let image = try #require(drawn.cgImage)
+        let context = try #require(
+            CGContext(
+                data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4,
+                space: try #require(CGColorSpace(name: CGColorSpace.sRGB)),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        let pixels = try #require(context.data).assumingMemoryBound(to: UInt8.self)
+        let luminances = (0..<image.width * image.height).map { pixel in
+            zip([0.2126, 0.7152, 0.0722], 0..<3).reduce(0) { sum, part in
+                let value = Double(pixels[pixel * 4 + part.1]) / 255
+                return sum + part.0 * (value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4))
+            }
+        }
+        return (try #require(luminances.max()) + 0.05) / (try #require(luminances.min()) + 0.05)
+    }
+
     // 148 points is what the panel of a small map in a phone's corner leaves its buttons: 44 each and 8 between them
     @Test(arguments: [false, true])
     func theButtonsOverAMapInACornerFitOneRow(_ editing: Bool) async throws {

@@ -191,6 +191,8 @@ private struct MapSearchBar: View {
             .opacity(0)
             .accessibilityHidden(true)
         }
+        // The map around it is on black in light and dark, where the controls' light colours are lost
+        .background(Color(.systemBackground), ignoresSafeAreaEdges: [])
     }
 
     // On while the map is edited: it follows the engine's next frame, not the tap

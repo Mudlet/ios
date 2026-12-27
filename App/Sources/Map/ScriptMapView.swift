@@ -34,6 +34,9 @@ struct ScriptMapView: View {
                     MapPanel(model: model, maxInfoHeight: rect.height * 0.4)
                         .frame(maxHeight: rect.height * 0.6)
                         .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        // As MapSearchBar: its light colours are lost on the map's black
+                        .background(Color(.systemBackground), ignoresSafeAreaEdges: [])
                     MapCanvas(model: model)
                         .modifier(AskForMap(model: model))
                         .accessibilitySortPriority(1)
