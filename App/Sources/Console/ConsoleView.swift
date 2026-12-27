@@ -47,7 +47,7 @@ struct ConsoleView: View {
     // Whether the view shows `place`: it opens at the newest line, which a player scrolled back is not at
     @State private var placed = false
     @State private var playerScrolling = false
-    /// The line a search found, until the view shows it
+    /// The line a search found, which new text does not scroll away until the player moves the text
     @State private var sought: Int?
     @State private var seeks = 0
     @State private var pinchFrom: Int?
@@ -141,7 +141,7 @@ struct ConsoleView: View {
                 laidOut.drag = nil
                 laidOut.drawn = [:]
                 dragged = nil
-                sought = nil
+                leaveSought()
             }
             // A script deleted the line being written: the next line takes its number, not its place in the selection
             .onChange(of: lastNumber) { _, last in cutSelection(to: last) }
@@ -166,7 +166,7 @@ struct ConsoleView: View {
             .onChange(of: caretLine) {
                 caretMenu = false
                 guard caret, let caretLine else { return }
-                sought = nil
+                leaveSought()
                 // The last line is followed as new ones come; a line above it stays in view
                 setFollowing(caretAt == nil)
                 follow(caretLine, proxy)
@@ -191,7 +191,7 @@ struct ConsoleView: View {
                 guard !playerScrolling, placed || following else { return }
                 if end.atBottom {
                     // A drag of the mouse that scrolls up is within the slack at first
-                    if !dragging && sought == nil { setFollowing(true) }
+                    if !dragging, sought == nil { setFollowing(true) }
                 } else if following {
                     // New lines, a keyboard or a pinch moved the bottom: still followed
                     scrollToNewest(proxy)
@@ -201,7 +201,7 @@ struct ConsoleView: View {
                 // A touch's, VoiceOver's or a keyboard's scroll, which animate, as the app's own scrolls do not
                 let moving: [ScrollPhase] = [.interacting, .decelerating, .animating]
                 // A finger that catches a scroll slowing down too
-                if new == .interacting { sought = nil }
+                if new == .interacting { leaveSought() }
                 if moving.contains(new) && !moving.contains(old) {
                     playerScrolling = true
                     placed = true
@@ -209,6 +209,8 @@ struct ConsoleView: View {
                     setFollowing(false)
                 } else if new == .idle && playerScrolling {
                     playerScrolling = false
+                    // A search as the scroll slowed down
+                    guard sought == nil else { return }
                     setFollowing(Self.atBottom(context.geometry))
                     if following { scrollToNewest(proxy) }
                 }
@@ -235,12 +237,20 @@ struct ConsoleView: View {
             .onChange(of: jumpRequests) { jumpToNewest(proxy) }
             .onChange(of: searchSteps) {
                 guard let searchFound else { return }
-                placed = true
                 setFollowing(false)
+                // Where to come back to, should the game be left before the view gets there
+                placed = false
+                place.shows(top: searchFound, clears: game.clears)
                 sought = searchFound
                 seeks += 1
             }
             .task(id: seeks) { await seek(proxy) }
+            // The search is closed, or its text emptied
+            .onChange(of: searchQuery.isEmpty) { _, ended in
+                guard ended, sought != nil else { return }
+                leaveSought()
+                if laidOut.atBottom { setFollowing(true) }
+            }
             .onGeometryChange(for: CGSize.self) {
                 $0.size
             } action: {
@@ -437,6 +447,7 @@ struct ConsoleView: View {
             onCaretLeft(nil)
             return
         }
+        leaveSought()
         follow(last, proxy)
     }
 
@@ -597,18 +608,25 @@ struct ConsoleView: View {
 
     /// Scrolls to the line a search found
     private func seek(_ proxy: ScrollViewProxy) async {
-        guard let line = sought else { return }
-        // More than once, as bringBack: in a long game the heights guessed put the line many screens away
+        guard let line = sought, !placed else { return }
+        var inView: Set<Int> = []
+        // More than once, as bringBack: in a long game the heights guessed put the line many screens away, and those of
+        // its neighbours keep it from the middle
         for _ in 0..<20 {
-            let shown = laidOut.inView.contains(line)
             proxy.scrollTo(line, anchor: .center)
-            // The player may have scrolled or jumped to the newest line meanwhile
-            guard (try? await Task.sleep(for: .milliseconds(50))) != nil, sought == line else { return }
-            // Once in view its height and its neighbours' were known, and that scroll centred it
-            if shown { break }
+            guard (try? await Task.sleep(for: .milliseconds(50))) != nil, sought == line, !placed else { return }
+            if laidOut.inView.contains(line), laidOut.inView == inView { break }
+            inView = laidOut.inView
         }
-        // Not followed even where the view shows the end: new text would scroll the line away
+        placed = true
+        if let top = laidOut.top { place.shows(top: top, clears: game.clears) }
+    }
+
+    /// The player, or the console, goes elsewhere than the line a search found
+    private func leaveSought() {
+        guard sought != nil else { return }
         sought = nil
+        placed = true
     }
 
     /// Whether the view shows the text's end. Text that fits the view is all at the bottom, wherever the offset puts
