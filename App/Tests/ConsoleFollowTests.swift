@@ -220,6 +220,21 @@ private final class HostedConsole {
         try await until("the console still follows the newest line") { !following }
     }
 
+    /// Scrolls up a screen at a time to the text's start, each before the last has come to rest, as a key held down does;
+    /// the line at the top as the last begins
+    func pageUpToStart() async throws -> Int? {
+        let scroll = try await settled()
+        let start = -scroll.adjustedContentInset.top
+        for _ in 0..<200 where scroll.contentOffset.y > start {
+            let next = max(start, scroll.contentOffset.y - scroll.bounds.height)
+            let from = top
+            scroll.setContentOffset(CGPoint(x: 0, y: next), animated: true)
+            if next == start { return from }
+            try await Task.sleep(for: .milliseconds(150))
+        }
+        return top
+    }
+
     private static func scrollView(in view: UIView) -> UIScrollView? {
         (view as? UIScrollView) ?? view.subviews.lazy.compactMap { scrollView(in: $0) }.first
     }
@@ -365,6 +380,17 @@ struct ConsoleFollowTests {
         try await console.scrollToStart()
         #expect(try await topSettled(console) == console.firstKept)
         #expect(try await console.settled().contentOffset.y < 1)
+    }
+
+    @Test func pagesUpInQuickSuccessionSkipNoLines() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        // Taller lines than the newest, by whose height the space for them is guessed
+        console.fight(0..<900)
+        try console.linkedLines(900..<1050)
+        let last = try #require(try await console.pageUpToStart())
+        let top = try #require(try await topSettled(console))
+        #expect((last - 40...last).contains(top), "from line \(last) to \(top)")
     }
 
     private func topSettled(_ console: HostedConsole) async throws -> Int? {
