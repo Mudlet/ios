@@ -37,7 +37,8 @@ for round in 1 2 3; do
     case "$way" in
       main | fix | esv | c)
         play "$round" "$way" back 10000
-        play "$round" "$way" scroll 10000 ;;
+        play "$round" "$way" scroll 10000
+        if [ "$round" = 1 ]; then play 1 "$way" through 10000; fi ;;
     esac
   done
 done
