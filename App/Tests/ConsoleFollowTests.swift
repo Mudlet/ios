@@ -415,6 +415,19 @@ struct ConsoleFollowTests {
         #expect(scroll.contentOffset.y < above * 80 + 4 * scroll.bounds.height, "\(scroll.contentOffset.y) pt above")
     }
 
+    @Test func whichWayVoiceOverScrolls() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<500)
+        let scroll = try await console.settled()
+        for (name, way) in [("up", UIAccessibilityScrollDirection.up), ("down", .down), ("previous", .previous), ("next", .next)] {
+            let from = scroll.contentOffset.y
+            let took = scroll.accessibilityScroll(way)
+            _ = try await console.settled()
+            print("VOICE \(name) \(took) from \(from) to \(scroll.contentOffset.y) top \(console.top ?? -1)")
+        }
+    }
+
     @Test func voiceOverReadsUpPastTheNewestLines() async throws {
         let console = try await HostedConsole()
         defer { console.close() }
