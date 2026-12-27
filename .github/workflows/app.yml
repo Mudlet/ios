@@ -453,7 +453,7 @@ jobs:
             ARCHS=arm64 ONLY_ACTIVE_ARCH=NO 2>&1 | tee build.log | xcbeautify --renderer github-actions
 
       - name: Save the build
-        if: github.event_name != 'pull_request' && steps.cache.outputs.cache-hit != 'true'
+        if: false
         uses: actions/cache/save@v6
         with:
           path: |
@@ -606,7 +606,7 @@ jobs:
       # own, so it costs no second wait in the macOS queue, and before the UI tests, so it waits for none of their hours
       - name: Build for devices, unsigned
         id: ipa
-        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+        if: false
         run: App/Scripts/build-ipa.sh
 
       - name: Upload the .ipa
