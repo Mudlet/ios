@@ -354,7 +354,7 @@ struct ProfileEditor: View {
             .closeGameQuestion($closing, close: close)
             .staysForAGame(typed: held)
             // A swipe down would lose it without a word, where Cancel is asked for by name
-            .interactiveDismissDisabled(typed)
+            .interactiveDismissDisabled(typed && !ProcessInfo.processInfo.arguments.contains("-probeNoSwipeGuard"))
         }
     }
 
