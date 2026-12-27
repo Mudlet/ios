@@ -26,11 +26,11 @@ play() { # round way mode kept
 }
 for round in 1 2 3; do
   echo "round $round" >> "$log"
-  for way in p ps p5 ps5 p7; do
+  for way in main fix p ps p5 ps5; do
     play "$round" "$way" follow 10000
     if [ "$round" = 1 ]; then play 1 "$way" follow 150; fi
     case "$way" in
-      p | ps5)
+      fix | p | ps5)
         for mode in back scroll tasks; do play "$round" "$way" "$mode" 10000; done
         if [ "$round" = 1 ]; then
           play 1 "$way" follow 1000

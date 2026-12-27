@@ -440,12 +440,15 @@ struct ConsoleDrawingTests {
             try await console.shown()
             least = min(least, ConsoleLineView.drawings - before)
         }
+        Issue.record("PROBE DRAWN main \(ConsoleView.probeAsOnMain): \(least)")
         return least
     }
 
     // In a fight a game sends some thirty lines a second, and 10,000 are kept: where each line drew those before it
     // again, the app stood still for as long as the fight went on
-    @Test func aLineFromTheGameIsDrawnAlone() async throws {
+    @Test(arguments: [false, true]) func aLineFromTheGameIsDrawnAlone(asOnMain: Bool) async throws {
+        ConsoleView.probeAsOnMain = asOnMain
+        defer { ConsoleView.probeAsOnMain = false }
         let console = try await HostedConsole()
         defer { console.close() }
         console.fight(0..<500)
@@ -461,7 +464,9 @@ struct ConsoleDrawingTests {
     }
 
     // The time of the main thread and not the clock's, which has the Mac's other work in it
-    @Test func aLineCostsNoMoreTheMoreAreKept() async throws {
+    @Test(arguments: [false, true]) func aLineCostsNoMoreTheMoreAreKept(asPartOne: Bool) async throws {
+        ConsoleView.probeAsPartOne = asPartOne
+        defer { ConsoleView.probeAsPartOne = false }
         var costs: [Double] = []
         for kept in [1000, 10_000] {
             let console = try await HostedConsole()
@@ -477,10 +482,13 @@ struct ConsoleDrawingTests {
             }
             costs.append(least)
         }
+        Issue.record("PROBE COST part one \(asPartOne): \(costs)")
         #expect(costs[1] < 2 * costs[0], "\(costs[1]) ms with 10,000 kept, \(costs[0]) with 1,000")
     }
 
-    @Test func aStatusFromTheGameDrawsNoLine() async throws {
+    @Test(arguments: [false, true]) func aStatusFromTheGameDrawsNoLine(asOnMain: Bool) async throws {
+        ConsoleView.probeAsOnMain = asOnMain
+        defer { ConsoleView.probeAsOnMain = false }
         let console = try await HostedConsole()
         defer { console.close() }
         console.fight(0..<500)
