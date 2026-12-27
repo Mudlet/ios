@@ -313,6 +313,25 @@ class UITestCase: XCTestCase {
             print("audit: no", label, "in a snapshot")
             return false
         }
+        // A room's exits, each way's word on one line: in one snapshot at the finding, about as high as the lowest of
+        // them, where one broken in two would be twice that
+        func wholeWay(_ element: XCUIElement) -> Bool {
+            guard element.elementType == .staticText, Self.misreadWays.contains(element.label) else { return false }
+            let label = element.label
+            guard let screen = try? app.snapshot() else { return false }
+            var ways: [String: CGRect] = [:]
+            func collect(_ shown: any XCUIElementSnapshot) {
+                if shown.elementType == .staticText, Self.misreadWays.contains(shown.label) {
+                    ways[shown.label] = shown.frame
+                }
+                shown.children.forEach(collect)
+            }
+            collect(screen)
+            guard let frame = ways[label], ways.count > 1, let line = ways.values.map(\.height).min() else {
+                return false
+            }
+            return screen.frame.contains(frame) && frame.height < line * 1.5
+        }
         let barButtons = listRowsTextClipped ? app.navigationBars.buttons.allElementsBoundByIndex.map(\.frame) : []
         func wholeInABar(_ element: XCUIElement) -> Bool {
             element.elementType == .staticText && Self.misreadBarTitles.contains(element.label)
@@ -345,6 +364,7 @@ class UITestCase: XCTestCase {
                         [.button, .textField, .secureTextField].contains(element.elementType)
                         || partlyScrolledOut(element) || stripFrame.contains(element.frame)
                         || (cutPrompt(element) && self.keepsCrop(of: element, waived: "Text clipped"))
+                        || (wholeWay(element) && self.keepsCrop(of: element, waived: "Text clipped"))
                         || (listRowsTextClipped
                             && (wholeInACell(element) || wholeInABar(element) || misreadPrompt(element))
                             && self.keepsCrop(of: element, waived: "Text clipped"))
@@ -539,11 +559,21 @@ class UITestCase: XCTestCase {
     /// whole
     static let cutPrompts: Set<String> = ["Search packages Search packages"]
 
+    /// The ways of a room's exits on their buttons, and the room one leads to: the audit named others as cut in each run,
+    /// at the usual size and the largest, on an iPhone and an iPad ("northwest" in 52153195899, seven of them and "Great
+    /// Hall" in 52182106740), each whole in the screenshot and the crop. ScreenChecksTests' `aRoomsWaysAreEachWhole`
+    /// checks that each way has the room its word needs, as one cut with an ellipsis is on one line too
+    static let misreadWays: Set<String> = [
+        "northwest", "north", "northeast", "west", "east", "southwest", "south", "southeast", "up", "down", "in", "out",
+        "Great Hall",
+    ]
+
     /// A listed game's name as its page's bar title, which the audit named as cut in each of main's runs from
     /// 50801948640 to 50879187557, and again in 50892607939 once the title could take a smaller size: the screenshots
     /// and the crop show it whole, at its full size and clear of the bar's buttons. And the map test's room, "Kitchen",
-    /// between the doubled Cancel and Save of its sheet in 52163623885, whole in the screenshot and the crop
-    static let misreadBarTitles: Set<String> = ["Abandoned Realms", "Kitchen"]
+    /// between the doubled Cancel and Save of its sheet in 52163623885, and its exits' title in double length in
+    /// 52191812113, each whole in the screenshot and the crop
+    static let misreadBarTitles: Set<String> = ["Abandoned Realms", "Kitchen", "Exits of @ Exits of Kitchen"]
 
     /// Texts whose contrast the audit misread on an iPad: the second of Workbench's kinds, in its bar at the foot of the
     /// library, which lies beside an item there on a sidebar's glass. It named that one in each Workbench test of runs

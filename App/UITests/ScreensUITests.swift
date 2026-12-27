@@ -204,7 +204,7 @@ final class ScreensUITests: UITestCase {
 
     @MainActor
     func testTheSheetOfARoomsExits() throws {
-        try checkScreen(uiTestScreen: "mapRoomExits", ready: "Exits of")
+        try checkScreen(uiTestScreen: "mapRoomExits", ready: "Exits of", waiving: true)
     }
 
     @MainActor
