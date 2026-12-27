@@ -36,6 +36,8 @@ struct ConsoleRow: View, @MainActor Equatable {
     let caret: Caret?
     let actions: ConsoleLineActions
     let readLine: AccessibilityFocusState<Int?>.Binding
+    /// Whether VoiceOver is, or is to be, on this line, as the row was made
+    let isRead: Bool
     let placed: (DrawnLine?) -> Void
 
     // The closures are not compared, as none can be: they reach what does not change while the console shows
@@ -43,7 +45,8 @@ struct ConsoleRow: View, @MainActor Equatable {
         one.line == other.line && one.number == other.number && one.colors == other.colors && one.links === other.links
             && one.timeStamps == other.timeStamps && one.blinkText == other.blinkText
             && one.searchQuery == other.searchQuery && one.selected == other.selected
-            && one.tellsPlace == other.tellsPlace && one.caret?.menuShown == other.caret?.menuShown
+            && one.tellsPlace == other.tellsPlace && one.isRead == other.isRead
+            && one.caret?.menuShown == other.caret?.menuShown
             && (one.actions.search == nil) == (other.actions.search == nil)
             && (one.actions.makeTrigger == nil) == (other.actions.makeTrigger == nil)
     }
