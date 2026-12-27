@@ -417,12 +417,11 @@ struct ScreenChecksTests {
         async throws
     {
         let make = try #require(UITestScreens.screens[screen.name])
-        let (elements, bounds) = try await ScreenHost.show(
-            make(try ScreenHost.context()), variant, ready: variant == .largestText ? "" : screen.fields[0])
+        // Higher than the window, or the largest text's rows below it are not made
+        let sheet = make(try ScreenHost.context()).frame(height: 6000, alignment: .top)
+        let (elements, bounds) = try await ScreenHost.show(sheet, variant, ready: screen.fields[0])
         for name in screen.fields {
             let named = elements.filter { $0.label == name }
-            // A row far below the largest text's screen is not made
-            if named.isEmpty, variant == .largestText, name != screen.fields[0] { continue }
             #expect(named.count == 1 && named.allSatisfy(\.textEntry), "\(name): \(elements)")
             guard variant != .largestText, let field = named.first else { continue }
             // Its name's room, as a field with none starts at the row's own edge, some 40 points in
