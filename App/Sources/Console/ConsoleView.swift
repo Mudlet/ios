@@ -141,7 +141,8 @@ struct ConsoleView: View {
                 laidOut.drag = nil
                 laidOut.drawn = [:]
                 dragged = nil
-                leaveSought()
+                // Not leaveSought: the line at the top is gone
+                if sought != nil { (sought, placed) = (nil, true) }
             }
             // A script deleted the line being written: the next line takes its number, not its place in the selection
             .onChange(of: lastNumber) { _, last in cutSelection(to: last) }
@@ -204,8 +205,8 @@ struct ConsoleView: View {
                 if new == .interacting { leaveSought() }
                 if moving.contains(new) && !moving.contains(old) {
                     playerScrolling = true
+                    leaveSought()
                     placed = true
-                    sought = nil
                     setFollowing(false)
                 } else if new == .idle && playerScrolling {
                     playerScrolling = false
@@ -527,8 +528,8 @@ struct ConsoleView: View {
     private func scrolled(_ from: WheelRoom, to offset: Double, following: Bool) {
         var room = from
         room.offset = offset
+        leaveSought()
         placed = true
-        sought = nil
         setFollowing(following)
         // Kept at once, as a quick turn's next notch may come before the scroll view reports where it went
         wheelRoom = room
@@ -614,18 +615,17 @@ struct ConsoleView: View {
             if laidOut.inView.contains(line), laidOut.inView == inView { break }
             inView = laidOut.inView
         }
-        sought = nil
-        placed = true
-        if let top = laidOut.top { place.shows(top: top, clears: game.clears) }
+        leaveSought()
         // As a player's scroll to the end. A line found in what already showed is not scrolled away by new text
         if laidOut.atBottom, !wasAtBottom { setFollowing(true) }
     }
 
-    /// The player, or the console, goes elsewhere than the line a search found
+    /// The view is where it is to stay: at the line a search found, or where the player went meanwhile
     private func leaveSought() {
         guard sought != nil else { return }
         sought = nil
         placed = true
+        if let top = laidOut.top { place.shows(top: top, clears: game.clears) }
     }
 
     /// Whether the view shows the text's end. Text that fits the view is all at the bottom, wherever the offset puts
