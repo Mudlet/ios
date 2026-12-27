@@ -87,3 +87,22 @@ struct ConsoleRow: View, @MainActor Equatable {
         }
     }
 }
+
+/// A page of the main console's lines (`LinePage`). Equal while its rows are, so that a line from the game has only its
+/// own page made again.
+struct ConsolePage: View, @MainActor Equatable {
+    let rows: [ConsoleRow]
+
+    static func == (one: Self, other: Self) -> Bool { one.rows == other.rows }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(rows, id: \.line.id) { row in
+                row
+                    .equatable()
+                    .id(row.line.id)
+            }
+        }
+        .scrollTargetLayout()
+    }
+}

@@ -84,20 +84,19 @@ struct ConsoleView: View {
         ScrollViewReader { proxy in
             let row = rows()
             ScrollView {
-                let whole = laidOut.whole.among(game.lines.lazy.map(\.id), following: following)
+                let lines = game.lines
+                let ids = lines.lazy.map(\.id)
+                let pages = LinePage.parts(of: ids, whole: laidOut.whole.among(ids, following: following))
                 VStack(alignment: .leading, spacing: 0) {
                     LazyVStack(alignment: .leading, spacing: 0) {
-                        lineViews(game.lines[..<whole.lowerBound], row: row)
+                        pageViews(pages.older, of: lines, row: row)
                     }
-                    .scrollTargetLayout()
                     VStack(alignment: .leading, spacing: 0) {
-                        lineViews(game.lines[whole], row: row)
+                        pageViews(pages.whole, of: lines, row: row)
                     }
-                    .scrollTargetLayout()
                     LazyVStack(alignment: .leading, spacing: 0) {
-                        lineViews(game.lines[whole.upperBound...], row: row)
+                        pageViews(pages.newer, of: lines, row: row)
                     }
-                    .scrollTargetLayout()
                     if let tail = game.tailLine {
                         row(tail)
                             .equatable()
@@ -265,20 +264,7 @@ struct ConsoleView: View {
                 startSizes.keeper.keep(screen: screen, in: startSizes.window)
             }
             .simultaneousGesture(pinch)
-            .environment(
-                \.openURL,
-                OpenURLAction { url in
-                    MainActor.assumeIsolated {
-                        guard let link = ConsoleRendering.linkID(url) else { return .systemAction }
-                        guard place.selection == nil else {
-                            place.selection = nil
-                            return .handled
-                        }
-                        if game.links.follow(link, item: nil) { unsentLinks?.add() }
-                        return .handled
-                    }
-                }
-            )
+            .modifier(ConsoleLinkTaps(place: place, links: game.links, unsentLinks: unsentLinks))
             // By the lines added, not those kept: once the oldest are dropped as new ones come, the count kept stays
             .onChange(of: game.linesAdded) {
                 if following { scrollToNewest(proxy) }
@@ -304,11 +290,12 @@ struct ConsoleView: View {
         }
     }
 
-    private func lineViews(_ lines: ArraySlice<ConsoleLine>, row: @escaping (ConsoleLine) -> ConsoleRow) -> some View {
-        ForEach(lines) { line in
-            row(line)
+    private func pageViews(
+        _ pages: Range<Int>, of lines: [ConsoleLine], row: @escaping (ConsoleLine) -> ConsoleRow
+    ) -> some View {
+        ForEach(pages.lazy.map(LinePage.init(number:))) { page in
+            ConsolePage(rows: lines[page.places(in: lines.lazy.map(\.id))].map(row))
                 .equatable()
-                .id(line.id)
         }
     }
 
@@ -318,7 +305,6 @@ struct ConsoleView: View {
         let (colors, links) = (self.colors, game.links)
         let (timeStamps, blinkText) = (game.timeStampsShown ? TimeZone.current : nil, game.blinkText)
         let (tail, linesAdded) = (game.tailLine?.id, game.linesAdded)
-        // Once, as it goes through all the lines kept
         let boxed = caret ? caretLine : nil
         let selection = dragged ?? place.selection
         let read = readLine
@@ -415,8 +401,11 @@ struct ConsoleView: View {
     /// The caret's line: the last while it has not moved, and once its own is dropped the next one kept after it, the
     /// oldest when the buffer's top goes
     private var caretLine: Int? {
-        let lines = caretLines
-        return caretAt.flatMap { at in lines.first { $0 >= at } } ?? lines.last
+        if let caretAt {
+            let place = game.lines.lazy.map(\.id).place(of: caretAt)
+            if place < game.lines.endIndex { return game.lines[place].id }
+        }
+        return game.tailLine?.id ?? game.lines.last?.id
     }
 
     /// Whether the console took the keyboard's focus, or nil once the task is cancelled or the line's menu, which takes
@@ -450,6 +439,26 @@ struct ConsoleView: View {
     private func follow(_ line: Int, _ proxy: ScrollViewProxy) {
         proxy.scrollTo(line)
         readLine = line
+        // The last line is always laid out
+        guard caretAt != nil else { return }
+        Task {
+            for turn in 0..<10 {
+                guard (try? await Task.sleep(for: .milliseconds(50))) != nil, caret, caretAt != nil, caretLine == line,
+                    !laidOut.inView.contains(line)
+                else { return }
+                scroll(to: line, anchor: nil, turn: turn, proxy)
+            }
+        }
+    }
+
+    /// One of a few turns at bringing a line into view. A page that is not laid out has to be scrolled to before its
+    /// lines can be
+    private func scroll(to line: Int, anchor: UnitPoint?, turn: Int, _ proxy: ScrollViewProxy) {
+        if turn.isMultiple(of: 2), !laidOut.inView.contains(line) {
+            proxy.scrollTo(LinePage(of: line), anchor: anchor)
+        } else {
+            proxy.scrollTo(line, anchor: anchor)
+        }
     }
 
     private func caretKey(_ press: KeyPress, _ proxy: ScrollViewProxy) -> KeyPress.Result {
@@ -592,8 +601,8 @@ struct ConsoleView: View {
         // A view kept while another screen showed is still there
         guard !placed else { return }
         // More than once, as the first scroll goes by the heights guessed for lines not laid out
-        for _ in 0..<10 {
-            proxy.scrollTo(top, anchor: .top)
+        for turn in 0..<20 {
+            scroll(to: top, anchor: .top, turn: turn, proxy)
             guard (try? await Task.sleep(for: .milliseconds(50))) != nil, !placed, sought == nil else { return }
             if laidOut.top == top { break }
         }
@@ -609,8 +618,8 @@ struct ConsoleView: View {
         var inView: Set<Int> = []
         // More than once, as bringBack: in a long game the heights guessed put the line many screens away, and those of
         // its neighbours keep it from the middle
-        for _ in 0..<20 {
-            proxy.scrollTo(line, anchor: .center)
+        for turn in 0..<20 {
+            scroll(to: line, anchor: .center, turn: turn, proxy)
             guard (try? await Task.sleep(for: .milliseconds(50))) != nil, sought == line else { return }
             if laidOut.inView.contains(line), laidOut.inView == inView { break }
             inView = laidOut.inView
@@ -642,6 +651,30 @@ struct ConsoleView: View {
         var still = Transaction()
         still.disablesAnimations = true
         withTransaction(still) { proxy.scrollTo(last, anchor: .bottom) }
+    }
+}
+
+/// What a tap on a line's link does: it ends a selection, or follows the link. A modifier of its own, made again only as
+/// what it is given changes: an action made with each line from the game would have every line in view drawn again
+private struct ConsoleLinkTaps: ViewModifier {
+    let place: ConsolePlace
+    let links: MainConsoleLinks
+    let unsentLinks: UnsentLinks?
+
+    func body(content: Content) -> some View {
+        content.environment(
+            \.openURL,
+            OpenURLAction { url in
+                MainActor.assumeIsolated {
+                    guard let link = ConsoleRendering.linkID(url) else { return .systemAction }
+                    guard place.selection == nil else {
+                        place.selection = nil
+                        return .handled
+                    }
+                    if links.follow(link, item: nil) { unsentLinks?.add() }
+                    return .handled
+                }
+            })
     }
 }
 
