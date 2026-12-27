@@ -181,6 +181,8 @@ final class LuaEditorView: UIView {
         // The keyboard may come over the cursor's line, though the field's top stays in view
         NotificationCenter.default.addObserver(
             self, selector: #selector(keyboardShown), name: UIResponder.keyboardDidShowNotification, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(keyboardShown), name: .luaKeysGapMade, object: nil)
     }
 
     required init?(coder: NSCoder) { nil }
@@ -470,6 +472,14 @@ extension LuaEditorView: @preconcurrency NSLayoutManagerDelegate {
 final class LuaKeysBar: UIInputView {
     private let host: UIHostingController<LuaKeysHeight>
     private var height: CGFloat
+    /// The one up, as each Lua field has its own
+    private static weak var shown: LuaKeysBar?
+
+    /// Where the keys up are on the screen; nil while there are none
+    static var place: CGRect? {
+        guard let shown, let window = shown.window else { return nil }
+        return shown.convert(shown.bounds, to: window.screen.coordinateSpace)
+    }
 
     init(_ keys: LuaKeys) {
         host = UIHostingController(rootView: LuaKeysHeight(keys: keys) { _ in })
@@ -481,6 +491,8 @@ final class LuaKeysBar: UIInputView {
         autoresizingMask = .flexibleHeight
         host.rootView = LuaKeysHeight(keys: keys) { [weak self] in self?.grow(to: $0) }
         guard let view = host.view else { return }
+        // iOS 26 draws nothing of the keyboard's own behind them, and the code showed through
+        if #available(iOS 26, *) { backgroundColor = .secondarySystemBackground }
         view.backgroundColor = .clear
         view.translatesAutoresizingMaskIntoConstraints = false
         addSubview(view)
@@ -503,6 +515,21 @@ final class LuaKeysBar: UIInputView {
     override func safeAreaInsetsDidChange() {
         super.safeAreaInsetsDidChange()
         invalidateIntrinsicContentSize()
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window != nil {
+            Self.shown = self
+        } else if Self.shown === self {
+            Self.shown = nil
+        }
+        NotificationCenter.default.post(name: .luaKeysMoved, object: nil)
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        NotificationCenter.default.post(name: .luaKeysMoved, object: nil)
     }
 
     private func grow(to height: CGFloat) {

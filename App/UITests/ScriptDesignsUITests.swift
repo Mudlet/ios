@@ -569,6 +569,33 @@ final class ScriptDesignsUITests: UITestCase {
         screenshot(app, named: "one-page-folded")
     }
 
+    // The page made room for the keyboard and not for the keys over it, which the line typed in and the notice came under
+    @MainActor
+    func testTheLuasLineAndTheNoticeAreOverTheKeys() throws {
+        let app = launch(["-uiTestScreen", "scripts", "-toastStays", "YES"])
+        for name in ["Triggers", "Combat", "You hit"] {
+            let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 30))
+            row.tap()
+        }
+        let lua = app.textViews["Lua"]
+        scrollTo(lua, in: app)
+        lua.tap()
+        let bracket = app.buttons["("]
+        XCTAssertTrue(bracket.waitForExistence(timeout: 10))
+        lua.typeText(" ")
+        screenshot(app, named: "lua-over-the-keys")
+        // Its one line, under the field's inset
+        XCTAssertLessThanOrEqual(lua.frame.minY + 28, bracket.frame.minY, "the line typed in is over the keys")
+
+        app.buttons["Apply"].tap()
+        let undo = app.buttons["Undo"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 5))
+        screenshot(app, named: "lua-saved-over-the-keys")
+        XCTAssertLessThanOrEqual(undo.frame.maxY, bracket.frame.minY + 1, "and so is the notice")
+        XCTAssertTrue(undo.isHittable)
+    }
+
     @MainActor
     func testRecipesLeadsANewItemThroughItsPartsAndItsOverviewAppliesThem() throws {
         let app = launch(["-uiTestScreen", "scriptsRecipes"])
