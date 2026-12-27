@@ -84,7 +84,27 @@ struct ConsoleView: View {
                 background: Color(colors.background))
         } else {
             list
+                .modifier(probeLinks)
+                .onReceive(NotificationCenter.default.publisher(for: Notification.Name("probeBack"))) { _ in
+                    placed = true
+                    setFollowing(false)
+                }
         }
+    }
+
+    private var watchedCaretLine: Int? {
+        if Self.way.contains("e"), !caret { return nil }
+        return caretLine
+    }
+
+    private var tellsTargets: Bool { !Self.way.contains("v") || !following || dragging }
+
+    private var scrollsOnLine: Bool { !Self.way.contains("s") }
+
+    private var probeLinks: ProbeLinks {
+        // A place of its own each time makes the action again, as main does
+        ProbeLinks(
+            again: Self.way.contains("e") ? 0 : game.linesAdded, place: place, links: game.links, unsent: unsentLinks)
     }
 
     private func older(_ whole: Range<Int>) -> ArraySlice<ConsoleLine> {
@@ -105,15 +125,15 @@ struct ConsoleView: View {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         lineViews(older(whole), row: row)
                     }
-                    .scrollTargetLayout(isEnabled: !Self.way.contains("v") || !following || dragging)
+                    .scrollTargetLayout(isEnabled: tellsTargets)
                     VStack(alignment: .leading, spacing: 0) {
                         lineViews(game.lines[whole], row: row)
                     }
-                    .scrollTargetLayout(isEnabled: !Self.way.contains("v") || !following || dragging)
+                    .scrollTargetLayout(isEnabled: tellsTargets)
                     LazyVStack(alignment: .leading, spacing: 0) {
                         lineViews(game.lines[whole.upperBound...], row: row)
                     }
-                    .scrollTargetLayout(isEnabled: !Self.way.contains("v") || !following || dragging)
+                    .scrollTargetLayout(isEnabled: tellsTargets)
                     if let tail = game.tailLine {
                         row(tail)
                             .equatable()
@@ -178,7 +198,7 @@ struct ConsoleView: View {
                 guard caret, !caretLines.isEmpty, await focusCaret() == false else { return }
                 onCaretLeft("")
             }
-            .onChange(of: Self.way.contains("e") && !caret ? nil : caretLine) {
+            .onChange(of: watchedCaretLine) {
                 caretMenu = false
                 guard caret, let caretLine else { return }
                 // The last line is followed as new ones come; a line above it stays in view
@@ -242,10 +262,6 @@ struct ConsoleView: View {
                 playerScrolling = false
                 setFollowing(laidOut.atBottom)
             }
-            .onReceive(NotificationCenter.default.publisher(for: Notification.Name("probeBack"))) { _ in
-                placed = true
-                setFollowing(false)
-            }
             .onChange(of: jumpRequests) { jumpToNewest(proxy) }
             .onChange(of: searchSteps) {
                 guard let searchFound else { return }
@@ -271,10 +287,9 @@ struct ConsoleView: View {
                 startSizes.keeper.keep(screen: screen, in: startSizes.window)
             }
             .simultaneousGesture(pinch)
-            .modifier(ProbeLinks(on: Self.way.contains("e"), place: place, links: game.links, unsent: unsentLinks))
             // By the lines added, not those kept: once the oldest are dropped as new ones come, the count kept stays
             .onChange(of: game.linesAdded) {
-                if following, !Self.way.contains("s") { scrollToNewest(proxy) }
+                if following, scrollsOnLine { scrollToNewest(proxy) }
             }
             .overlay {
                 if !atBottom {
@@ -308,14 +323,19 @@ struct ConsoleView: View {
                 }
             } else {
                 ForEach(lines) { line in
-                    row(line)
-                        .equatable()
-                        .id(line.id)
+                    if Self.probeUnequal {
+                        row(line).id(line.id)
+                    } else {
+                        row(line)
+                            .equatable()
+                            .id(line.id)
+                    }
                 }
             }
         }
     }
 
+    nonisolated(unsafe) static var probeUnequal = false
     nonisolated(unsafe) static var probeAsOnMain = UserDefaults.standard.string(forKey: "fightWay") == "main"
 
     /// boxed is the caret's line while the console has the keys
@@ -747,7 +767,7 @@ private struct WheelRoom: Equatable {
 
 /// Probe: the links' action, made again only when what it reaches changes
 private struct ProbeLinks: ViewModifier {
-    let on: Bool
+    let again: Int
     let place: ConsolePlace
     let links: MainConsoleLinks
     let unsent: UnsentLinks?

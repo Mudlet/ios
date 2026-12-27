@@ -328,15 +328,15 @@ struct ConsoleDrawingTests {
             try await console.shown()
             least = min(least, ConsoleRow.drawings - before)
         }
-        print("DRAWN main \(ConsoleView.probeAsOnMain): \(least)")
+        print("DRAWN main \(ConsoleView.probeUnequal): \(least)")
         return least
     }
 
     // In a fight a game sends some thirty lines a second, and 10,000 are kept: where each line drew those before it
     // again, the app stood still for as long as the fight went on
     @Test(arguments: [false, true]) func aLineFromTheGameIsDrawnAlone(asOnMain: Bool) async throws {
-        ConsoleView.probeAsOnMain = asOnMain
-        defer { ConsoleView.probeAsOnMain = false }
+        ConsoleView.probeUnequal = asOnMain
+        defer { ConsoleView.probeUnequal = false }
         let console = try await HostedConsole()
         defer { console.close() }
         console.fight(0..<500)
@@ -351,8 +351,8 @@ struct ConsoleDrawingTests {
     }
 
     @Test(arguments: [false, true]) func aStatusFromTheGameDrawsNoLine(asOnMain: Bool) async throws {
-        ConsoleView.probeAsOnMain = asOnMain
-        defer { ConsoleView.probeAsOnMain = false }
+        ConsoleView.probeUnequal = asOnMain
+        defer { ConsoleView.probeUnequal = false }
         let console = try await HostedConsole()
         defer { console.close() }
         console.fight(0..<500)
