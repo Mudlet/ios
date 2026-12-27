@@ -54,7 +54,9 @@ private final class HostedConsole {
             if space.shown {
                 ConsoleView(
                     game: context.game, place: context.kept.place, atBottom: $atBottom, searchFound: space.searchFound,
-                    searchSteps: space.searchFound ?? 0
+                    searchSteps: space.searchFound ?? 0,
+                    // Made anew with each update, as the game screen's are
+                    lineActions: ConsoleLineActions(search: { [space] in space.searchFound = nil })
                 )
                 .padding(.vertical, 100)
                 .padding(.bottom, space.keyboard)
@@ -321,10 +323,10 @@ struct ConsoleDrawingTests {
     private static func drawn(in console: HostedConsole, by change: () -> Void) async throws -> Int {
         var least = Int.max
         for _ in 0..<10 {
-            let before = ConsoleLineView.drawings
+            let before = ConsoleRow.drawings
             change()
             try await console.shown()
-            least = min(least, ConsoleLineView.drawings - before)
+            least = min(least, ConsoleRow.drawings - before)
         }
         return least
     }
