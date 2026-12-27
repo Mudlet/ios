@@ -261,8 +261,12 @@ private struct OnePageItem: View {
             Section {
                 title(shownScriptName(item.name), symbol: item.folder ? "folder" : key.kind.symbol)
                 // The saved item's: a draft keeps the error there was when it began
-                if let error = library.saved[key]?.error, !error.isEmpty {
+                if let error = library.problemButLua(key) {
                     ScriptItemNotice(error: error)
+                }
+                // Which has no field for its Lua to say it over
+                if library.isButtonPackage(key), let problem = library.luaProblem(key) {
+                    ScriptItemNotice(problem: problem)
                 }
                 ScriptItemSwitch(library: library, item: item)
             }

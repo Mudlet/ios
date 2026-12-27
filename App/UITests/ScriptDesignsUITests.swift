@@ -352,7 +352,7 @@ final class ScriptDesignsUITests: UITestCase {
         lua.tap()
         lua.typeText("(")
         app.buttons["Apply"].tap()
-        let problem = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Line 1 does not compile'"))
+        let problem = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Line 1 has a mistake'"))
             .firstMatch
         XCTAssertTrue(problem.waitForExistence(timeout: 5))
         XCTAssertTrue(app.keyboards.firstMatch.exists, "the player types on")
@@ -468,6 +468,37 @@ final class ScriptDesignsUITests: UITestCase {
             Thread.sleep(forTimeInterval: 0.3)
         }
         return false
+    }
+
+    @MainActor
+    func testLuaWithAMistakeSaysSoOnceOnItsPage() throws {
+        let app = launch(["-uiTestScreen", "scripts", "-toastStays", "YES"])
+        for name in ["Triggers", "Combat", "You hit"] {
+            let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 30))
+            tapOnceStill(row)
+        }
+        let lua = app.textViews["Lua"]
+        scrollTo(lua, in: app)
+        lua.tap()
+        lua.typeText("(")
+        app.buttons["Apply"].tap()
+        // Mudlet's own words of it would be on the page too
+        let said = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "')' expected"))
+        XCTAssertTrue(said.firstMatch.waitForExistence(timeout: 5))
+        let undo = app.buttons["Undo"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 1)
+        screenshot(app, named: "lua-mistake")
+        XCTAssertTrue(app.staticTexts["Saved “You hit”, but line 1 has a mistake"].exists)
+        XCTAssertEqual(said.count, 1, said.allElementsBoundByIndex.map(\.label).joined(separator: " | "))
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'You hit'")).firstMatch
+        // Beside the item on an iPad
+        if !row.exists { app.navigationBars.buttons.firstMatch.tap() }
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        screenshot(app, named: "lua-mistake-row")
+        XCTAssertFalse(row.label.contains("[string"), row.label)
+        XCTAssertTrue(row.label.contains("Line 1"), row.label)
     }
 
     /// The one audit of the library's notice, which `audit` elsewhere waits to see gone
@@ -640,14 +671,15 @@ final class ScriptDesignsUITests: UITestCase {
         app.pressKey("s", modifierFlags: .command)
         // Undo at once, as it goes with its notice after 8 s, which a slow simulator can take over one more look
         XCTAssertTrue(
-            app.staticTexts["Saved “You hits”"].waitForExistence(timeout: 5), "which applied it, with Undo offered")
+            app.staticTexts["Saved “You hits”, but line 1 has a mistake"].waitForExistence(timeout: 5),
+            "which applied it, with Undo offered")
         app.buttons["Undo"].tap()
         XCTAssertTrue(name.waitForNonExistence(timeout: 5), "folded")
         let renamed = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'You hits'")).firstMatch
         XCTAssertTrue(renamed.waitForNonExistence(timeout: 5), "undone")
         XCTAssertTrue(hit.exists)
         let problem = app.buttons.matching(
-            NSPredicate(format: "label BEGINSWITH 'You hit' AND label CONTAINS 'Line 1 does not compile'")
+            NSPredicate(format: "label BEGINSWITH 'You hit' AND label CONTAINS 'Line 1 has a mistake'")
         ).firstMatch
         XCTAssertTrue(problem.waitForNonExistence(timeout: 5), "and nothing is wrong with its Lua")
 

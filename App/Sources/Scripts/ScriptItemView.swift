@@ -112,8 +112,12 @@ struct ScriptItemView: View {
     private func fields(_ item: ScriptItem, _ binding: Binding<ScriptItem>) -> some View {
         Form {
             // The saved item's: a draft keeps the error there was when it began
-            if let error = library.saved[key]?.error, !error.isEmpty {
+            if let error = library.problemButLua(key) {
                 Section { ScriptItemNotice(error: error) }
+            }
+            // Which has no field for its Lua to say it over
+            if library.isButtonPackage(key), let problem = library.luaProblem(key) {
+                Section { ScriptItemNotice(problem: problem) }
             }
             if recipes && !item.folder {
                 if let problem = library.luaProblem(key) {

@@ -56,6 +56,8 @@ public final class ScriptLibrary {
     /// The item whose last apply its page's switch made as it switched it on, so that one Undo takes back both
     private var switchedOnByApply: ScriptItemKey?
     private var problems: [ScriptItemKey: (code: String, problem: LuaProblem)] = [:]
+    /// What is wrong with the Lua of the items saved, for those whose error it is
+    private var savedProblems: [ScriptItemKey: LuaProblem] = [:]
 
     /// The most places the engine's search gives
     public static let searchLimit = 200
@@ -67,14 +69,39 @@ public final class ScriptLibrary {
     /// The draft of key, or what the engine last gave of it
     public func item(_ key: ScriptItemKey) -> ScriptItem? { drafts[key] ?? saved[key] }
 
-    /// What the engine found wrong with key's Lua when it was last applied, for as long as that is still the item's
-    /// code: nil once the code is changed, as a problem in code that is no longer there says nothing
-    public func luaProblem(_ key: ScriptItemKey) -> LuaProblem? { problems[key]?.problem }
+    /// What is wrong with key's Lua, as the engine found when it was last applied or loaded, for as long as that is
+    /// still the item's code: nil once the code is changed, as a problem in code that is no longer there says nothing
+    public func luaProblem(_ key: ScriptItemKey) -> LuaProblem? {
+        if let problem = problems[key]?.problem { return problem }
+        // The drafts last, as reading them tells a row of each key typed
+        guard let problem = savedProblems[key], drafts[key].map({ $0.script == saved[key]?.script }) ?? true
+        else { return nil }
+        return problem
+    }
+
+    /// What is wrong with the Lua of key's item as saved, whatever its draft has
+    public func savedLuaProblem(_ key: ScriptItemKey) -> LuaProblem? { savedProblems[key] }
+
+    /// Why key's item as saved does not run, as Mudlet says it, but for what is wrong with its Lua, which luaProblem
+    /// says; nil where nothing else is
+    public func problemButLua(_ key: ScriptItemKey) -> String? {
+        guard let error = saved[key]?.error, !error.isEmpty, LuaProblem(error: error) == nil else { return nil }
+        return error
+    }
 
     /// Lists kind's items again
     public func ask(_ kind: ScriptItemKind) {
         do throws(EngineRefusal) {
-            listed[kind] = try engine.scriptItems(kind)
+            let items = try engine.scriptItems(kind)
+            listed[kind] = items
+            // Read again where a script changed the item, and what is wrong with it, since it was read; and read where
+            // its Lua has a mistake, whose line is told only from the Lua
+            for item in items {
+                let key = ScriptItemKey(kind, item.id)
+                // One the engine refused to give has its kind listed again, which would ask for it without end
+                guard unopened[key] == nil else { continue }
+                if saved[key].map({ $0.error != item.error }) ?? (LuaProblem(error: item.error) != nil) { open(key) }
+            }
             unlisted[kind] = nil
         } catch {
             unlisted[kind] = error.reason
@@ -185,8 +212,12 @@ public final class ScriptLibrary {
             tell(.refused(error))
             return
         }
-        if let draft = drafts[previous.key], let applied = saved[previous.key] {
-            drafts[previous.key] = draft.rebased(from: applied, to: previous)
+        if var draft = drafts[previous.key] {
+            // From the item as it was applied and as it is, whichever the draft began with: a script may have changed it
+            // between
+            for case .applied(let applied, previous, _) in notices { draft = draft.rebased(from: applied, to: previous) }
+            if let now = saved[previous.key] { draft = draft.rebased(from: now, to: previous) }
+            drafts[previous.key] = draft
         }
         problems[previous.key] = engine.checkLua(previous.script).map { (previous.script, $0) }
         open(previous.key)
@@ -423,6 +454,10 @@ public final class ScriptLibrary {
     // A draft the engine's item no longer differs from is none
     private func store(_ item: ScriptItem) {
         saved[item.key] = item
+        // Checked, as the error of all but a script names the last line for an "end" too many before it: Mudlet runs
+        // their Lua inside a function, which that ends
+        let problem = LuaProblem(error: item.error).map { engine.checkLua(item.script) ?? $0 }
+        if savedProblems[item.key] != problem { savedProblems[item.key] = problem }
         if drafts[item.key]?.changed(from: item) == false { drafts[item.key] = nil }
         dropStaleProblem(item.key)
     }

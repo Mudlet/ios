@@ -14978,7 +14978,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This code does not compile, so the item does not run: %@"
+            "value" : "This code has a mistake, so the item does not run: %@"
           }
         }
       }
@@ -14990,7 +14990,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Line %1$lld does not compile, so the item does not run: %2$@"
+            "value" : "Line %1$lld has a mistake, so the item does not run: %2$@"
           }
         }
       }
@@ -15411,6 +15411,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Saved “%@”"
+          }
+        }
+      }
+    },
+    "scriptsNoticeAppliedMistake" : {
+      "comment" : "Shown once a script item is saved whose Lua has a mistake, where Mudlet names no line; the name of the item",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved “%@”, but its code has a mistake"
+          }
+        }
+      }
+    },
+    "scriptsNoticeAppliedMistakeAt" : {
+      "comment" : "Shown once a script item is saved whose Lua has a mistake; the name of the item, then the line",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved “%1$@”, but line %2$lld has a mistake"
           }
         }
       }
