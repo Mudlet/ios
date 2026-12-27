@@ -65,6 +65,7 @@ struct PackagesView: View {
                 case .explore: explore
                 }
             }
+            .readableWidth()
             .modifier(PackagesTitle(game: game))
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query, prompt: Text(.packagesSearchPrompt))
@@ -443,6 +444,7 @@ struct PackageDetailView: View {
                 }
             }
         }
+        .readableWidth()
         .navigationTitle(Text(verbatim: package.title.isEmpty ? package.name : package.title))
     }
 
