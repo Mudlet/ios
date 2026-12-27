@@ -77,24 +77,36 @@ struct ConsoleView: View {
     // How far towards an edge a drag goes before it scrolls: one along a line near the edge does not
     private static let edgeScrollSlop: CGFloat = 8
 
+    static let wayAsked = UserDefaults.standard.string(forKey: "fightWay") ?? "w"
+    static var probeTop: Int?
+    var probeWay: String?
+    private var way: String { probeWay ?? Self.wayAsked }
+
     var body: some View {
+        list
+            .onReceive(NotificationCenter.default.publisher(for: Notification.Name("probeBack"))) { _ in
+                placed = true
+                setFollowing(false)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: Notification.Name("probeNewest"))) { _ in
+                jumps += 1
+            }
+    }
+
+    @State private var jumps = 0
+
+    private var list: some View {
         ScrollViewReader { proxy in
             let row = rows()
             ScrollView {
                 let whole = laidOut.whole.among(game.lines.lazy.map(\.id), following: following)
                 VStack(alignment: .leading, spacing: 0) {
-                    LazyVStack(alignment: .leading, spacing: 0) {
-                        lineViews(game.lines[..<whole.lowerBound], row: row)
-                    }
-                    .scrollTargetLayout()
+                    stack(game.lines[..<whole.lowerBound], row: row)
                     VStack(alignment: .leading, spacing: 0) {
                         lineViews(game.lines[whole], row: row)
                     }
                     .scrollTargetLayout()
-                    LazyVStack(alignment: .leading, spacing: 0) {
-                        lineViews(game.lines[whole.upperBound...], row: row)
-                    }
-                    .scrollTargetLayout()
+                    stack(game.lines[whole.upperBound...], row: row)
                     if let tail = game.tailLine {
                         row(tail)
                             .equatable()
@@ -213,6 +225,7 @@ struct ConsoleView: View {
                 // None as the view goes, which leaves the place as it was
                 guard let top = ids.min() else { return }
                 laidOut.top = top
+                Self.probeTop = top
                 laidOut.inView = Set(ids)
                 if placed { place.shows(top: top, clears: game.clears) }
             }
@@ -223,7 +236,7 @@ struct ConsoleView: View {
                 playerScrolling = false
                 setFollowing(laidOut.atBottom)
             }
-            .onChange(of: jumpRequests) { jumpToNewest(proxy) }
+            .onChange(of: jumpRequests + jumps) { jumpToNewest(proxy) }
             .onChange(of: searchSteps) {
                 guard let searchFound else { return }
                 placed = true
@@ -287,12 +300,61 @@ struct ConsoleView: View {
         }
     }
 
-    private func lineViews(_ lines: ArraySlice<ConsoleLine>, row: @escaping (ConsoleLine) -> ConsoleRow) -> some View {
-        ForEach(lines) { line in
-            row(line)
-                .equatable()
-                .id(line.id)
+    @ViewBuilder private func stack(
+        _ lines: ArraySlice<ConsoleLine>, row: @escaping (ConsoleLine) -> ConsoleRow
+    ) -> some View {
+        if way.contains("w") && following {
+            EmptyView()
+        } else if way.contains("z") || way.contains("w") || way.contains("c") {
+            ProbeStack(lines: lines, look: look, chunks: way.contains("c"), row: row).equatable()
+        } else {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                lineViews(lines, row: row)
+            }
+            .scrollTargetLayout()
         }
+    }
+
+    private var look: ProbeLook {
+        ProbeLook(
+            rewrites: game.rewrites, clears: game.clears, colors: colors,
+            timeStamps: game.timeStampsShown ? TimeZone.current : nil, blinkText: game.blinkText,
+            searchQuery: searchQuery, selection: dragged ?? place.selection, dragging: dragging,
+            boxed: caret ? caretLine : nil, menu: caretMenu, read: readLine, search: lineActions.search == nil,
+            trigger: lineActions.makeTrigger == nil)
+    }
+
+    @ViewBuilder private func lineViews(
+        _ lines: ArraySlice<ConsoleLine>, row: @escaping (ConsoleLine) -> ConsoleRow
+    ) -> some View {
+        if way == "main" {
+            ForEach(lines) { line in
+                mainRow(line)
+                    .id(line.id)
+            }
+        } else {
+            ForEach(lines) { line in
+                row(line)
+                    .equatable()
+                    .id(line.id)
+            }
+        }
+    }
+
+    /// main's, which read the game in each row
+    private func mainRow(_ line: ConsoleLine) -> some View {
+        let _ = ConsoleRow.drawings += 1
+        let number = Int64(line.id == game.tailLine?.id ? game.linesAdded : line.id)
+        return ConsoleLineView(
+            line: line, colors: colors, links: game.links, timeStamps: game.timeStampsShown ? .current : nil,
+            blinkText: game.blinkText, searchQuery: searchQuery, actions: lineActions
+        )
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityAddTraits((dragged ?? place.selection)?.contains(number) == true ? .isSelected : [])
+        .overlay {
+            if caret, line.id == caretLine { Rectangle().stroke(Color(colors.foreground), lineWidth: 2) }
+        }
+        .accessibilityFocused($readLine, equals: line.id)
     }
 
     /// Makes a line's row. The game is read here and not in the function returned, which every row made calls: each would
@@ -664,5 +726,79 @@ private struct WheelRoom: Equatable {
         let top = -geometry.contentInsets.top
         let bottom = geometry.contentSize.height - geometry.containerSize.height + geometry.contentInsets.bottom
         ends = top...max(top, bottom)
+    }
+}
+
+struct ProbeLook: Equatable {
+    let rewrites: Int
+    let clears: Int
+    let colors: ConsoleColors
+    let timeStamps: TimeZone?
+    let blinkText: Bool
+    let searchQuery: String
+    let selection: LineSelection?
+    let dragging: Bool
+    let boxed: Int?
+    let menu: Bool
+    let read: Int?
+    let search: Bool
+    let trigger: Bool
+}
+
+struct ProbeStack: View, @MainActor Equatable {
+    let lines: ArraySlice<ConsoleLine>
+    let look: ProbeLook
+    let chunks: Bool
+    let row: (ConsoleLine) -> ConsoleRow
+
+    static func == (one: Self, other: Self) -> Bool {
+        one.lines.count == other.lines.count && one.lines.first?.id == other.lines.first?.id
+            && one.lines.last?.id == other.lines.last?.id && one.look == other.look && one.chunks == other.chunks
+    }
+
+    private struct Chunk: Identifiable {
+        let id: Int
+        let lines: ArraySlice<ConsoleLine>
+    }
+
+    private var parts: [Chunk] {
+        var parts: [Chunk] = []
+        var start = lines.startIndex
+        let ids = lines.lazy.map(\.id)
+        while start < lines.endIndex {
+            let id = lines[start].id / 500
+            let end = max(start + 1, ids.place(of: (id + 1) * 500))
+            parts.append(Chunk(id: -id - 1000, lines: lines[start..<end]))
+            start = end
+        }
+        return parts
+    }
+
+    var body: some View {
+        LazyVStack(alignment: .leading, spacing: 0) {
+            if chunks {
+                ForEach(parts) { part in
+                    ProbeStackPart(lines: part.lines, look: look, row: row).equatable()
+                }
+            } else {
+                ForEach(lines) { line in row(line).equatable().id(line.id) }
+            }
+        }
+        .scrollTargetLayout()
+    }
+}
+
+struct ProbeStackPart: View, @MainActor Equatable {
+    let lines: ArraySlice<ConsoleLine>
+    let look: ProbeLook
+    let row: (ConsoleLine) -> ConsoleRow
+
+    static func == (one: Self, other: Self) -> Bool {
+        one.lines.count == other.lines.count && one.lines.first?.id == other.lines.first?.id
+            && one.lines.last?.id == other.lines.last?.id && one.look == other.look
+    }
+
+    var body: some View {
+        ForEach(lines) { line in row(line).equatable().id(line.id) }
     }
 }
