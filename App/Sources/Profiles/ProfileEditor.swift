@@ -467,7 +467,14 @@ struct ProfileEditor: View {
 
     /// Saves the profile, its passwords and, for a saved game, its proxy
     private func persist() throws {
-        try engine.save(edited, password: password, forgetPassword: forgetPassword && password.isEmpty)
+        do {
+            try engine.save(edited, password: password, forgetPassword: forgetPassword && password.isEmpty)
+        } catch let error as PasswordNotKept {
+            // The profile is saved by then
+            start = profile
+            startPort = portText
+            throw error
+        }
         start = profile
         startPort = portText
         password = ""
