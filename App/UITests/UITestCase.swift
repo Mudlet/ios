@@ -478,13 +478,14 @@ class UITestCase: XCTestCase {
     static let misreadRowTextsAtTheLargest: Set<String> = ["Share", "Copy", "Open a GitHub issue", "Open another game"]
 
     /// And on an iPad, in the library beside an item, in run 51288211091: the double-length texts of the row that picks
-    /// the design, each whole in its crop, and at the largest size "Variables" on one line and "Error Console" on two.
+    /// the design, each whole in its crop, and at the largest size "Variables" on one line and "Error Console" on two,
+    /// and "Keys" on one in 52095558237.
     /// And the design picked, "Current", in 51830325835 and 52080093731, whole on its one line in both screenshots
     static let misreadOnAnIPad: Set<String> = [
         "Script editor design Script editor design", "Workbench Workbench", "Experimental Experimental",
         "Current",
     ]
-    static let misreadOnAnIPadAtTheLargest: Set<String> = ["Variables", "Error Console"]
+    static let misreadOnAnIPadAtTheLargest: Set<String> = ["Variables", "Error Console", "Keys"]
 
     /// The prompt of an iPad's script library's search field, which the audit names as cut beside an item: whole in
     /// run 51288211091's screenshots at each size, and in double length. And the start screen's in double length, whole
