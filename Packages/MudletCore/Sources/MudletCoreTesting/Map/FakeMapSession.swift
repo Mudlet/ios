@@ -464,7 +464,7 @@ public final class FakeMapSession {
         )
         var box = MapInfo()
         if let here = map.rooms[map.player] {
-            box = MapInfo(lines: [MapInfoLine(text: "\(here.name) (\(here.id)) in \(map.areas[here.area] ?? "")", bold: true, italic: false, color: "#ffffff")], background: "#000000", backgroundAlpha: 200)
+            box = MapInfo(lines: [MapInfoLine(text: "\(here.name) (\(here.id)) in \(map.areas[here.area] ?? "")", bold: true, italic: false, color: "#ffffff")], background: "#969696", backgroundAlpha: 120)
         }
         let png = png(shown: shown, place: place, cell: cell, view: view)
         return MapFrame(png: png, size: size, viewOnly: viewOnly, view: info, info: box)

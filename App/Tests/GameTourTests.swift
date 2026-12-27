@@ -29,10 +29,11 @@ import Testing
     }
 }
 
-/// The game's screen pushed over the list of games, as a phone's `RootView` shows it
+/// The game's screen pushed over the list of games, with the tour over it, as a phone's `RootView` shows them
 private struct PushedGame: View {
     let context: UITestScreens.Context
-    let targets: TourTargets
+    let tour: UserDefaults
+    let held: Bool
     @State private var column = NavigationSplitViewColumn.sidebar
 
     var body: some View {
@@ -42,8 +43,9 @@ private struct PushedGame: View {
             NavigationStack {
                 GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
             }
+            .gameTour(held: held, shown: GameTourShown(defaults: tour))
         }
-        .environment(\.tourTargets, targets)
+        .environment(\.tourSpotlightForTests, true)
         .environment(context.engine)
         .task {
             try? await Task.sleep(for: .milliseconds(500))
@@ -55,17 +57,45 @@ private struct PushedGame: View {
 // Of that suite, which runs its tests one at a time: ScreenHost reads a screen's elements with a setting of the whole
 // process
 extension ScreenChecksTests {
-    @Test(arguments: [false, true]) func theTourFindsTheTitleBarsButtonsOnceTheScreenIsPushed(asOnMain: Bool) async throws {
-        let targets = TourTargets()
+    @Test(arguments: [ScreenHost.Variant.plain, .rightToLeft], [false, true])
+    func theTourLightsTheTitleBarsButtonsOnceTheScreenIsPushed(_ variant: ScreenHost.Variant, asOnMain: Bool) async throws {
+        probeAsOnMain = asOnMain
+        defer { probeAsOnMain = false }
+        let suite = "GameTourTests.\(variant)"
+        let tour = try #require(UserDefaults(suiteName: suite))
+        tour.removePersistentDomain(forName: suite)
+        defer { tour.removePersistentDomain(forName: suite) }
         let context = try ScreenHost.context()
-        _ = try await ScreenHost.show(PushedGame(context: context, targets: targets), .plain, ready: "Scripts of") {
-            for (target, label) in [(TourTarget.scripts, "Scripts of Fake"), (.settings, "Game")] {
-                let button = try #require($0.first { $0.label == label }, "no button \(label)").frame
-                let found = try #require(asOnMain ? targets.frames[target] : targets.frame(of: target), "\(label) is not found")
+        // The tour hides the screen under it from accessibility, so the buttons are found without it
+        let (elements, _) = try await ScreenHost.show(
+            PushedGame(context: context, tour: tour, held: true), variant, ready: "Scripts of")
+        let buttons = try ["Scripts of Fake", "Game"].map { label in
+            try #require(elements.first { $0.label == label }, "no button \(label)").frame
+        }
+        let game = PushedGame(context: context, tour: tour, held: false)
+        _ = try await ScreenHost.show(game, variant, ready: "Welcome") { _ in
+            let window = try #require(
+                UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first)
+            for _ in 0..<2 { try await Self.nextStep(in: window) }
+            for button in buttons {
+                try await Self.nextStep(in: window)
+                let ring = try #require(
+                    ScreenAudit.first(in: window) {
+                        ($0 as? UIAccessibilityIdentification)?.accessibilityIdentifier == "tourSpotlight"
+                    }, "nothing is lit"
+                ).accessibilityFrame
+                print("TOUR main \(asOnMain) \(variant) ring \(ring) button \(button)")
                 #expect(
-                    abs(found.midX - button.midX) < 6 && abs(found.midY - button.midY) < 6,
-                    "\(label) is found at \(found), and is at \(button)")
+                    abs(ring.midX - button.midX) < 6 && abs(ring.midY - button.midY) < 6,
+                    "\(ring) is lit, and the button is at \(button)")
             }
         }
+    }
+
+    private static func nextStep(in window: UIWindow) async throws {
+        let next = try #require(
+            ScreenAudit.first(in: window) { $0.isAccessibilityElement && $0.accessibilityLabel == "Next" }, "no Next")
+        #expect(next.accessibilityActivate())
+        try await Task.sleep(for: .milliseconds(700))
     }
 }

@@ -192,7 +192,7 @@ private struct MapSearchBar: View {
             .accessibilityHidden(true)
         }
         // The map around it is on black in light and dark, where the controls' light colours are lost
-        .background(probeMapAsOnMain ? Color.clear : Color(.systemBackground), ignoresSafeAreaEdges: [])
+        .background(probeAsOnMain ? Color.clear : Color(.systemBackground), ignoresSafeAreaEdges: [])
     }
 
     // On while the map is edited: it follows the engine's next frame, not the tap
@@ -607,5 +607,3 @@ struct MapAnnouncements: ViewModifier {
             }
     }
 }
-
-nonisolated(unsafe) var probeMapAsOnMain = false

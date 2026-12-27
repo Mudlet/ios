@@ -36,7 +36,7 @@ struct ScriptMapView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         // As MapSearchBar: its light colours are lost on the map's black
-                        .background(probeMapAsOnMain ? Color.clear : Color(.systemBackground), ignoresSafeAreaEdges: [])
+                        .background(probeAsOnMain ? Color.clear : Color(.systemBackground), ignoresSafeAreaEdges: [])
                     MapCanvas(model: model)
                         .modifier(AskForMap(model: model))
                         .accessibilitySortPriority(1)
@@ -230,6 +230,8 @@ struct MapPanel: View {
             if let info = model.frame?.info, !info.lines.isEmpty {
                 ScrollView {
                     MapInfoBox(info: info)
+                        // Its colours are for the map's black, which shows through its box
+                        .background(probeInfoAsFirst ? Color.clear : Color.black)
                 }
                 .frame(maxHeight: maxInfoHeight)
                 .fixedSize(horizontal: false, vertical: true)
@@ -296,3 +298,5 @@ struct MapPanel: View {
         }
     }
 }
+
+nonisolated(unsafe) var probeInfoAsFirst = false
