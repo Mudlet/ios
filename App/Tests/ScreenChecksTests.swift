@@ -2,6 +2,7 @@ import MudletCore
 import MudletCoreTesting
 import SwiftUI
 import Testing
+import UIKit
 
 @testable import Mudlet
 
@@ -435,6 +436,27 @@ struct ScreenChecksTests {
             // Its name's room, as a field with none starts at the row's own edge, some 40 points in
             let before = variant == .plain ? field.minX : bounds.maxX - field.maxX
             #expect(before > 60, "\(name) beside it: \(field)")
+        }
+    }
+
+    // On a phone as narrow as any: at the largest of the usual sizes a compass's box had no room for "southwest", which
+    // was cut to "southwe…"
+    @Test(arguments: [DynamicTypeSize.large, .xxLarge, .xxxLarge, .accessibility5])
+    func aRoomsWaysAreEachWhole(_ size: DynamicTypeSize) async throws {
+        let make = try #require(UITestScreens.screens["mapRoomExits"])
+        // Higher than the window, or the largest text's rows below it are not made
+        let sheet = make(try ScreenHost.context()).dynamicTypeSize(size).frame(width: 375, height: 3000)
+        let (elements, _) = try await ScreenHost.show(sheet, .plain, ready: "northwest")
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(size))
+        let font = UIFont.preferredFont(forTextStyle: .body, compatibleWith: traits)
+        let none = ", no exit"
+        let ways = elements.filter { $0.label.hasSuffix(none) && $0.traits.contains(.button) }
+        #expect(ways.count == 11, "\(elements)")
+        for way in ways {
+            let word = String(way.label.dropLast(none.count))
+            let width = (word as NSString).size(withAttributes: [.font: font]).width
+            // The box's 4 points on each side, and one for what SwiftUI rounds
+            #expect(way.frame.width >= width + 8 - 1, "\(word), \(width) wide, in \(way.frame)")
         }
     }
 
