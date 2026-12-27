@@ -59,13 +59,32 @@ struct GameTourShown {
     func takeAgain() { defaults.set(false, forKey: Self.key) }
 }
 
-/// Where each marked control is, in global coordinates, and which game screens are up with nothing over them
-/// (`tourScreen(ready:)`). Not preferences: the navigation bar's toolbar items are hosted apart from the screen, and no
-/// preference of theirs reaches a view above them, though the environment reaches them.
+/// The controls marked for the tour, and which game screens are up with nothing over them (`tourScreen(ready:)`). Not
+/// preferences: the navigation bar's toolbar items are hosted apart from the screen, and no preference of theirs reaches
+/// a view above them, though the environment reaches them.
 @MainActor @Observable
 final class TourTargets {
-    var frames: [TourTarget: CGRect] = [:]
+    private struct Mark {
+        weak var view: UIView?
+    }
+
+    /// Each one's views, the newest last: a switch of games has two screens up for a moment, and either may go first
+    @ObservationIgnored private var marks: [TourTarget: [Mark]] = [:]
+    /// What the tour is drawn in, while it shows
+    @ObservationIgnored fileprivate weak var space: UIView?
     var readyScreens: Set<UUID> = []
+
+    func mark(_ target: TourTarget, by view: UIView) {
+        marks[target] = (marks[target] ?? []).filter { $0.view != nil } + [Mark(view: view)]
+    }
+
+    /// Where the control is now in what the tour is drawn in, or in the window without a tour, from the left in every
+    /// layout; nil while it is in no window. Asked of UIKit each time: SwiftUI says where a toolbar item is only as it
+    /// lays it out, at the window's corner, and not once UIKit has put it in its bar
+    func frame(of target: TourTarget) -> CGRect? {
+        guard let view = marks[target]?.last(where: { $0.view?.window != nil })?.view else { return nil }
+        return view.convert(view.bounds, to: space)
+    }
 }
 
 extension EnvironmentValues {
@@ -79,14 +98,39 @@ private struct TourTargetMark: ViewModifier {
     @Environment(\.tourTargets) private var targets
 
     func body(content: Content) -> some View {
-        content
-            .onGeometryChange(for: CGRect.self) {
-                $0.frame(in: .global)
-            } action: {
-                targets?.frames[target] = $0
-            }
-            .onDisappear { targets?.frames[target] = nil }
+        content.background {
+            if let targets { TourTargetView(target: target, targets: targets) }
+        }
     }
+}
+
+/// An empty view the size of the control, for UIKit to say where it is
+private struct TourTargetView: UIViewRepresentable {
+    let target: TourTarget
+    let targets: TourTargets
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.isUserInteractionEnabled = false
+        targets.mark(target, by: view)
+        return view
+    }
+
+    func updateUIView(_ view: UIView, context: Context) {}
+}
+
+/// An empty view the size of the tour, for the controls' places in it
+private struct TourSpace: UIViewRepresentable {
+    let targets: TourTargets
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.isUserInteractionEnabled = false
+        targets.space = view
+        return view
+    }
+
+    func updateUIView(_ view: UIView, context: Context) {}
 }
 
 private struct TourScreenMark: ViewModifier {
@@ -174,15 +218,17 @@ private struct GameTourHost: ViewModifier {
             .overlay {
                 if let showing {
                     GeometryReader { proxy in
-                        let origin = proxy.frame(in: .global).origin
-                        TourCard(
-                            step: showing,
-                            spotlight: showing.target.flatMap { targets.frames[$0] }
-                                .map { $0.offsetBy(dx: -origin.x, dy: -origin.y) },
-                            height: proxy.size.height,
-                            onStep: { step = $0.rawValue },
-                            onClose: { step = -1 }
-                        )
+                        // UIKit does not say when it moves a control, as it does a bar's items when the screen turns
+                        TimelineView(.periodic(from: .now, by: 0.1)) { _ in
+                            TourCard(
+                                step: showing,
+                                spotlight: showing.target.flatMap { targets.frame(of: $0) },
+                                height: proxy.size.height,
+                                onStep: { step = $0.rawValue },
+                                onClose: { step = -1 }
+                            )
+                        }
+                        .background { TourSpace(targets: targets) }
                         .background { keys }
                     }
                 }
@@ -247,30 +293,34 @@ private struct TourCard: View {
     var body: some View {
         let around = spotlight?.insetBy(dx: -Self.margin, dy: -Self.margin)
         ZStack(alignment: place(around)) {
-            Path { path in
-                path.addRect(CGRect(x: -10_000, y: -10_000, width: 20_000, height: 20_000))
+            Group {
+                Path { path in
+                    path.addRect(CGRect(x: -10_000, y: -10_000, width: 20_000, height: 20_000))
+                    if let around {
+                        path.addRoundedRect(in: around, cornerSize: CGSize(width: Self.corner, height: Self.corner))
+                    }
+                }
+                .fill(Color.black.opacity(0.6), style: FillStyle(eoFill: true))
+                // Nothing under the tour takes a touch while it shows
+                .contentShape(Rectangle())
+                .onTapGesture {}
+                .accessibilityHidden(true)
                 if let around {
-                    path.addRoundedRect(in: around, cornerSize: CGSize(width: Self.corner, height: Self.corner))
+                    RoundedRectangle(cornerRadius: Self.corner)
+                        // White, over the dimmed screen, in light and dark alike
+                        .stroke(Color.white, lineWidth: 3)
+                        .frame(width: around.width, height: around.height)
+                        // Its frame for accessibility, and the UI tests: a stroked shape's own takes in the line's width
+                        .contentShape(.accessibility, Rectangle())
+                        // Before position, which spreads the view over its parent
+                        .accessibilityElement()
+                        .accessibilityIdentifier("tourSpotlight")
+                        .accessibilityHidden(!spotlightForTests)
+                        .position(x: around.midX, y: around.midY)
                 }
             }
-            .fill(Color.black.opacity(0.6), style: FillStyle(eoFill: true))
-            // Nothing under the tour takes a touch while it shows
-            .contentShape(Rectangle())
-            .onTapGesture {}
-            .accessibilityHidden(true)
-            if let around {
-                RoundedRectangle(cornerRadius: Self.corner)
-                    // White, over the dimmed screen, in light and dark alike
-                    .stroke(Color.white, lineWidth: 3)
-                    .frame(width: around.width, height: around.height)
-                    // Its frame for accessibility, and the UI tests: a stroked shape's own takes in the line's width
-                    .contentShape(.accessibility, Rectangle())
-                    // Before position, which spreads the view over its parent
-                    .accessibilityElement()
-                    .accessibilityIdentifier("tourSpotlight")
-                    .accessibilityHidden(!spotlightForTests)
-                    .position(x: around.midX, y: around.midY)
-            }
+            // The spotlight is measured from the left, which a right-to-left layout would take for the right
+            .environment(\.layoutDirection, .leftToRight)
             card
                 .frame(maxWidth: 560, maxHeight: room(around))
                 .padding()

@@ -85,19 +85,29 @@ enum ScreenAudit {
                     textEntry: object is UITextField || object is UITextView, travels: travels, shown: shown))
             return
         }
-        var children: [NSObject] = []
-        if let elements = object.accessibilityElements as? [NSObject] {
-            children = elements
-        } else if case let count = object.accessibilityElementCount(), count > 0, count != NSNotFound {
-            children = (0..<count).compactMap { object.accessibilityElement(at: $0) as? NSObject }
-        } else if let view = object as? UIView {
-            children = view.subviews
-        }
+        var children = Self.children(of: object)
         // VoiceOver reads a modal view alone, and none of its siblings
         if let modal = children.last(where: \.accessibilityViewIsModal) {
             children = [modal]
         }
         for child in children { collect(child, travels: travels, shown: shown, into: &found) }
+    }
+
+    private static func children(of object: NSObject) -> [NSObject] {
+        if let elements = object.accessibilityElements as? [NSObject] { return elements }
+        if case let count = object.accessibilityElementCount(), count > 0, count != NSNotFound {
+            return (0..<count).compactMap { object.accessibilityElement(at: $0) as? NSObject }
+        }
+        return (object as? UIView)?.subviews ?? []
+    }
+
+    /// The first object under `object` that `wanted` takes, to act on; one beside a modal view too, as XCUITest reads
+    static func first(in object: NSObject, where wanted: (NSObject) -> Bool) -> NSObject? {
+        if wanted(object) { return object }
+        for child in children(of: object) {
+            if let found = first(in: child, where: wanted) { return found }
+        }
+        return nil
     }
 
     /// Each check's findings among the elements; `inside` is the window's bounds, outside which nothing is checked, as a

@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Testing
 
 @testable import Mudlet
@@ -25,5 +26,73 @@ import Testing
 
     @Test func theStepsAreDesktopsInItsOrder() {
         #expect(TourStep.allCases.map(\.target) == [nil, .console, .inputLine, .scripts, .settings, nil])
+    }
+}
+
+/// The game's screen pushed over the list of games, with the tour over it, as a phone's `RootView` shows them
+private struct PushedGame: View {
+    let context: UITestScreens.Context
+    let tour: UserDefaults
+    let held: Bool
+    @State private var column = NavigationSplitViewColumn.sidebar
+
+    var body: some View {
+        NavigationSplitView(preferredCompactColumn: $column) {
+            Text(verbatim: "Games")
+        } detail: {
+            NavigationStack {
+                GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
+            }
+            .gameTour(held: held, shown: GameTourShown(defaults: tour))
+        }
+        .environment(\.tourSpotlightForTests, true)
+        .environment(context.engine)
+        .task {
+            try? await Task.sleep(for: .milliseconds(500))
+            column = .detail
+        }
+    }
+}
+
+// Of that suite, which runs its tests one at a time: ScreenHost reads a screen's elements with a setting of the whole
+// process
+extension ScreenChecksTests {
+    @Test(arguments: [ScreenHost.Variant.plain, .rightToLeft])
+    func theTourLightsTheTitleBarsButtonsOnceTheScreenIsPushed(_ variant: ScreenHost.Variant) async throws {
+        let suite = "GameTourTests.\(variant)"
+        let tour = try #require(UserDefaults(suiteName: suite))
+        tour.removePersistentDomain(forName: suite)
+        defer { tour.removePersistentDomain(forName: suite) }
+        let context = try ScreenHost.context()
+        // The tour hides the screen under it from accessibility, so the buttons are found without it
+        let (elements, _) = try await ScreenHost.show(
+            PushedGame(context: context, tour: tour, held: true), variant, ready: "Scripts of")
+        let buttons = try ["Scripts of Fake", "Game"].map { label in
+            try #require(elements.first { $0.label == label }, "no button \(label)").frame
+        }
+        let game = PushedGame(context: context, tour: tour, held: false)
+        _ = try await ScreenHost.show(game, variant, ready: "Welcome") { _ in
+            let window = try #require(
+                UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first)
+            for _ in 0..<2 { try await Self.nextStep(in: window) }
+            for button in buttons {
+                try await Self.nextStep(in: window)
+                let ring = try #require(
+                    ScreenAudit.first(in: window) {
+                        ($0 as? UIAccessibilityIdentification)?.accessibilityIdentifier == "tourSpotlight"
+                    }, "nothing is lit"
+                ).accessibilityFrame
+                #expect(
+                    abs(ring.midX - button.midX) < 6 && abs(ring.midY - button.midY) < 6,
+                    "\(ring) is lit, and the button is at \(button)")
+            }
+        }
+    }
+
+    private static func nextStep(in window: UIWindow) async throws {
+        let next = try #require(
+            ScreenAudit.first(in: window) { $0.isAccessibilityElement && $0.accessibilityLabel == "Next" }, "no Next")
+        #expect(next.accessibilityActivate())
+        try await Task.sleep(for: .milliseconds(700))
     }
 }
