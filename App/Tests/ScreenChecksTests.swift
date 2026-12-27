@@ -226,6 +226,32 @@ struct ScreenChecksTests {
         #expect(under == (variant == .largestText), "\(row) \(itsSwitch)")
     }
 
+    // As on Android, the moves a row's menu has are VoiceOver's actions too, without a drag or a touch held, and One page,
+    // which lists folders after the items, steps an item over items alone
+    @Test(arguments: [
+        "scriptsMovesFolder", "scriptsWorkbenchMoves", "scriptsOnePageMoves", "scriptsRecipesMoves",
+    ])
+    func voiceOverMovesAnItem(_ name: String) async throws {
+        let make = try #require(UITestScreens.screens[name])
+        let context = try ScreenHost.context()
+        let fake = try #require(context.game.engine as? FakeEngine)
+        func order() -> [String] { (fake.scripts.items[.trigger] ?? []).filter { $0.parent == 0 }.map(\.name) }
+        _ = try await ScreenHost.show(make(context), .plain, ready: "Greet") { elements in
+            func actions(_ row: String) -> [UIAccessibilityCustomAction] {
+                // Not its switch, called the same, which has none; a heading has the folders it is in first
+                elements.filter { $0.label.hasPrefix(row) || $0.label.contains("› \(row)") }.flatMap(\.actions)
+            }
+            func moves(_ row: String) -> [String] { actions(row).map(\.name).filter { $0.hasPrefix("Move") } }
+            let onePage = name == "scriptsOnePageMoves"
+            #expect(moves("Greet") == (onePage ? ["Move to…", "Move Down"] : ["Move to…", "Move Up", "Move Down"]))
+            #expect(moves("shared") == ["Move to…", "Move Up"], "a package's folder, not past a module's")
+            #expect(moves("synced").isEmpty, "a module's stays")
+            let down = try #require(actions("Greet").first { $0.name == "Move Down" })
+            #expect(down.actionHandler?(down) == true)
+        }
+        #expect(order() == ["Combat", "Wave", "Greet", "shared", "synced"])
+    }
+
     // As the library's kinds, scrolled out of their bar at its foot, lie under the item open beside it on an iPad
     @Test func whatIsScrolledOutOfABarIsNotOverWhatIsBesideIt() async throws {
         let screen = VStack {
@@ -367,7 +393,7 @@ struct ScreenChecksTests {
             ("scripts", "Scripts", nil), ("scriptsWorkbench", "Combat", nil), ("scriptsWorkbenchItem", "Lua", nil),
             ("scriptsOnePage", "Triggers", nil), ("scriptsOnePageItem", "You hit", nil),
             ("scriptsRecipes", "Triggers", nil), ("scriptsRecipesItem", "When", nil),
-            ("scriptsRecipesThen", "Part 2 of 3", nil),
+            ("scriptsRecipesThen", "Part 2 of 3", nil), ("scriptsOnePageMoves", "Triggers", nil),
             ("variables", "Variables", nil), ("errorConsole", "Error Console", nil),
             ("triggerFromLine", "Make a Trigger", nil),
             ("packages", "Delete old profiles", "Packages"), ("packagesExplore", "Enable accessibility", "Packages"),

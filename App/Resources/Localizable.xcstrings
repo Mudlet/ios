@@ -15020,7 +15020,7 @@
       }
     },
     "scriptsMove" : {
-      "comment" : "Moves a script item into another folder",
+      "comment" : "On a script item's page in some designs of the library: opens a menu with \"Move to…\", \"Move Up\" and \"Move Down\", which move the item",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -15032,13 +15032,73 @@
       }
     },
     "scriptsMoveDown" : {
-      "comment" : "Moves a trigger's pattern down a place",
+      "comment" : "Moves a trigger's pattern down a place, or a script item or folder after the one under it in the list",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Move Down"
+          }
+        }
+      }
+    },
+    "scriptsMoveInModule" : {
+      "comment" : "Under a folder of a Mudlet module in the list of folders to move an item to, and in the menu of an item in a module. A module's file is only written when its \"sync\" is on in Mudlet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In a module. Mudlet forgets changes there when the game is next opened, unless the module is synced."
+          }
+        }
+      }
+    },
+    "scriptsMoveInsideItem" : {
+      "comment" : "In the menu of a script item that is inside another item, not a folder, as a trigger that another trigger sets off: under \"Move Up\" and \"Move Down\", which are off",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It is inside an item that is not a folder, where the order cannot be changed here."
+          }
+        }
+      }
+    },
+    "scriptsMoveModule" : {
+      "comment" : "On the page, and in the menu, of the folder the items of a Mudlet module came in, in place of ways to move it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This folder belongs to a module, and Mudlet keeps it where the module put it."
+          }
+        }
+      }
+    },
+    "scriptsMoveOutOfModule" : {
+      "comment" : "Over the list of folders to move an item to, for an item that is in a Mudlet module now",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It is in a module, which brings it back there when the game is next opened, unless the module is synced."
+          }
+        }
+      }
+    },
+    "scriptsMovePackage" : {
+      "comment" : "Over the list of folders to move the folder a package came in to; %@ is the package's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uninstalling or updating %@ removes this folder only while it is at the top level. In another folder it stays, and an update adds a second copy."
           }
         }
       }
@@ -15051,6 +15111,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Move “%@”"
+          }
+        }
+      }
+    },
+    "scriptsMoveTo" : {
+      "comment" : "In the menu of a script item or folder, and an action of its row for VoiceOver: opens the list of folders to move it to",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move to…"
           }
         }
       }
@@ -15068,7 +15140,7 @@
       }
     },
     "scriptsMoveUp" : {
-      "comment" : "Moves a trigger's pattern up a place",
+      "comment" : "Moves a trigger's pattern up a place, or a script item or folder before the one over it in the list. Scripts and triggers run in the list's order",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -15267,6 +15339,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mudlet did not do it: %@"
+          }
+        }
+      }
+    },
+    "scriptsNoticeStepped" : {
+      "comment" : "Shown once a script item is moved up or down in its folder; the item's name, its place now, from 1, how many items the folder has, and the folder's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” is now %2$lld of %3$lld in “%4$@”"
+          }
+        }
+      }
+    },
+    "scriptsNoticeSteppedTop" : {
+      "comment" : "Shown once a script item is moved up or down in the list at the top level, outside every folder; the item's name, its place now, from 1, and how many items there are",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” is now %2$lld of %3$lld at the top level"
           }
         }
       }

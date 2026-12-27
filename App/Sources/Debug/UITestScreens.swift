@@ -254,6 +254,10 @@
             "scriptsRecipes": { context in scripts(context, design: .recipes) },
             "scriptsRecipesItem": { context in scripts(context, design: .recipes, atItem: true) },
             "scriptsRecipesThen": { context in scripts(context, design: .recipes, atItem: true, part: .then) },
+            "scriptsMovesFolder": { context in scripts(context, moves: true, at: [.folder(.trigger, 0)]) },
+            "scriptsWorkbenchMoves": { context in scripts(context, design: .workbench, moves: true) },
+            "scriptsOnePageMoves": { context in scripts(context, design: .onePage, moves: true) },
+            "scriptsRecipesMoves": { context in scripts(context, design: .recipes, moves: true) },
             "luaField": { _ in AnyView(NavigationStack { LuaFieldScreen() }) },
             "variables": { context in
                 seedVariables(context.game.engine)
@@ -509,10 +513,11 @@
         /// and refuses a read of a path it has no table at
         private static weak var designEngine: AppEngine?
 
-        /// The script library in design, or as the settings have it, at its top or at the trigger "You hit"
+        /// The script library in design, or as the settings have it, at its top, at the trigger "You hit" or at start;
+        /// with moves, its triggers have more to move among
         static func scripts(
             _ context: Context, design: ScriptEditorDesign? = nil, atItem: Bool = false,
-            part: RecipePart? = nil
+            part: RecipePart? = nil, moves: Bool = false, at start: [ScriptRoute] = []
         ) -> AnyView {
             // Once an engine, so the library's own row can change it back: the host calls this again as its view
             // updates, and the in-process checks make an engine for each way they show the screen
@@ -520,10 +525,10 @@
                 designEngine = context.engine
                 context.engine.settings.set(AppSetting.scriptEditorDesign, design)
             }
-            seedScripts(context.game.engine)
+            seedScripts(context.game.engine, moves: moves)
             let engine = context.game.engine
             let hit = (engine as? FakeEngine)?.scripts.items[.trigger]?.first { $0.name == "You hit" }
-            var start: [ScriptRoute] = []
+            var start = start
             if atItem, let hit {
                 start = [.item(hit.key)] + (part.map { [.recipe(hit.key, $0, line: nil)] } ?? [])
             }
@@ -562,8 +567,9 @@
             return AnyView(MapFileCard(run: { context.game.mapModel.files }))
         }
 
-        // A folder of triggers with one in it, once: the host calls the screen's closure again each time it updates
-        static func seedScripts(_ engine: any IEngine) {
+        // A folder of triggers with one in it, once: the host calls the screen's closure again each time it updates. With
+        // moves, two more triggers after it, then the folder a package came in and a module's
+        static func seedScripts(_ engine: any IEngine, moves: Bool = false) {
             guard let fake = engine as? FakeEngine, fake.scripts.items.isEmpty else { return }
             fake.scripts.luaCheck = { code in
                 let open = code.count { $0 == "(" }
@@ -574,6 +580,16 @@
                 ScriptItem(
                     id: 0, parent: combat, name: "You hit", script: "echo('hit')",
                     details: .trigger(.init(patterns: [TriggerPattern("You hit", .startOfLine)]))))
+            guard moves else { return }
+            for name in ["Greet", "Wave"] {
+                fake.scripts.put(
+                    ScriptItem(id: 0, name: name, details: .trigger(.init(patterns: [.init(name, .exact)]))))
+            }
+            for package in ["shared", "synced"] {
+                let folder = fake.scripts.put(
+                    ScriptItem(id: 0, name: package, folder: true, package: package, details: .trigger(.init())))
+                if package == "synced" { fake.scripts.pinned = [ScriptItemKey(.trigger, folder)] }
+            }
         }
 
         static func seedVariables(_ engine: any IEngine) {

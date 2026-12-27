@@ -98,6 +98,13 @@ struct OnePageLibrary: View {
                 }
             }
         }
+        .movesScripts(library) { key in
+            // At once, as its new folder may hide it, which would fold it
+            if place.unfolded == key { place.show(key, in: library) }
+        } closed: {
+            // VoiceOver goes to it only once the sheet has gone
+            place.target = $0
+        }
         .scriptAddAlert($adding, library: library) { key, _ in place.show(key, in: library) }
         .onAppear { place.reopen(in: library) }
     }
@@ -119,7 +126,9 @@ struct OnePageLibrary: View {
             }
         case .item(let item):
             // An item in it is listed under it, a level deeper, so its row does not say how many it holds
-            ScriptRow(library: library, kind: item.kind, item: item.item, children: 0, saysLuaProblem: true) {
+            ScriptRow(
+                library: library, kind: item.kind, item: item.item, children: 0, saysLuaProblem: true, alike: true
+            ) {
                 place.unfold(item.key, in: library)
             }
             .padding(.leading, indent * CGFloat(min(item.depth, Self.deepest)))
@@ -187,7 +196,8 @@ extension ScriptItemKind {
 }
 
 /// A kind's or a folder's heading: where it is, and a tap hides or shows what is under it. Its menu adds to it, and
-/// edits a folder; a folder has its switch.
+/// edits and moves a folder, over the folders beside it, as the page lists folders after items; a folder has its
+/// switch.
 private struct OnePageHeading: View {
     let library: ScriptLibrary
     let heading: PageEntry.Heading
@@ -197,6 +207,9 @@ private struct OnePageHeading: View {
 
     var body: some View {
         let place = heading.kind.place(heading.path)
+        let moves = heading.folder == nil ? nil : ScriptMoves(library: library, key: heading.key, alike: true)
+        let entries = ScriptHolderEntries(
+            kind: heading.kind, item: heading.folder, moves: moves, onAdd: onAdd, onEdit: onEdit)
         ScriptRowLayout {
             Button(action: onTap) {
                 HStack(alignment: .firstTextBaseline) {
@@ -222,8 +235,9 @@ private struct OnePageHeading: View {
             .buttonStyle(.plain)
             .accessibilityAddTraits(.isHeader)
             .accessibilityHint(Text(heading.collapsed ? LocalizedStringResource.onePageShow : .onePageHide))
+            .scriptMoveActions(moves)
         } controls: {
-            ScriptHolderMenu(kind: heading.kind, item: heading.folder, name: place, onAdd: onAdd, onEdit: onEdit)
+            ScriptHolderMenu(name: place, entries: entries)
             if let folder = heading.folder {
                 Toggle(isOn: Binding(get: { folder.enabled }, set: { library.enable(heading.key, $0) })) {
                     Text(verbatim: folder.shownName)
@@ -231,20 +245,22 @@ private struct OnePageHeading: View {
                 .labelsHidden()
             }
         }
+        .contextMenu { entries }
     }
 }
 
 /// An item unfolded: its name with a button that folds it, why it does not run, what its kind has and its Lua, and for a
 /// trigger the rest of its options behind a button. Done folds it, which applies it; Discard drops what was changed;
-/// Move puts it in another folder; Delete hides it with Undo offered.
+/// Move puts it in another folder, or a step up or down; Delete hides it with Undo offered.
 private struct OnePageItem: View {
     let library: ScriptLibrary
     let key: ScriptItemKey
     @Binding var place: OnePagePlace
     let focus: AccessibilityFocusState<PageSection.ID?>.Binding
     @State private var more = false
-    @State private var moving = false
-    @State private var moved = false
+    @Environment(\.scriptMoveTo) private var moveTo
+
+    private var moves: ScriptMoves { ScriptMoves(library: library, key: key, alike: true) }
 
     var body: some View {
         if let item = library.item(key) {
@@ -257,8 +273,9 @@ private struct OnePageItem: View {
                 }
             }
             ScriptNameField(name: binding.name)
+            ScriptModuleNote(moves: moves)
             ScriptKindFields(item: binding, siblings: library.lists[key.kind] ?? [], triggerOptions: false)
-            if !item.isPackageFolder {
+            if !library.isButtonPackage(key) {
                 LuaField(code: binding.script, problem: library.luaProblem(key))
             }
             if key.kind == .trigger {
@@ -315,25 +332,9 @@ private struct OnePageItem: View {
                 Text(.scriptsDiscard)
             }
             .disabled(library.drafts[key] == nil)
-            Button {
-                moving = true
-            } label: {
-                Text(.scriptsMove)
-            }
-            .disabled(library.moveTargets(key).isEmpty)
-            .sheet(isPresented: $moving) {
-                // VoiceOver goes to it only once the sheet has gone
-                if moved { place.target = key }
-                moved = false
-            } content: {
-                ScriptMoveSheet(library: library, item: item, targets: library.moveTargets(key)) {
-                    // At once, as its new folder may hide it, which folds it and takes this sheet's row away
-                    place.show(key, in: library)
-                    moved = true
-                }
-            }
-            // One a script deleted has only its changes to discard
-            if !item.isPackageFolder && library.isListed(key) {
+            // One a script deleted has only its changes to discard, and a module's folder neither moves nor goes
+            if moves.item != nil && moves.stays != .module {
+                ScriptMoveMenu(moves: moves, symbol: false) { moveTo?(key) }
                 Button(role: .destructive) {
                     library.deleteLater(key, name: item.name)
                     place.foldDeleted()

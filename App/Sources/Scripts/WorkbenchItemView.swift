@@ -23,6 +23,7 @@ struct WorkbenchItemView: View {
 
     private var item: ScriptItem? { library.item(key) }
     private var hasDraft: Bool { library.drafts[key] != nil }
+    private var moves: ScriptMoves { ScriptMoves(library: library, key: key) }
     /// Why the item does not run, but for its Lua. The saved item's: a draft keeps the error there was when it began
     private var error: String { library.saved[key]?.error ?? "" }
 
@@ -67,9 +68,7 @@ struct WorkbenchItemView: View {
             dismiss()
         }
         .sheet(isPresented: $moving) {
-            if let item {
-                ScriptMoveSheet(library: library, item: item, targets: library.moveTargets(key))
-            }
+            ScriptMoveSheet(moves: moves)
         }
         // Read again though there is a draft, which is kept: the game's scripts may have changed the item since
         .onAppear { library.open(key) }
@@ -89,8 +88,8 @@ struct WorkbenchItemView: View {
         let binding = Binding<ScriptItem>(get: { library.item(key) ?? item }, set: { library.edit($0) })
         return VStack(spacing: 0) {
             notice
-            if item.isPackageFolder {
-                // A package's own folder keeps no Lua: its settings alone
+            if library.isButtonPackage(key) {
+                // The folder a package's buttons came in has no Lua: its settings alone
                 Form { settings(item, binding) }
             } else {
                 picker(item)
@@ -184,20 +183,13 @@ struct WorkbenchItemView: View {
             ScriptItemSwitch(library: library, item: item)
         }
         ScriptNameField(name: binding.name)
+        ScriptModuleNote(moves: moves)
         ScriptKindFields(item: binding, siblings: library.lists[key.kind] ?? [])
         Section {
             BackToGameButton(toGame: toGame)
-            Button {
-                moving = true
-            } label: {
-                Label {
-                    Text(.scriptsMove)
-                } icon: {
-                    Image(systemName: "folder")
-                }
-            }
-            .disabled(library.moveTargets(key).isEmpty)
-            if !item.isPackageFolder {
+            // A module's folder neither moves nor goes, as the note under its name says
+            if moves.stays != .module {
+                ScriptMoveMenu(moves: moves) { moving = true }
                 Button(role: .destructive) {
                     library.deleteLater(key, name: item.name)
                     if !path.leave({ library.isIn($0, key) }) { dismiss() }

@@ -19,7 +19,7 @@ extension ScriptItemInfo {
         return nil
     }
 
-    /// The folder a package or module's items came in, which is at the top level: the items in it have its package too
+    /// The folder a package or module's items came in, at the top level: the items in it have its package too
     var isPackageFolder: Bool { folder && parent == 0 && !package.isEmpty }
 }
 
@@ -84,12 +84,22 @@ extension [ScriptItemInfo] {
         return path.reversed()
     }
 
+    /// Whether item, one of these, is the folder a package or module's items came in, wherever it was moved since: the
+    /// items in it have its package too, but the folder it was moved into does not
+    public func isPackageFolder(_ item: ScriptItemInfo) -> Bool {
+        if item.isPackageFolder { return true }
+        guard item.folder, !item.package.isEmpty, let parent = first(where: { $0.id == item.parent }) else {
+            return false
+        }
+        return parent.package != item.package
+    }
+
     /// The folders item can be moved into among these, kind's items as listed, in their order: nil first for the top
     /// level. Not the folder it is in, nor itself or a folder inside it, as Mudlet refuses those; where ScriptAdds
-    /// takes only toolbars, only a folder; and none for a package's own folder, which its package keeps where it put
-    /// it. Only folders take it, though the desktop editor also drops a trigger on another to chain it.
+    /// takes only toolbars, only a folder; and none for a module's own folder, which Mudlet keeps where it is. Only
+    /// folders take it, though the desktop editor also drops a trigger on another to chain it.
     public func moveTargets(_ kind: ScriptItemKind, item: ScriptItemInfo) -> [ScriptItemInfo?] {
-        if item.isPackageFolder { return [] }
+        if item.pinned { return [] }
         var inside: Set<Int> = [item.id]
         // Depth first, so each folder comes before what is in it
         for node in self where inside.contains(node.parent) { inside.insert(node.id) }
@@ -105,14 +115,53 @@ extension [ScriptItemInfo] {
         }
     }
 
+    /// What keeps item, one of these, from being moved everywhere; nil for nothing
+    public func stays(_ item: ScriptItemInfo) -> ScriptStays? {
+        if item.pinned { return .module }
+        if item.parent != 0, first(where: { $0.id == item.parent })?.folder != true { return .insideItem }
+        return nil
+    }
+
+    /// Whether item, one of these, is a module's folder or in one: Mudlet writes what changes there to the module's
+    /// file alone, and only for a module that is synced, so for any other it is gone when the profile is next opened
+    public func inModule(_ item: ScriptItemInfo) -> Bool { path(to: item.id).first?.pinned == true }
+
+    /// The position IEngine.moveScriptItem takes to put item before the item over it, or for not up after the one under
+    /// it; nil where there is none, or where it stays. These are all the engine lists, as it counts them, and shown
+    /// those the player sees, without the ones deleted with their Undo still offered, which are stepped over; so is a
+    /// module's folder, as Mudlet loads the modules after the profile's own items each time, whatever their order was.
+    /// With alike a folder steps over folders and an item over items, for a page that lists the two apart.
+    public func stepPosition(
+        _ item: ScriptItemInfo, up: Bool, shown: [ScriptItemInfo], alike: Bool = false
+    ) -> Int? {
+        guard stays(item) == nil else { return nil }
+        let siblings = children(of: item.parent)
+        guard let at = siblings.firstIndex(where: { $0.id == item.id }) else { return nil }
+        let seen = Set(
+            shown.children(of: item.parent).filter { !$0.pinned && (!alike || $0.folder == item.folder) }.map(\.id))
+        // The engine counts the position with the item taken out, so past the one there now is at its index either way
+        return up
+            ? siblings[..<at].lastIndex { seen.contains($0.id) }
+            : siblings[(at + 1)...].firstIndex { seen.contains($0.id) }
+    }
+
     /// What node is among these, the buttons as listed. Until its folder is listed, a folder inside another is taken
     /// for a menu.
     public func buttonPart(_ node: ScriptItemInfo) -> ButtonPart {
         if !node.folder { return .button }
-        if node.isPackageFolder { return .package }
+        if isPackageFolder(node) { return .package }
         if node.parent == 0 || first(where: { $0.id == node.parent })?.isPackageFolder == true { return .toolbar }
         return .menu
     }
+}
+
+/// Why an item cannot be moved everywhere
+public enum ScriptStays: Sendable, Hashable {
+    /// The folder a module's items came in: Mudlet refuses every move of it
+    case module
+    /// In an item that is not a folder, as a trigger another chains from: the engine puts nothing in one, so it can
+    /// only leave
+    case insideItem
 }
 
 /// What an item of the buttons is, as the desktop editor tells them apart, each with fields of its own

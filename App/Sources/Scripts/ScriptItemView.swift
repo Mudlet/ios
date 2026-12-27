@@ -17,6 +17,7 @@ struct ScriptItemView: View {
 
     private var item: ScriptItem? { library.item(key) }
     private var hasDraft: Bool { library.drafts[key] != nil }
+    private var moves: ScriptMoves { ScriptMoves(library: library, key: key) }
 
     var body: some View {
         Group {
@@ -56,17 +57,8 @@ struct ScriptItemView: View {
             }
             ToolbarItem(placement: .secondaryAction) { BackToGameButton(toGame: toGame) }
             if let item {
-                ToolbarItem(placement: .secondaryAction) {
-                    Button {
-                        moving = true
-                    } label: {
-                        Label {
-                            Text(.scriptsMove)
-                        } icon: {
-                            Image(systemName: "folder")
-                        }
-                    }
-                    .disabled(library.moveTargets(key).isEmpty)
+                ToolbarItemGroup(placement: .secondaryAction) {
+                    ScriptMoveButtons(moves: moves) { moving = true }
                 }
                 ToolbarItem(placement: .secondaryAction) {
                     Button(role: .destructive) {
@@ -79,7 +71,7 @@ struct ScriptItemView: View {
                             Image(systemName: "trash")
                         }
                     }
-                    .disabled(item.isPackageFolder)
+                    .disabled(moves.stays == .module)
                 }
             }
         }
@@ -88,9 +80,7 @@ struct ScriptItemView: View {
             dismiss()
         }
         .sheet(isPresented: $moving) {
-            if let item {
-                ScriptMoveSheet(library: library, item: item, targets: library.moveTargets(key))
-            }
+            ScriptMoveSheet(moves: moves)
         }
         // Read again though there is a draft, which is kept: the game's scripts may have changed the item since
         .onAppear { library.open(key) }
@@ -115,8 +105,9 @@ struct ScriptItemView: View {
                 RecipeOverview(library: library, item: item)
             } else {
                 ScriptNameField(name: binding.name)
+                ScriptModuleNote(moves: moves)
                 ScriptKindFields(item: binding, siblings: library.lists[key.kind] ?? [])
-                if !item.isPackageFolder {
+                if !library.isButtonPackage(key) {
                     LuaField(code: binding.script, problem: library.luaProblem(key))
                 }
             }
@@ -141,65 +132,13 @@ struct ScriptItemSwitch: View {
     }
 }
 
-extension ScriptItem {
-    /// A package's own folder, which keeps no Lua and cannot be deleted here
-    var isPackageFolder: Bool { folder && parent == 0 && !package.isEmpty }
-}
-
 extension ScriptLibrary {
-    /// The folders key can be moved into, the top level as nil
-    func moveTargets(_ key: ScriptItemKey) -> [ScriptItemInfo?] {
-        let items = lists[key.kind] ?? []
-        guard let info = items.first(where: { $0.id == key.id }) else { return [] }
-        return items.moveTargets(key.kind, item: info)
-    }
-}
-
-/// The folders an item can be moved into, each with those it is in, the top level first
-struct ScriptMoveSheet: View {
-    let library: ScriptLibrary
-    let item: ScriptItem
-    let targets: [ScriptItemInfo?]
-    var onMoved: () -> Void = {}
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            List(targets, id: \.?.id) { target in
-                Button {
-                    library.move(item.key, into: target?.id ?? 0)
-                    onMoved()
-                    dismiss()
-                } label: {
-                    if let target {
-                        let path = (library.lists[item.kind] ?? []).path(to: target.id).map(\.name)
-                        Label {
-                            Text(verbatim: path.joined(separator: " › "))
-                        } icon: {
-                            Image(systemName: "folder")
-                        }
-                    } else {
-                        Label {
-                            Text(.scriptsMoveTop)
-                        } icon: {
-                            Image(systemName: "list.bullet")
-                        }
-                    }
-                }
-            }
-            .navigationTitle(Text(.scriptsMoveTitle(item.name)))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button {
-                        dismiss()
-                    } label: {
-                        Text(.scriptsCancel)
-                    }
-                    .keyboardShortcut(.cancelAction)
-                }
-            }
-        }
+    /// The folder a package or module's buttons came in, which Mudlet keeps as the package made it: it has no Lua. One
+    /// of another kind has some, as on the desktop
+    func isButtonPackage(_ key: ScriptItemKey) -> Bool {
+        guard key.kind == .button, let buttons = lists[.button], let item = buttons.first(where: { $0.id == key.id })
+        else { return false }
+        return buttons.isPackageFolder(item)
     }
 }
 

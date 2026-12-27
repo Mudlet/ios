@@ -6,12 +6,24 @@ public enum ScriptNotice: Sendable, Hashable {
     case applied(item: ScriptItem, previous: ScriptItem, problem: LuaProblem?)
     /// A new item or folder, to open
     case added(ScriptItemKey, folder: Bool)
-    /// The item named name moved into the folder named into, nil for the top level
-    case moved(name: String, into: String?)
+    /// The item named name moved into the folder named into, nil for the top level; to place there, for a step among
+    /// its items
+    case moved(name: String, into: String?, place: ScriptPlace? = nil)
     /// key, named name, hidden until its Undo is no longer offered
     case deleted(ScriptItemKey, name: String)
     /// The engine refused what was asked, for reason, in English
     case refused(EngineRefusal)
+}
+
+/// An item's place, number from 1, among the count shown where it is
+public struct ScriptPlace: Sendable, Hashable {
+    public var number: Int
+    public var count: Int
+
+    public init(_ number: Int, of count: Int) {
+        self.number = number
+        self.count = count
+    }
 }
 
 /// The profile's triggers, aliases, scripts, timers, keys and buttons as the script library shows and edits them
@@ -244,7 +256,48 @@ public final class ScriptLibrary {
         let into = parent == 0 ? nil : items.first { $0.id == parent }?.name ?? ""
         ask(key.kind)
         if saved[key] != nil { open(key) }
-        tell(.moved(name: name, into: into))
+        tellMoved(.moved(name: name, into: into))
+    }
+
+    /// Whether step has an item to move key past
+    public func canStep(_ key: ScriptItemKey, up: Bool, alike: Bool = false) -> Bool {
+        stepOf(key, up: up, alike: alike) != nil
+    }
+
+    /// Moves key before the item over it, or for not up after the one under it, as stepPosition has it, and tells
+    /// .moved with its place then. False with nothing to move it past, or where the engine refused.
+    @discardableResult
+    public func step(_ key: ScriptItemKey, up: Bool, alike: Bool = false) -> Bool {
+        // A step counts places, which a script may have changed since they were listed
+        ask(key.kind)
+        guard let (item, position) = stepOf(key, up: up, alike: alike) else { return false }
+        do throws(EngineRefusal) {
+            try engine.moveScriptItem(key.kind, item: key.id, parent: item.parent, position: position)
+        } catch {
+            tell(.refused(error))
+            return false
+        }
+        ask(key.kind)
+        let items = lists[key.kind] ?? []
+        let siblings = items.children(of: item.parent).filter { !alike || $0.folder == item.folder }
+        // Moved, it may run, and a script delete itself or be moved again
+        guard let at = siblings.firstIndex(where: { $0.id == key.id }) else { return true }
+        let into = item.parent == 0 ? nil : items.first { $0.id == item.parent }?.name ?? ""
+        tellMoved(.moved(name: item.name, into: into, place: ScriptPlace(at + 1, of: siblings.count)))
+        return true
+    }
+
+    // The item key as listed, with the position a step puts it at
+    private func stepOf(_ key: ScriptItemKey, up: Bool, alike: Bool) -> (ScriptItemInfo, Int)? {
+        let items = listed[key.kind] ?? []
+        guard let item = items.first(where: { $0.id == key.id }) else { return nil }
+        return items.stepPosition(item, up: up, shown: lists[key.kind] ?? [], alike: alike).map { (item, $0) }
+    }
+
+    // Where an item was a step ago is not worth its turn: moved step by step, each would wait out the last's notice
+    private func tellMoved(_ notice: ScriptNotice) {
+        notices.removeAll { if case .moved = $0 { true } else { false } }
+        tell(notice)
     }
 
     /// Hides key from the lists, with .deleted offering Undo; it is deleted at commitDelete

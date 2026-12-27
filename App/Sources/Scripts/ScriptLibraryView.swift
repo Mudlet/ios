@@ -472,6 +472,7 @@ struct ScriptFolderView: View {
                 ScriptAddKeys(kind: kind, parent: folder, start: startAdding)
             }
         }
+        .movesScripts(library)
         .scriptAddAlert($adding, library: library) { key, request in
             if recipes {
                 path.openRecipe(key, folder: request.folder)
@@ -660,8 +661,8 @@ private struct ScriptAddAlert: ViewModifier {
 }
 
 /// An item's row: its name, what it matches or sends, the one thing most worth saying of it, and its switch. A tap goes
-/// into what holds items and opens the rest, or does what the page around it says. VoiceOver reads it as one, with the
-/// switch as its value.
+/// into what holds items and opens the rest, or does what the page around it says; a touch held opens a menu that
+/// switches, moves and deletes it. VoiceOver reads it as one, with the switch as its value and the moves as actions.
 struct ScriptRow: View {
     let library: ScriptLibrary
     let kind: ScriptItemKind
@@ -671,30 +672,39 @@ struct ScriptRow: View {
     var saysLuaProblem = false
     /// Whether it says in words when the item runs and what it does, as a card of the Recipes design
     var recipe = false
-    /// Where a search of text found it, the row then one of its results
+    /// Whether the page lists folders apart from items, over which alone the item then steps
+    var alike = false
+    /// Where a search of text found it, the row then one of its results, which has no moves
     var found: (result: ScriptSearchResult, text: String)?
     /// What a tap does in place of opening a page
     var onTap: (() -> Void)?
+    @Environment(\.scriptMoveTo) private var moveTo
 
     private var key: ScriptItemKey { ScriptItemKey(kind, item.id) }
+    private var moves: ScriptMoves? {
+        found == nil ? ScriptMoves(library: library, key: key, alike: alike) : nil
+    }
 
     private var name: Text { Text(verbatim: item.shownName) }
 
     var body: some View {
         ScriptRowLayout {
-            if let onTap {
-                Button(action: onTap) {
-                    label
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(ReachedByKeys())
-                .buttonStyle(.plain)
-            } else {
-                ScriptLink(route: opensItems ? .folder(kind, item.id) : .item(key)) {
-                    label
+            Group {
+                if let onTap {
+                    Button(action: onTap) {
+                        label
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(ReachedByKeys())
+                    .buttonStyle(.plain)
+                } else {
+                    ScriptLink(route: opensItems ? .folder(kind, item.id) : .item(key)) {
+                        label
+                    }
                 }
             }
+            .scriptMoveActions(moves)
         } controls: {
             Toggle(isOn: Binding(get: { item.enabled }, set: { library.enable(key, $0) })) {
                 name
@@ -703,7 +713,7 @@ struct ScriptRow: View {
         }
         .markedBeside(.item(key))
         .swipeActions {
-            if !item.isPackageFolderRow {
+            if !item.pinned {
                 deleteButton
             }
         }
@@ -717,7 +727,10 @@ struct ScriptRow: View {
                     Image(systemName: item.enabled ? "pause.circle" : "play.circle")
                 }
             }
-            if !item.isPackageFolderRow {
+            if let moves {
+                ScriptMoveButtons(moves: moves) { moveTo?(key) }
+            }
+            if !item.pinned {
                 deleteButton
             }
         }
@@ -837,9 +850,6 @@ func shownScriptName(_ name: String) -> String { name.isEmpty ? String(localized
 
 extension ScriptItemInfo {
     var shownName: String { shownScriptName(name) }
-
-    /// A package's own folder, which its package keeps as it made it
-    var isPackageFolderRow: Bool { folder && parent == 0 && !package.isEmpty }
 }
 
 /// The first places a search of text found it in an item, each what it is in and its text with what matched marked, then
@@ -986,10 +996,18 @@ struct ScriptNoticeBar: View {
         switch notice {
         case .applied(let item, _, _): .scriptsNoticeApplied(item.name)
         case .added(let key, _): .scriptsNoticeAdded(library.saved[key]?.name ?? "")
-        case .moved(let name, let into):
-            if let into { .scriptsNoticeMoved(name, into) } else { .scriptsNoticeMovedTop(name) }
+        case .moved(let name, let into, let place): moved(shownScriptName(name), into.map(shownScriptName), place)
         case .deleted(_, let name): .scriptsNoticeDeleted(name)
         case .refused(let refusal): .scriptsNoticeRefused(refusal.reason)
+        }
+    }
+
+    private func moved(_ name: String, _ into: String?, _ place: ScriptPlace?) -> LocalizedStringResource {
+        switch (into, place) {
+        case (let into?, let place?): .scriptsNoticeStepped(name, place.number, place.count, into)
+        case (nil, let place?): .scriptsNoticeSteppedTop(name, place.number, place.count)
+        case (let into?, nil): .scriptsNoticeMoved(name, into)
+        case (nil, nil): .scriptsNoticeMovedTop(name)
         }
     }
 
