@@ -49,7 +49,7 @@ struct ConsoleView: View {
     @State private var playerScrolling = false
     @State private var pinchFrom: Int?
     @State private var consoleSize = CGSize.zero
-    @State private var scroll = ScrollPosition()
+    @State private var scroll = wayAsked == "i" ? ScrollPosition(idType: Int.self) : ScrollPosition()
     @State private var laidOut = LaidOut()
     // Whether the older lines stand in as much space as they take, rather than in what was held for them
     @State private var spaceFits = false
@@ -79,7 +79,22 @@ struct ConsoleView: View {
     // How far towards an edge a drag goes before it scrolls: one along a line near the edge does not
     private static let edgeScrollSlop: CGFloat = 8
 
+    static let wayAsked = UserDefaults.standard.string(forKey: "fightWay") ?? "w"
+    static var probeTop: Int?
+    @State private var jumps = 0
+    private var jumpsAsked: Int { jumpRequests + jumps }
+
     var body: some View {
+        list
+            .onReceive(NotificationCenter.default.publisher(for: Notification.Name("probeWheel"))) { _ in
+                turned(-3, shift: false, control: false)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: Notification.Name("probeNewest"))) { _ in
+                jumps += 1
+            }
+    }
+
+    private var list: some View {
         ScrollViewReader { proxy in
             ScrollView {
                 text(rows())
@@ -194,6 +209,7 @@ struct ConsoleView: View {
                 // None as the view goes, which leaves the place as it was
                 guard let top = ids.min() else { return }
                 laidOut.top = top
+                Self.probeTop = top
                 laidOut.inView = Set(ids)
                 if placed { place.shows(top: top, clears: game.clears) }
             }
@@ -204,7 +220,7 @@ struct ConsoleView: View {
                 playerScrolling = false
                 setFollowing(laidOut.atBottom)
             }
-            .onChange(of: jumpRequests) { jumpToNewest(proxy) }
+            .onChange(of: jumpsAsked) { jumpToNewest(proxy) }
             .onChange(of: searchSteps) {
                 guard let searchFound else { return }
                 placed = true
@@ -269,7 +285,7 @@ struct ConsoleView: View {
             laidOut.holdSpace(
                 for: older.count, above: first, rowHeight: ConsoleMetrics.cell(font, points: points).height)
         }
-        let holds = !older.isEmpty && (following || !spaceFits)
+        let holds = Self.wayAsked != "i" && !older.isEmpty && (following || !spaceFits)
         return VStack(alignment: .leading, spacing: 0) {
             olderLines(following ? older.prefix(0) : older, rows)
                 .frame(height: holds ? laidOut.space : nil, alignment: .bottom)
@@ -311,7 +327,7 @@ struct ConsoleView: View {
     /// Near the first line: the space held for the older lines was a guess, which would end short of the first or go on
     /// past it
     private func fitSpace(at offset: Double) {
-        guard !following, !spaceFits, let space = laidOut.space, laidOut.olderHeight > 0 else { return }
+        guard Self.wayAsked != "i", !following, !spaceFits, let space = laidOut.space, laidOut.olderHeight > 0 else { return }
         let missing = laidOut.olderHeight - space
         guard min(offset, offset + missing) < 2 * consoleSize.height else { return }
         spaceFits = true
