@@ -160,7 +160,16 @@ class SummaryTest(unittest.TestCase):
             self.write(folder, "iphone-2", 3)
             text, complete = shards.summary(folder, 2, 7)
         self.assertFalse(complete)
-        self.assertIn("The iPhone's shards ran 6 of the 7 UI tests.", text)
+        self.assertIn("The iphone's shards ran 6 of the 7 UI tests.", text)
+
+    def test_the_ipads_shards_alone_count_for_the_ipad(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.write(folder, "ipad-1", 3)
+            self.write(folder, "ipad-2", 4)
+            self.assertTrue(shards.summary(folder, 2, 7, "ipad")[1])
+            text, complete = shards.summary(folder, 2, 7, "iphone")
+        self.assertFalse(complete)
+        self.assertIn("- iphone-1: no results", text)
 
     def test_no_results(self):
         with tempfile.TemporaryDirectory() as folder:
