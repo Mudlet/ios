@@ -489,13 +489,14 @@ class UITestCase: XCTestCase {
     /// named. Only these texts, each seen whole: at the largest size, where a row's text can be cut, all but
     /// `misreadRowTextsAtTheLargest` are audited in full. And a trigger's "Add Pattern", in One page and on Workbench's
     /// settings in 51094174491, whole in each crop. And the start screen's "Connected" under a game's name in
-    /// 51285148652, and in double length over it in 51459022590, whose screenshots show each whole
+    /// 51285148652, and in double length over it in 51459022590, whose screenshots show each whole. And the map's
+    /// "northwest" on its button among a room's exits, in 52153195899, whole in its crop
     static let misreadRowTexts: Set<String> = [
         "Keys", "Variables", "Error Console", "Workbench", "Script editor design", "Experimental",
         "Variables Variables", "Error Console Error Console", "Share", "Copy", "Open a GitHub issue",
         "Open another game", "Disconnected Disconnected",
         "Open another game Open another game", "Add Pattern", "Connected",
-        "Connected Connected",
+        "Connected Connected", "northwest",
     ]
 
     /// Of those, the ones seen whole at the largest size too: the report's buttons, "Copy" named in run 50946682585,

@@ -249,6 +249,16 @@
                 }
                 return map(context)
             },
+            // The sheets that edit a room, each field with something in it: the Kitchen, whose symbol is K
+            "mapRoomDetails": { context in
+                mapRoom(context) { AnyView(RoomDetailsSheet(room: $0, model: context.game.mapModel)) }
+            },
+            "mapRoomExits": { context in
+                mapRoom(context) { AnyView(RoomExitsSheet(room: $0, model: context.game.mapModel, way: "w")) }
+            },
+            "mapRoomArea": { context in
+                mapRoom(context) { AnyView(RenameAreaSheet(room: $0, model: context.game.mapModel)) }
+            },
             "mapFile": { context in mapFile(context) },
             "scripts": { context in scripts(context) },
             "scriptsWorkbench": { context in scripts(context, design: .workbench) },
@@ -432,7 +442,9 @@
 
         /// The package manager over the fake engine: two packages installed, one of them with a newer version in a
         /// repository index the screen gives, so nothing reaches GitHub
-        static func packages(_ context: Context, tab: PackagesView.PackagesTab) -> AnyView {
+        static func packages(
+            _ context: Context, tab: PackagesView.PackagesTab, askingURL: Bool = false
+        ) -> AnyView {
             if packageScreen == nil {
                 if let fake = context.game.engine as? FakeEngine, fake.packageStore.installed.isEmpty {
                     fake.packageStore.put(
@@ -463,7 +475,8 @@
             guard let (manager, repository, downloads) = packageScreen else { return AnyView(EmptyView()) }
             return AnyView(
                 PackagesView(
-                    game: context.game.name, manager: manager, repository: repository, downloads: downloads, tab: tab))
+                    game: context.game.name, manager: manager, repository: repository, downloads: downloads, tab: tab,
+                    askingURL: askingURL))
         }
 
         /// What `scriptLabels` shows
@@ -553,6 +566,14 @@
                         .navigationTitle(Text(verbatim: context.game.name))
                         .navigationBarTitleDisplayMode(.inline)
                 })
+        }
+
+        static func mapRoom(_ context: Context, _ sheet: (RoomDetails) -> AnyView) -> AnyView {
+            if let fake = context.game.engine as? FakeEngine, fake.map == nil {
+                fake.map = FakeMapSession(map: .demo)
+            }
+            let kitchen = FakeMap.demo.details(3) ?? RoomDetails()
+            return AnyView(NavigationStack { sheet(kitchen) })
         }
 
         /// A map file loading, held at its first progress, once a game: the host calls this again

@@ -19,7 +19,7 @@ struct PackagesView: View {
     @State private var view: PackagesTab
     @State private var query = ""
     @State private var picking = false
-    @State private var askingURL = false
+    @State private var askingURL: Bool
     @State private var url = ""
     @State private var removing: PackageInfo?
     /// The details pages open, which a package's removal closes
@@ -29,10 +29,10 @@ struct PackagesView: View {
 
     enum PackagesTab: Hashable { case installed, explore, updates }
 
-    /// tab is the view it opens on
+    /// tab is the view it opens on; askingURL has it ask for a web address at once, for the tests
     init(
         game: String, manager: PackageManager, repository: PackageRepositoryBrowser<UIImage>, downloads: URL,
-        windows: ScriptWindowsSession? = nil, tab: PackagesTab = .installed
+        windows: ScriptWindowsSession? = nil, tab: PackagesTab = .installed, askingURL: Bool = false
     ) {
         self.game = game
         self.manager = manager
@@ -40,6 +40,7 @@ struct PackagesView: View {
         self.downloads = downloads
         self.windows = windows
         _view = State(initialValue: tab)
+        _askingURL = State(initialValue: askingURL)
     }
 
     var body: some View {
@@ -151,6 +152,7 @@ struct PackagesView: View {
             TextField(text: $url) {
                 Text(.packagesURL)
             }
+            .accessibilityLabel(Text(.packagesURL))
             .keyboardType(.URL)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
