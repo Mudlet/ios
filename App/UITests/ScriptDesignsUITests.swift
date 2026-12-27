@@ -319,6 +319,31 @@ final class ScriptDesignsUITests: UITestCase {
         XCTAssertTrue(toGame.isEnabled, "the way out that keeps the draft")
     }
 
+    // The list would otherwise take away a row that is still there
+    @MainActor
+    func testTheOnlyPatternDeletedLeavesARowToTypeIn() throws {
+        let app = launch(["-uiTestScreen", "scriptsWorkbenchItem"])
+        app.buttons["Settings"].tap()
+        let pattern = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label == 'Text to match' AND elementType IN {49, 52}")
+        ).firstMatch
+        XCTAssertTrue(pattern.waitForExistence(timeout: 30))
+        XCTAssertEqual(pattern.value as? String, "You hit")
+        pattern.swipeLeft()
+        // The swipe's, over the item's own Delete further down
+        let delete = app.buttons.matching(identifier: "Delete").allElementsBoundByIndex.min {
+            $0.frame.minY < $1.frame.minY
+        }
+        try XCTUnwrap(delete).tap()
+        let emptied = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value != 'You hit' AND isHittable == true"), object: pattern)
+        XCTAssertEqual(XCTWaiter.wait(for: [emptied], timeout: 5), .completed, "\(pattern.value ?? "none")")
+        screenshot(app, named: "only-pattern-deleted")
+        pattern.tap()
+        pattern.typeText("You miss")
+        waitForText("You miss", in: pattern)
+    }
+
     @MainActor
     func testWorkbenchSaysWhatIsWrongWithTheLuaOverBothTabsAndGoesToItsLine() throws {
         let app = launch(["-uiTestScreen", "scriptsWorkbenchItem"])
@@ -568,12 +593,13 @@ final class ScriptDesignsUITests: UITestCase {
         app.alerts.buttons["Add"].tap()
         XCTAssertTrue(
             app.staticTexts["Part 1 of 3"].waitForExistence(timeout: 10), "a new item opens on its first part")
-        app.buttons["Add Pattern"].tap()
-        // A field that grows down, which XCTest may take for a text view
+        // Its first pattern is ready to be typed in, though it has none yet: a field that grows down, which XCTest may
+        // take for a text view
         let pattern = app.descendants(matching: .any).matching(
             NSPredicate(format: "label == 'Text to match' AND elementType IN {49, 52}")
         ).firstMatch
         XCTAssertTrue(pattern.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.navigationBars.buttons["Apply"].isEnabled, "which is no change until it is")
         pattern.tap()
         pattern.typeText("You dodge")
         screenshot(app, named: "recipes-when")

@@ -132,15 +132,20 @@ private struct TriggerFields: View {
     var body: some View {
         if only == nil || only == .when {
             Section {
-                ForEach(trigger.patterns.indices, id: \.self) { index in
+                ForEach(trigger.patternRows.indices, id: \.self) { index in
                     PatternRow(
-                        pattern: $trigger.patterns.safe(index, otherwise: .new(.substring)), number: index + 1,
-                        count: trigger.patterns.count,
+                        pattern: Binding(
+                            get: {
+                                let rows = trigger.patternRows
+                                return rows.indices.contains(index) ? rows[index] : .new(.substring)
+                            }, set: { trigger = trigger.withRow($0, at: index) }),
+                        number: index + 1, count: trigger.patternRows.count,
                         move: { trigger.patterns = trigger.patterns.moved(from: index, to: index + $0) },
-                        remove: { trigger.patterns.remove(at: index) })
+                        // The row that is only ready to be typed in is not there to delete
+                        remove: trigger.patterns.isEmpty ? nil : { trigger = trigger.withoutRow(at: index) })
                 }
                 Button {
-                    trigger.patterns.append(.new(.substring))
+                    trigger = trigger.withNewRow()
                 } label: {
                     Label {
                         Text(.scriptsPatternAdd)
@@ -218,7 +223,7 @@ private struct PatternRow: View {
     let number: Int
     let count: Int
     let move: (Int) -> Void
-    let remove: () -> Void
+    let remove: (() -> Void)?
 
     var body: some View {
         VStack(alignment: .leading) {
@@ -244,12 +249,16 @@ private struct PatternRow: View {
             }
         }
         .swipeActions {
-            Button(role: .destructive, action: remove) {
-                Label {
-                    Text(.scriptsDelete)
-                } icon: {
-                    Image(systemName: "trash")
+            if let remove {
+                // A destructive one has the list take the row away, where the only one stays, emptied
+                Button(role: count > 1 ? .destructive : nil, action: remove) {
+                    Label {
+                        Text(.scriptsDelete)
+                    } icon: {
+                        Image(systemName: "trash")
+                    }
                 }
+                .tint(.red)
             }
         }
         .accessibilityActions {
@@ -259,7 +268,7 @@ private struct PatternRow: View {
             if number < count {
                 Button(action: { move(1) }) { Text(.scriptsMoveDown) }
             }
-            Button(action: remove) { Text(.scriptsDelete) }
+            if let remove { Button(action: remove) { Text(.scriptsDelete) } }
         }
         .contextMenu {
             if number > 1 {
@@ -268,7 +277,7 @@ private struct PatternRow: View {
             if number < count {
                 Button(action: { move(1) }) { Text(.scriptsMoveDown) }
             }
-            Button(role: .destructive, action: remove) { Text(.scriptsDelete) }
+            if let remove { Button(role: .destructive, action: remove) { Text(.scriptsDelete) } }
         }
     }
 
