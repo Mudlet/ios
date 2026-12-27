@@ -399,9 +399,9 @@ The engine keeps, as on Android, under `QStandardPaths::AppDataLocation` in the 
 `on-this-device` beside them ("Backup and moving to a new phone").
 
 Mudlet's Hunspell reads its dictionary from the app's own files: `App/Resources/Dictionaries`, a folder in the bundle,
-which `MudletEngine` names to Mudlet (`MudletApp::setAppDictionaryFolder`), or `MUDLET_DICTIONARIES` where it is set,
-as `Engine/tests/run_engine_smoke.py` does. It holds `en_US` alone, the one a new profile uses: all of Mudlet's are
-45 MB. A profile set to another says at its start that its dictionary is missing, and Lua's `spellCheckWord()` and
+which `MudletEngine` names to Mudlet (`THeadlessSession::setDictionaryFolder`), or `MUDLET_DICTIONARIES` where it is
+set, as `Engine/tests/run_engine_smoke.py` does. It holds `en_US` alone, the one a new profile uses: all of Mudlet's
+are 45 MB. A profile set to another says at its start that its dictionary is missing, and Lua's `spellCheckWord()` and
 `spellSuggestWord()` answer it `nil` and why.
 
 ## The script library's logic
