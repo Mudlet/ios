@@ -10,7 +10,7 @@ import XCTest
 /// screenshot and the game's text as the screen shows it (`first-use-<n>-<step>`), so a run can be read as a player
 /// would see it. It needs the internet and makes a character on a real game, so it runs only when asked for by name,
 /// with `TEST_RUNNER_MUDLET_REAL_GAMES=1` ("Test" in `CONTRIBUTING.md`).
-final class FirstUseUITests: UITestCase {
+class FirstUseUITests: UITestCase {
     static let listedGame = "Aardwolf"
     static let addedGame = "Discworld"
     static let addedHost = "discworld.starturtle.net"
@@ -21,15 +21,16 @@ final class FirstUseUITests: UITestCase {
     static let character = "Mu" + random(6, alternating: ["bdfgklmnprstvz", "aeiou"])
     static let password = "Mu" + random(10, alternating: ["abcdefghjkmnpqrstuvwxyz23456789"])
 
-    private static func random(_ count: Int, alternating sets: [String]) -> String {
+    static func random(_ count: Int, alternating sets: [String]) -> String {
         String((0..<count).map { sets[$0 % sets.count].randomElement() ?? "a" })
     }
 
-    private var step = 0
+    var step = 0
+    var walk = "first-use"
     /// While the walkthrough scrolls back itself, when the jump to the newest is expected
-    private var scrolledBackOnPurpose = false
+    var scrolledBackOnPurpose = false
     /// A prompt of hit points, which a game shows only in the world
-    private static let hitPoints = "\\d+/\\d+ ?hp|<\\d+hp|\\[\\d+/\\d+hp"
+    static let hitPoints = "\\d+/\\d+ ?hp|<\\d+hp|\\[\\d+/\\d+hp"
 
     @MainActor
     func testANewPlayersFirstUseOnRealGames() throws {
@@ -187,7 +188,7 @@ final class FirstUseUITests: UITestCase {
     /// Connects the game shown again, for its profile to log in. The connection may have ended already, by the game as
     /// it waited for a name or by a quit: Disconnect is then off.
     @MainActor
-    private func connectAnew(_ app: XCUIApplication) {
+    func connectAnew(_ app: XCUIApplication) {
         app.buttons["Game"].tap()
         let disconnect = app.collectionViews.buttons["Disconnect from \(Self.listedGame)"]
         XCTAssertTrue(disconnect.waitForExistence(timeout: 10), "no Disconnect in the game menu")
@@ -201,7 +202,7 @@ final class FirstUseUITests: UITestCase {
     }
 
     @MainActor
-    private func takeTheTour(_ app: XCUIApplication) {
+    func takeTheTour(_ app: XCUIApplication) {
         guard app.staticTexts["Welcome to Mudlet!"].waitForExistence(timeout: 15) else {
             note("No tour on the first game")
             return
@@ -224,7 +225,7 @@ final class FirstUseUITests: UITestCase {
     /// asks for the character's name, a password twice, whether to play as visually impaired (which turns colour off),
     /// then its class, subclass, race, sex and the like; anything this does not know fails the test with the game's
     /// text, which the attachments keep.
-    private var creationAnswers: [(asks: [String], answer: String)] {
+    var creationAnswers: [(asks: [String], answer: String)] {
         [
             (["password.*(again|retype|confirm|verify)", "(retype|confirm|verify).*password"], Self.password),
             (["password"], Self.password),
@@ -254,7 +255,7 @@ final class FirstUseUITests: UITestCase {
     }
 
     @MainActor
-    private func createCharacter(_ app: XCUIApplication) throws {
+    func createCharacter(_ app: XCUIApplication) throws {
         var asked = ""
         var refused = 0
         var unanswered = 0
@@ -293,12 +294,12 @@ final class FirstUseUITests: UITestCase {
 
     /// The answer to the newest line's question, or else to the lines before it: Aardwolf's explanations above a question
     /// name other choices ("turn off color" above whether to play as visually impaired)
-    private func answer(to text: String) -> String? {
+    func answer(to text: String) -> String? {
         let question = text.split(separator: "\n").last.map(String.init) ?? text
         return answer(matching: question) ?? answer(matching: text)
     }
 
-    private func answer(matching text: String) -> String? {
+    func answer(matching text: String) -> String? {
         let lower = text.lowercased()
         return creationAnswers.first { asks, _ in
             asks.contains { lower.range(of: $0, options: .regularExpression) != nil }
@@ -307,7 +308,7 @@ final class FirstUseUITests: UITestCase {
 
     /// In the world once the game answers `score` with the character's name, or shows a prompt of hit points
     @MainActor
-    private func inTheWorld(_ app: XCUIApplication) -> Bool {
+    func inTheWorld(_ app: XCUIApplication) -> Bool {
         let newest = newestText(app).lowercased()
         return newest.range(of: Self.hitPoints, options: .regularExpression) != nil
             || newest.contains("adventurers guild") || newest.contains("you are now")
@@ -317,7 +318,7 @@ final class FirstUseUITests: UITestCase {
     /// it (those before hold the name the profile sent, and any refusal of its password), or the game's newest lines end
     /// in its prompt of hit points
     @MainActor
-    private func loggedIn(_ app: XCUIApplication) -> Bool {
+    func loggedIn(_ app: XCUIApplication) -> Bool {
         sleep(10)
         for _ in 0..<3 {
             // Past a "press return" or the news a game shows first
@@ -342,7 +343,7 @@ final class FirstUseUITests: UITestCase {
     }
 
     @MainActor
-    private func walkWithThePad(_ app: XCUIApplication) {
+    func walkWithThePad(_ app: XCUIApplication) {
         // Down, so the keyboard leaves the pad room
         let hide = app.buttons["Hide the keyboard"]
         if hide.exists {
@@ -392,7 +393,7 @@ final class FirstUseUITests: UITestCase {
     }
 
     @MainActor
-    private func scrollBack(_ app: XCUIApplication) {
+    func scrollBack(_ app: XCUIApplication) {
         scrolledBackOnPurpose = true
         defer { scrolledBackOnPurpose = false }
         for _ in 0..<4 { send(app, "help") }
@@ -417,7 +418,7 @@ final class FirstUseUITests: UITestCase {
 
     /// iOS offers to keep a password typed into a password field in its own Passwords, in a sheet over the app
     @MainActor
-    private func declineSavingThePassword(_ app: XCUIApplication) {
+    func declineSavingThePassword(_ app: XCUIApplication) {
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         for _ in 0..<5 {
             for owner in [app, springboard] where owner.buttons["Not Now"].exists {
@@ -431,7 +432,7 @@ final class FirstUseUITests: UITestCase {
     }
 
     @MainActor
-    private func addByAddress(_ app: XCUIApplication) {
+    func addByAddress(_ app: XCUIApplication) {
         backToList(app)
         addAGame(app)
         let name = app.textFields["Name"]
@@ -462,7 +463,7 @@ final class FirstUseUITests: UITestCase {
     /// Typed into the input line as it settles: a game's echo off or on swaps the command line and the Password field a
     /// moment after its prompt, and a tap on a field on its way out gives neither the focus
     @MainActor
-    private func send(_ app: XCUIApplication, _ line: String) {
+    func send(_ app: XCUIApplication, _ line: String) {
         for _ in 0..<5 {
             guard let input = settledInput(app) else { break }
             input.tap()
@@ -477,13 +478,13 @@ final class FirstUseUITests: UITestCase {
     }
 
     /// What was sent, for a failure's message, which a public run shows: never the password
-    private func named(_ line: String) -> String {
+    func named(_ line: String) -> String {
         line == Self.password ? "the password" : line
     }
 
     /// The command line or the Password field, once the same one has shown for a second
     @MainActor
-    private func settledInput(_ app: XCUIApplication) -> XCUIElement? {
+    func settledInput(_ app: XCUIApplication) -> XCUIElement? {
         let fields = [app.textFields["Command"], app.secureTextFields["Password"]]
         let deadline = Date().addingTimeInterval(15)
         repeat {
@@ -500,7 +501,7 @@ final class FirstUseUITests: UITestCase {
     /// An item of the game's menu, looked for in the list UIKit shows a menu as: a lost connection's banner has a
     /// Reconnect of the same name
     @MainActor
-    private func menu(_ app: XCUIApplication, _ item: String) {
+    func menu(_ app: XCUIApplication, _ item: String) {
         app.buttons["Game"].tap()
         let button = app.collectionViews.buttons[item]
         XCTAssertTrue(button.waitForExistence(timeout: 10), "no \(item) in the game menu")
@@ -510,7 +511,7 @@ final class FirstUseUITests: UITestCase {
     /// The button back to the newest text: a count of the lines that came since, or none when the console left the
     /// newest with nothing new below
     @MainActor
-    private func jumpToNewest(_ app: XCUIApplication) -> XCUIElement {
+    func jumpToNewest(_ app: XCUIApplication) -> XCUIElement {
         app.buttons.matching(
             NSPredicate(format: "label ENDSWITH 'new lines' OR label ENDSWITH 'new line' OR label == 'Jump to newest'")
         ).firstMatch
@@ -519,7 +520,7 @@ final class FirstUseUITests: UITestCase {
     /// The game's newest lines on screen, joined, back at the newest first if the console has left them, as a player
     /// would tap the jump to them
     @MainActor
-    private func newestText(_ app: XCUIApplication, lines: Int = 6) -> String {
+    func newestText(_ app: XCUIApplication, lines: Int = 6) -> String {
         let jump = jumpToNewest(app)
         if jump.exists && !scrolledBackOnPurpose {
             note("The console left the newest text by itself: \(jump.label)")
@@ -535,7 +536,7 @@ final class FirstUseUITests: UITestCase {
     /// The console's lines on screen, read in one snapshot: asked for one by one, a line the game pushes away while
     /// they are read fails the test, and each takes a third of a second
     @MainActor
-    private func consoleLines(_ app: XCUIApplication) -> [String] {
+    func consoleLines(_ app: XCUIApplication) -> [String] {
         // A snapshot of a screen of a game's long lists can fail: tried again, then the lines asked for one by one
         var taken: XCUIElementSnapshot?
         for _ in 0..<3 where taken == nil {
@@ -566,7 +567,7 @@ final class FirstUseUITests: UITestCase {
     /// Whether one of the patterns comes in the newest lines, or in those after the command `sent` while it is on
     /// screen: the text from before it may match too
     @MainActor
-    private func waitForText(
+    func waitForText(
         _ app: XCUIApplication, _ patterns: [String], after sent: String? = nil, lines count: Int = 30,
         timeout: TimeInterval
     ) -> Bool {
@@ -587,7 +588,7 @@ final class FirstUseUITests: UITestCase {
     /// Until the game answers what was sent: the text changes at once with its echo, and an echo alone leaves the
     /// question the newest, to be answered twice
     @MainActor
-    private func waitForChange(_ app: XCUIApplication, from text: String, sent: String) {
+    func waitForChange(_ app: XCUIApplication, from text: String, sent: String) {
         let deadline = Date().addingTimeInterval(20)
         while Date() < deadline {
             let newest = newestText(app)
@@ -601,7 +602,7 @@ final class FirstUseUITests: UITestCase {
 
     /// Whether a line of the game's text ends in the command, as its echo does, on a line of its own or after a prompt,
     /// which may end without a space
-    private func endsIn(_ command: String, _ line: Substring) -> Bool {
+    func endsIn(_ command: String, _ line: Substring) -> Bool {
         let shown = line.lowercased().trimmingCharacters(in: .whitespaces)
         guard !command.isEmpty, shown.hasSuffix(command.lowercased()) else { return false }
         return shown.dropLast(command.count).last.map { !$0.isLetter && !$0.isNumber } ?? true
@@ -609,15 +610,15 @@ final class FirstUseUITests: UITestCase {
 
     /// A screenshot and the game's text on screen, numbered in the walkthrough's order
     @MainActor
-    private func shot(_ app: XCUIApplication, _ name: String) {
+    func shot(_ app: XCUIApplication, _ name: String) {
         step += 1
-        let label = String(format: "first-use-%02d-%@", step, name)
+        let label = String(format: "\(walk)-%02d-%@", step, name)
         screenshot(app, named: label)
         keepText(app, label)
     }
 
     @MainActor
-    private func keepText(_ app: XCUIApplication, _ name: String) {
+    func keepText(_ app: XCUIApplication, _ name: String) {
         let lines = consoleLines(app)
         guard !lines.isEmpty else { return }
         let text = XCTAttachment(string: lines.joined(separator: "\n"))
@@ -628,10 +629,10 @@ final class FirstUseUITests: UITestCase {
 
     /// What a player would find odd, kept for the run's reader without failing it
     @MainActor
-    private func note(_ text: String) {
-        print("first use: \(text)")
+    func note(_ text: String) {
+        print("walk \(walk) \(step): \(text)")
         let attachment = XCTAttachment(string: text)
-        attachment.name = String(format: "first-use-note-%02d.txt", step)
+        attachment.name = String(format: "\(walk)-note-%02d.txt", step)
         attachment.lifetime = .keepAlways
         add(attachment)
     }

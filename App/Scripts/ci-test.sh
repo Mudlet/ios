@@ -28,6 +28,14 @@ mkdir -p "build/screenshots/$name"
 # FakeGameServer)
 TEST_RUNNER_MUDLET_FAKE_GAME_PORT=$(scripts/start-fake-game.sh "build/$name-fake-game.log")
 export TEST_RUNNER_MUDLET_FAKE_GAME_PORT
+mkdir -p "build/walk/$name"
+walk=$PWD/build/walk/$name
+python3 -u App/Scripts/walk-mud.py "$walk/game.log" > "$walk/ports" 2>&1 &
+walk_pid=$!
+for _ in $(seq 100); do grep -q '^game ' "$walk/ports" && break; sleep 0.1; done
+cat "$walk/ports"
+read -r _ TEST_RUNNER_WALK_GAME_PORT _ TEST_RUNNER_WALK_CONTROL_PORT < <(grep '^game ' "$walk/ports")
+export TEST_RUNNER_WALK_GAME_PORT TEST_RUNNER_WALK_CONTROL_PORT TEST_RUNNER_WALK_LOG=$walk/app.log
 touches_pid=
 stop_touches() {
   if [ -n "$touches_pid" ]; then
@@ -35,7 +43,7 @@ stop_touches() {
     touches_pid=
   fi
 }
-trap 'stop_touches; kill "$(cat "build/$name-fake-game.log.pid")" 2> /dev/null || true' EXIT
+trap 'stop_touches; kill "$walk_pid" 2> /dev/null || true; kill "$(cat "build/$name-fake-game.log.pid")" 2> /dev/null || true' EXIT
 
 # The simulator booted before the tests: a run of UI tests alone would otherwise boot it in its first launch, which
 # XCTest gives up on after about a minute ("Timed out while launching application")
@@ -64,7 +72,7 @@ status=0
 # stuck one fails, and the runner is restarted for the rest, where without a limit it waits out the step's own time
 xcodebuild test-without-building -project Mudlet.xcodeproj -scheme Mudlet -destination "$destination" \
   -derivedDataPath build/DerivedData -resultBundlePath "$result" ${only[@]+"${only[@]}"} \
-  -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 900 2>&1 \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 2700 -maximum-test-execution-time-allowance 2700 2>&1 \
   | tee "build/$name.log" | xcbeautify --renderer github-actions || status=$?
 
 stop_touches

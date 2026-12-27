@@ -368,6 +368,9 @@ final class GameSession: IFrontend {
         lines.append(
             ConsoleLine(id: linesAdded, text: text, runs: runs, isPrompt: isPrompt, lineId: lineId, time: time))
         linesAdded += 1
+        #if DEBUG
+            WalkProbe.line(text)
+        #endif
         trimLines()
         onLine?(text)
         // Now and then, as each look at the lines goes through all of them
