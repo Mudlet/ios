@@ -186,6 +186,7 @@ jobs:
       commit: ${{ steps.decide.outputs.commit }}
       branch: ${{ steps.decide.outputs.branch }}
       device: ${{ steps.decide.outputs.device }}
+      failing: ${{ steps.decide.outputs.failing }}
     steps:
       # The whole history: fetch-engine.sh compares each engine's commit's Engine/bridge with the one tested
       - uses: actions/checkout@v7
@@ -281,10 +282,12 @@ jobs:
           # "passed", "failed" or, unless every test ran, "incomplete", and whether the app has changed since. False
           # when the app is as both devices last ran it, in the runs ui_run names, with ui_result "passed" or "failed".
           # ui-summary's Summary step tells, and names the device: a shard that timed out, or failed before its tests,
-          # has only "failure" for a conclusion, as one whose tests failed
-          declare -A ui_run ui_result
+          # has only "failure" for a conclusion, as one whose tests failed. Into FAILING, the other device's last run,
+          # if it did not pass, or not run every test, on the app as it is
+          declare -A ui_run ui_result ui_last
+          FAILING=
           ui_turn() {
-            local runs run sha ran device result changed tried=
+            local runs run sha ran device result changed tried="" other=iphone
             runs=$(github "repos/$GITHUB_REPOSITORY/actions/workflows/app.yml/runs?branch=main&status=completed&per_page=100" \
               --jq '.workflow_runs[] | select((.event == "schedule" or .event == "workflow_dispatch")
                 and .head_repository.full_name == env.GITHUB_REPOSITORY) | "\(.id) \(.head_sha)"') || exit 1
@@ -302,6 +305,7 @@ jobs:
               changed=changed
               ui_changed "$sha" "$1" || changed=same
               tried+="$device $result $changed"$'\n'
+              [ -n "${ui_last[$device]:-}" ] || ui_last[$device]="$run $result $changed"
               [ "$result" = incomplete ] || [ -n "${ui_run[$device]:-}" ] && continue
               ui_run[$device]=$run ui_result[$device]=$result
               [ ${#ui_run[@]} -lt 2 ] || break
@@ -309,9 +313,14 @@ jobs:
             device=$(printf '%s' "$tried" | python3 App/Scripts/ui-test-shards.py --turn) || exit 1
             [ "$device" != none ] || return 1
             DEVICE=$device
+            [ "$DEVICE" = ipad ] || other=ipad
+            read -r run result changed <<< "${ui_last[$other]:-}"
+            if [ "$changed" = same ] && [ "$result" != passed ]; then
+              FAILING="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run ($other, $result)"
+            fi
           }
           decide() {
-            { echo "test=$1"; echo "commit=$2"; echo "branch=$3"; echo "device=$DEVICE"; } >> "$GITHUB_OUTPUT"
+            { echo "test=$1"; echo "commit=$2"; echo "branch=$3"; echo "device=$DEVICE"; echo "failing=${FAILING:-}"; } >> "$GITHUB_OUTPUT"
             exit 0
           }
           # The test job skipped reads as passed: the reason is said where the run's page shows it
@@ -580,7 +589,7 @@ jobs:
     runs-on: macos-26
     # A pull request's unit tests and MudletCore take about 20 minutes; main's add the .ipa; the UI tests named in a run
     # by hand take as long as they are, and all of them over four hours on an iPad in December 2026
-    timeout-minutes: ${{ github.event_name == 'pull_request' && 75 || inputs.only-testing != '' && 340 || 120 }}
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 75 || inputs.only-testing != '' && 355 || 120 }}
     permissions:
       contents: read
       # scripts/fetch-engine.sh reads the Engine workflow's artifacts
@@ -658,7 +667,7 @@ jobs:
       # After the .ipa, whose failure leaves the tests to run
       - name: Tests on an ${{ needs.when.outputs.device == 'ipad' && 'iPad' || 'iPhone' }}
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: ${{ inputs.only-testing != '' && 300 || 25 }}
+        timeout-minutes: ${{ inputs.only-testing != '' && 320 || 25 }}
         env:
           ONLY_TESTING: ${{ inputs.only-testing || 'MudletTests' }}
           DEVICE: ${{ needs.when.outputs.device }}
@@ -848,6 +857,24 @@ jobs:
 
   # The shards' results in one summary, and their tests' times in the artifact ui-test-timings, which replaces
   # App/Scripts/ui-test-timings.json when the shards drift apart
+  # Red until the other device's tests pass or the app changes: one device passing would otherwise turn main's newest run
+  # green over the other's failures. A job of its own, as "when" reads ui-summary's result as this device's
+  ui-other-device:
+    needs: when
+    if: needs.when.outputs.failing != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: The other device's last run
+        env:
+          FAILING: ${{ needs.when.outputs.failing }}
+        run: |
+          text="Main's UI tests did not all pass when they last ran on the other device, and the app's sources have not changed since: $FAILING"
+          echo "::error::$text"
+          { echo "### The other device's UI tests did not all pass"; echo; echo "$text"; } >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+
   ui-summary:
     needs: [when, ui]
     if: ${{ !cancelled() && needs.ui.result != 'skipped' }}
