@@ -112,13 +112,21 @@ final class ProfilesUITests: UITestCase {
         XCTAssertTrue(name.waitForExistence(timeout: 10))
         enter("Test Game", in: name)
         head.press(forDuration: 0.1, thenDragTo: foot)
-        // As long as it takes to go
-        Thread.sleep(forTimeInterval: 2)
-        XCTAssertTrue(bar.exists, "what was typed is kept")
+        let question = app.alerts["Discard your changes?"]
+        XCTAssertTrue(question.waitForExistence(timeout: 5), "what was typed is asked about")
+        screenshot(app, named: "editor-swiped-down-with-changes")
+        try audit(app)
+        question.buttons["Keep Editing"].tap()
+        XCTAssertTrue(question.waitForNonExistence(timeout: 5))
         XCTAssertEqual(name.value as? String, "Test Game")
-        screenshot(app, named: "editor-kept-after-a-swipe-down")
-        app.buttons["Cancel"].tap()
-        XCTAssertTrue(bar.waitForNonExistence(timeout: 5), "Cancel closes it")
+        head.press(forDuration: 0.1, thenDragTo: foot)
+        XCTAssertTrue(question.waitForExistence(timeout: 5), "asked each time")
+        question.buttons["Discard Changes"].tap()
+        XCTAssertTrue(bar.waitForNonExistence(timeout: 5), "Discard closes it")
+        // The start screen knows that it went
+        addAGame(app)
+        XCTAssertTrue(bar.waitForExistence(timeout: 10))
+        XCTAssertNotEqual(name.value as? String, "Test Game")
     }
 
     @MainActor

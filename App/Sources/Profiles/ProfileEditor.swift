@@ -22,6 +22,7 @@ struct ProfileEditor: View {
     @State private var diagonalsHeld: Bool
     @State private var refusal: String?
     @State private var askingDelete = false
+    @State private var askingDiscard = false
     @State private var askingCopy: CopyRequest?
     /// The new game this editor saved, though what came after failed
     @State private var savedAs: String?
@@ -353,8 +354,20 @@ struct ProfileEditor: View {
             }
             .closeGameQuestion($closing, close: close)
             .staysForAGame(typed: held)
-            // A swipe down would lose it without a word, where Cancel is asked for by name
-            .interactiveDismissDisabled(typed)
+            // A swipe down can be meant for the list, where Cancel is asked for by name
+            .refusesSwipe(while: typed) { askingDiscard = true }
+            // An alert, as nothing was tapped for an iPad's popover to point at
+            .alert(Text(.editorDiscardTitle), isPresented: $askingDiscard) {
+                Button(role: .destructive) {
+                    dismiss()
+                } label: {
+                    Text(.editorDiscard)
+                }
+                Button(role: .cancel) {
+                } label: {
+                    Text(.editorKeepEditing)
+                }
+            }
         }
     }
 
