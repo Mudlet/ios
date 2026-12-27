@@ -198,6 +198,21 @@ final class ScreensUITests: UITestCase {
     }
 
     @MainActor
+    func testTheSheetOfARoomsDetails() throws {
+        try checkScreen(uiTestScreen: "mapRoomDetails", ready: "Symbol")
+    }
+
+    @MainActor
+    func testTheSheetOfARoomsExits() throws {
+        try checkScreen(uiTestScreen: "mapRoomExits", ready: "Exits of")
+    }
+
+    @MainActor
+    func testTheSheetOfAnAreasName() throws {
+        try checkScreen(uiTestScreen: "mapRoomArea", ready: "Area name")
+    }
+
+    @MainActor
     func testTheMapDownloadedByItself() throws {
         try checkScreen(uiTestScreen: "mapAutoDownload", ready: "No map yet")
     }
