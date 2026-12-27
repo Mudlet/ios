@@ -593,10 +593,21 @@ final class ScriptDesignsUITests: UITestCase {
         seconds.tap()
         seconds.typeText("2")
         waitForText("2", in: seconds)
-        app.textFields["Minutes"].tap()
-        app.textFields["Minutes"].typeText("15")
-        waitForText("15", in: app.textFields["Minutes"])
+        // An iPad's number pad floats over the rows above the field; a tap outside it puts it away
+        func showAgain(_ field: XCUIElement) {
+            guard UIDevice.current.userInterfaceIdiom == .pad, !field.isHittable else { return }
+            // At a point, as nothing but the pad is hittable while it is there
+            app.staticTexts["Command"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).tap()
+            let shown = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: field)
+            XCTAssertEqual(XCTWaiter.wait(for: [shown], timeout: 5), .completed, "the number pad stayed over it")
+        }
+        let minutes = app.textFields["Minutes"]
+        showAgain(minutes)
+        minutes.tap()
+        minutes.typeText("15")
+        waitForText("15", in: minutes)
         // Come back to, it is replaced whole
+        showAgain(seconds)
         seconds.tap()
         seconds.typeText("30")
         waitForText("30", in: seconds)
