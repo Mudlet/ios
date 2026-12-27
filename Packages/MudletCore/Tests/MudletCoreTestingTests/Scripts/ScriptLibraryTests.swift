@@ -418,6 +418,18 @@ import Testing
         #expect(library.notices.isEmpty)
     }
 
+    @Test func aDraftChangesTheLuaOnlyWhereItsLuaDiffers() throws {
+        library.open(hitKey)
+        #expect(!library.changesLua(hitKey))
+        var draft = try #require(library.item(hitKey))
+        draft.name = "Hit"
+        library.edit(draft)
+        #expect(!library.changesLua(hitKey))
+        try engine.editScriptItem(.trigger, item: hit, fields: ["script": .string("one\ntwo")])
+        library.open(hitKey)
+        #expect(library.changesLua(hitKey), "the draft keeps the Lua it began with")
+    }
+
     @Test func theEnginesSearchIsKeptWithWhatItWasAsked() {
         library.ask(.trigger)
         library.search("hit", options: .init())

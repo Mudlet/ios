@@ -6,6 +6,8 @@ enum ScriptRoute: Hashable {
     /// A kind's items in a folder, or in an item that holds others; 0 for the top level
     case folder(ScriptItemKind, Int)
     case item(ScriptItemKey)
+    /// An item's page, at a line of its Lua, as from the error console
+    case lua(ScriptItemKey, line: Int)
     /// A part of an item, in the Recipes design, over the item's own page; line is its Lua's to go to
     case recipe(ScriptItemKey, RecipePart, line: Int?)
     case variables
@@ -13,6 +15,14 @@ enum ScriptRoute: Hashable {
     /// The page that makes a trigger from a line of the game's text, with the game's recent lines as they were when
     /// the line's menu opened it
     case triggerFromLine(String, recent: [String])
+
+    /// Whether it is the page of key's item, at a line or not
+    func isPage(of key: ScriptItemKey) -> Bool {
+        switch self {
+        case .item(key), .lua(key, _): true
+        default: false
+        }
+    }
 }
 
 extension [ScriptRoute] {
@@ -22,7 +32,7 @@ extension [ScriptRoute] {
     mutating func leave(_ gone: (ScriptItemKey) -> Bool) -> Bool {
         let at = firstIndex { route in
             switch route {
-            case .item(let key), .recipe(let key, _, _): gone(key)
+            case .item(let key), .lua(let key, _), .recipe(let key, _, _): gone(key)
             case .folder(let kind, let id): id != 0 && gone(ScriptItemKey(kind, id))
             case .variables, .errors, .triggerFromLine: false
             }
@@ -30,6 +40,13 @@ extension [ScriptRoute] {
         guard let at else { return false }
         removeSubrange(at...)
         return true
+    }
+
+    /// Has the last page be the item's, in place of a line of its Lua or, in Recipes, a part of it over the item's own:
+    /// another design's page would go to the line again, or has no such part
+    mutating func leaveLine() {
+        if case .recipe = last { removeLast() }
+        if case .lua(let key, _) = last { self[count - 1] = .item(key) }
     }
 }
 
@@ -93,17 +110,21 @@ struct ScriptLibraryView: View {
             }
             .onAppear {
                 for kind in ScriptItemKind.allCases { library.ask(kind) }
-                unfoldItemOpened()
+                openAsDesigned()
             }
-            .onChange(of: path) { unfoldItemOpened() }
+            .onChange(of: path) { old, now in
+                // Not as the library goes into a folder beside a page open, which would be made again
+                if now.last != old.last { openAsDesigned() }
+            }
             .onChange(of: [roomBeside, path.besideLibrary.isEmpty], initial: true) {
                 if besideKept == nil || path.besideLibrary.isEmpty { besideKept = roomBeside }
             }
             .onChange(of: design) {
                 // Picked with a page open beside the library, which One page would have over its list
-                guard design == .onePage, !path.isEmpty else { return }
-                unfoldItemOpened()
-                path = []
+                guard !path.isEmpty else { return }
+                path.leaveLine()
+                openAsDesigned()
+                if design == .onePage { path = [] }
             }
             .onChange(of: library.notices.last) {
                 // Beside the library, or its list, an item stays in reach while its delete can still be undone
@@ -135,7 +156,7 @@ struct ScriptLibraryView: View {
                             Text(.scriptsPick)
                         }
                     )
-                    .navigationDestination(for: ScriptRoute.self) { withNotices(page($0)).id($0) }
+                    .navigationDestination(for: ScriptRoute.self) { withNotices(page($0), isList: $0.isList).id($0) }
                 }
             }
             .navigationSplitViewStyle(.balanced)
@@ -240,7 +261,7 @@ struct ScriptLibraryView: View {
                 .navigationDestination(for: ScriptRoute.self) { route in
                     ofLibrary(
                         withNotices(
-                            page(route), shown: !beside, strip: route.isFolder ? .foot : nil, isList: route.isFolder))
+                            page(route), shown: !beside, strip: route.isFolder ? .foot : nil, isList: route.isList))
                 }
         }
         .background {
@@ -287,12 +308,8 @@ struct ScriptLibraryView: View {
         switch route {
         case .folder(let kind, let parent):
             ScriptFolderView(library: library, kind: kind, parent: parent, path: inLibrary, recipes: design == .recipes)
-        case .item(let key):
-            if design == .workbench {
-                WorkbenchItemView(library: library, key: key, path: opened) { dismiss() }
-            } else {
-                ScriptItemView(library: library, key: key, path: opened, recipes: design == .recipes) { dismiss() }
-            }
+        case .item(let key): itemPage(key)
+        case .lua(let key, let line): itemPage(key, line: line)
         case .recipe(let key, let part, let line):
             RecipePartView(library: library, key: key, part: part, path: opened, opensAt: line) { dismiss() }
                 .id(route)
@@ -309,16 +326,54 @@ struct ScriptLibraryView: View {
         }
     }
 
-    // One page has no page for an item: one opened from the error console, a line of the game's text or the game screen
-    // unfolds in the list
-    private func unfoldItemOpened() {
-        // One that is gone keeps the page that says so
-        guard design == .onePage, case .item(let key) = path.last,
-            library.lists[key.kind]?.contains(where: { $0.id == key.id }) == true
-        else { return }
-        path = []
-        // A folder too, as its Lua may be what raised the error
-        onePage.show(key, in: library, unfoldsFolder: true)
+    @ViewBuilder
+    private func itemPage(_ key: ScriptItemKey, line: Int? = nil) -> some View {
+        if design == .workbench {
+            WorkbenchItemView(library: library, key: key, path: opened, opensAt: line) { dismiss() }
+        } else {
+            ScriptItemView(library: library, key: key, path: opened, recipes: design == .recipes, opensAt: line) {
+                dismiss()
+            }
+        }
+    }
+
+    /// Takes an item opened from the error console, a line of the game's text or the game screen to where the design has
+    /// it. One page has no page for an item, which unfolds in the list, and Recipes has the Lua on a page of its own
+    private func openAsDesigned() {
+        let key: ScriptItemKey
+        var line: Int?
+        switch path.last {
+        case .item(let opened): key = opened
+        case .lua(let opened, let at): (key, line) = (opened, at)
+        default: return
+        }
+        // A script may have made it since its kind was listed
+        if !library.isListed(key) { library.ask(key.kind) }
+        if line != nil {
+            // The line is of the Lua that ran: read again, and in a draft of it the line can be another
+            library.open(key)
+            if library.changesLua(key) {
+                line = nil
+                path.leaveLine()
+            }
+        }
+        // One that is gone keeps the page that says so, and one whose delete can be undone its own
+        guard let item = library.lists[key.kind]?.first(where: { $0.id == key.id }) else {
+            path.leaveLine()
+            return
+        }
+        switch design {
+        case .onePage:
+            path = []
+            // A folder too, as its Lua may be what raised the error
+            onePage.show(key, in: library, unfoldsFolder: true, line: line)
+        case .recipes:
+            // A folder's page is the current design's, with its Lua on it
+            guard let line, !item.folder else { return }
+            path.removeLast()
+            path += [.item(key), .recipe(key, .then, line: line)]
+        case .current, .workbench: break
+        }
     }
 
     // As what the search found does

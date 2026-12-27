@@ -251,6 +251,10 @@
             },
             "mapFile": { context in mapFile(context) },
             "scripts": { context in scripts(context) },
+            "scriptsErrors": { context in scriptsErrors(context, design: .current) },
+            "scriptsErrorsWorkbench": { context in scriptsErrors(context, design: .workbench) },
+            "scriptsErrorsOnePage": { context in scriptsErrors(context, design: .onePage) },
+            "scriptsErrorsRecipes": { context in scriptsErrors(context, design: .recipes) },
             "scriptsWorkbench": { context in scripts(context, design: .workbench) },
             "scriptsWorkbenchItem": { context in scripts(context, design: .workbench, atItem: true) },
             "scriptsOnePage": { context in scripts(context, design: .onePage) },
@@ -556,7 +560,7 @@
         /// with moves, its triggers have more to move among
         static func scripts(
             _ context: Context, design: ScriptEditorDesign? = nil, atItem: Bool = false,
-            part: RecipePart? = nil, moves: Bool = false, at start: [ScriptRoute] = []
+            part: RecipePart? = nil, moves: Bool = false, errors: ErrorConsole? = nil, at start: [ScriptRoute] = []
         ) -> AnyView {
             // Once an engine, so the library's own row can change it back: the host calls this again as its view
             // updates, and the in-process checks make an engine for each way they show the screen
@@ -574,10 +578,22 @@
             return AnyView(
                 ScriptLibraryView(
                     library: ScriptLibrary(engine: engine), variables: LuaVariables(engine: engine),
-                    errors: ErrorConsole(engine: engine), start: start
+                    errors: errors ?? ErrorConsole(engine: engine), start: start
                 )
                 .environment(\.scriptsGame, context.game)
                 .environment(context.engine))
+        }
+
+        /// The script library in design, with an error at line 30 of the Lua of "You hit"
+        static func scriptsErrors(_ context: Context, design: ScriptEditorDesign) -> AnyView {
+            let engine = context.game.engine
+            seedScripts(engine, lua: (1...40).map { "echo('line \($0)')" }.joined(separator: "\n"))
+            let errors = ErrorConsole(engine: engine)
+            let hit = (engine as? FakeEngine)?.scripts.items[.trigger]?.first { $0.name == "You hit" }
+            errors.entryAdded(
+                ErrorConsoleEntry(
+                    n: 1, object: "You hit", message: "a nil value", kind: "trigger", item: hit?.id ?? 0, line: 30))
+            return scripts(context, design: design, errors: errors)
         }
 
         // The map in front, under the game's title, as in the app
@@ -608,7 +624,7 @@
 
         // A folder of triggers with one in it, once: the host calls the screen's closure again each time it updates. With
         // moves, two more triggers after it, then the folder a package came in and a module's
-        static func seedScripts(_ engine: any IEngine, moves: Bool = false) {
+        static func seedScripts(_ engine: any IEngine, moves: Bool = false, lua: String = "echo('hit')") {
             guard let fake = engine as? FakeEngine, fake.scripts.items.isEmpty else { return }
             fake.scripts.luaCheck = { code in
                 let open = code.count { $0 == "(" }
@@ -617,7 +633,7 @@
             let combat = fake.scripts.put(ScriptItem(id: 0, name: "Combat", folder: true, details: .trigger(.init())))
             fake.scripts.put(
                 ScriptItem(
-                    id: 0, parent: combat, name: "You hit", script: "echo('hit')",
+                    id: 0, parent: combat, name: "You hit", script: lua,
                     details: .trigger(.init(patterns: [TriggerPattern("You hit", .startOfLine)]))))
             guard moves else { return }
             for name in ["Greet", "Wave"] {

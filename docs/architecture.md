@@ -465,7 +465,8 @@ which keeps it, `TriggerFromLineView` a trigger made from a line of the game (a 
 laying them out in rows), and `ScriptNoticeBar` the notices with their Undo, read out by VoiceOver. The Lua field's
 completions come from `LuaFunctions.json`, Android's copy of Mudlet's `lua-function-list.json`. `GameSession` keeps the
 three models for its profile, and passes on the error console's entries, so they and the count of errors not seen are
-kept while the library is closed. The game screen presents the library over the whole screen, as Android's, from its
+kept while the library is closed. An error that names a line of an item's Lua opens the item with the cursor there
+(`ScriptRoute.lua`), where Android's opens the item and desktop's console is text alone. The game screen presents the library over the whole screen, as Android's, from its
 title bar's Scripts button, before the map's, and from the Game menu's Scripts item with Command-E, desktop Mudlet's key
 on macOS. A line's Make a trigger from this line opens the library with the trigger page over it
 (`ScriptRoute.triggerFromLine`, holding the game's lines as they were then), and Make puts the trigger's page in its

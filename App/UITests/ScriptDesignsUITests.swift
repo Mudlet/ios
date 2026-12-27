@@ -393,6 +393,83 @@ final class ScriptDesignsUITests: UITestCase {
         screenshot(app, named: "new-button")
     }
 
+    @MainActor
+    func testAnErrorOpensItsLineInTheCurrentDesign() throws { try openTheErrorsLine(design: "") }
+
+    @MainActor
+    func testAnErrorOpensItsLineInWorkbench() throws { try openTheErrorsLine(design: "Workbench") }
+
+    @MainActor
+    func testAnErrorOpensItsLineInOnePage() throws { try openTheErrorsLine(design: "OnePage") }
+
+    @MainActor
+    func testAnErrorOpensItsLineInRecipes() throws { try openTheErrorsLine(design: "Recipes") }
+
+    /// Opens an error of line 30 of 40 from the error console: the cursor is there, and the line over the keys
+    @MainActor
+    private func openTheErrorsLine(design: String) throws {
+        let app = launch(["-uiTestScreen", "scriptsErrors\(design)"])
+        for row in ["Error Console", "Error at"] {
+            let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", row)).firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 30), row)
+            tapOnceStill(button)
+        }
+        let lua = app.textViews["Lua"]
+        XCTAssertTrue(lua.waitForExistence(timeout: 10), "the Lua is on the screen")
+        let bracket = app.buttons["("]
+        XCTAssertTrue(bracket.waitForExistence(timeout: 10), "the Lua has the cursor")
+        Thread.sleep(forTimeInterval: 1)
+        screenshot(app, named: "error-line-\(design)")
+        XCTAssertTrue(cursorShows(app, over: bracket), "the cursor is in view, over the keys")
+        app.typeText("x")
+        let lines = (lua.value as? String ?? "").components(separatedBy: "\n")
+        XCTAssertEqual(lines.dropFirst(29).first, "xecho('line 30')", "the cursor is on the line")
+        guard design == "OnePage" else { return }
+        // The item is unfolded, and its Lua there, as another error of it opens
+        app.swipeDown()
+        scrollEitherWay(to: app.buttons["Error Console"], in: app)
+        for row in ["Error Console", "Error at"] {
+            tapOnceStill(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", row)).firstMatch)
+        }
+        XCTAssertTrue(bracket.waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 2)
+        screenshot(app, named: "error-line-again")
+        XCTAssertTrue(cursorShows(app, over: bracket), "and again")
+    }
+
+    /// Whether the Lua's cursor is drawn between the title bar and keys, in one of a few pictures as it blinks: a frame
+    /// says nothing of what lies over it. It is the one upright line there in a colour, as the text and its numbers are
+    /// grey
+    @MainActor
+    private func cursorShows(_ app: XCUIApplication, over keys: XCUIElement) -> Bool {
+        let bar = app.navigationBars.firstMatch.frame.maxY
+        let foot = keys.frame.minY
+        for _ in 0..<8 {
+            let picture = app.screenshot().image
+            guard let image = picture.cgImage else { return false }
+            let scale = CGFloat(image.height) / app.frame.height
+            let part = CGRect(x: 0, y: bar * scale, width: 120 * scale, height: (foot - bar) * scale).integral
+            guard let crop = image.cropping(to: part),
+                let context = CGContext(
+                    data: nil, width: crop.width, height: crop.height, bitsPerComponent: 8, bytesPerRow: crop.width * 4,
+                    space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            else { return false }
+            context.draw(crop, in: CGRect(x: 0, y: 0, width: crop.width, height: crop.height))
+            guard let pixels = context.data?.assumingMemoryBound(to: UInt8.self) else { return false }
+            for x in 0..<crop.width {
+                var run = 0
+                for y in 0..<crop.height {
+                    let at = (y * crop.width + x) * 4
+                    let colour = [pixels[at], pixels[at + 1], pixels[at + 2]]
+                    run = colour.max()! - colour.min()! > 60 ? run + 1 : 0
+                    if CGFloat(run) >= 15 * scale { return true }
+                }
+            }
+            Thread.sleep(forTimeInterval: 0.3)
+        }
+        return false
+    }
+
     /// The one audit of the library's notice, which `audit` elsewhere waits to see gone
     @MainActor
     func testTheSavedNoticeOverTheLibrary() throws {

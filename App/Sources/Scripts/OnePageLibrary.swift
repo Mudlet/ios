@@ -58,6 +58,11 @@ struct OnePageLibrary: View {
             .onChange(of: gone) {
                 if gone { place.tellGone(in: library) }
             }
+            .onChange(of: place.line, initial: true) { _, line in
+                guard line != nil else { return }
+                // To the Lua, which goes to the line, and VoiceOver with it, once the list has made its row
+                Task { @MainActor in list.scrollTo(LuaField.row, anchor: .top) }
+            }
             .onChange(of: place.target, initial: true) { _, target in
                 guard let target else { return }
                 place.target = nil
@@ -265,7 +270,7 @@ private struct OnePageItem: View {
             ScriptModuleNote(moves: moves)
             ScriptKindFields(item: binding, siblings: library.lists[key.kind] ?? [], triggerOptions: false)
             if !library.isButtonPackage(key) {
-                LuaField(code: binding.script, problem: library.luaProblem(key))
+                LuaField(code: binding.script, problem: library.luaProblem(key), line: $place.line)
             }
             if key.kind == .trigger {
                 Section {

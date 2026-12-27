@@ -35,6 +35,18 @@ import Testing
         #expect(path.isEmpty)
     }
 
+    @Test func anotherDesignOpensTheItemAndNotALineOrAPartOfIt() {
+        let key = ScriptItemKey(.trigger, 2)
+        for last in [[hit], [.lua(key, line: 30)], [hit, .recipe(key, .then, line: 30)]] as [[ScriptRoute]] {
+            var path = [triggers, .errors] + last
+            path.leaveLine()
+            #expect(path == [triggers, .errors, hit])
+        }
+        var path = [triggers, .errors]
+        path.leaveLine()
+        #expect(path == [triggers, .errors])
+    }
+
     @Test func aFolderGoneTakesOnlyItsOwnFromBesideIt() {
         let combatKey = ScriptItemKey(.trigger, 1)
         var other = [triggers, combat, heal]

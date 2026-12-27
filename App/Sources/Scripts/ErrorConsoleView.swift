@@ -4,7 +4,7 @@ import UIKit
 
 /// The profile's error console (Android's ErrorConsoleScreen): each Lua error, printError() and debugc() its scripts
 /// raised since it loaded or was cleared, the newest at the foot, with what raised it. An entry whose item the library
-/// has opens that item's page. The list goes to each new one while its end is in view. Scrolled back, it stays where it
+/// has opens that item's page, at the line of its Lua where the entry names one. The list goes to each new one while its end is in view. Scrolled back, it stays where it
 /// is, and what comes is next to be read at its end. VoiceOver says each new error once while it shows, and of several
 /// how many came.
 struct ErrorConsoleView: View {
@@ -48,7 +48,7 @@ struct ErrorConsoleView: View {
             List(rows, id: \.n) { entry in
                 Group {
                     if let key = ErrorConsole.item(entry) {
-                        NavigationLink(value: ScriptRoute.item(key)) {
+                        NavigationLink(value: entry.line > 0 ? ScriptRoute.lua(key, line: entry.line) : .item(key)) {
                             EntryView(entry: entry)
                         }
                         .opensOnReturn()
