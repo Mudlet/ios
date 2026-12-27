@@ -151,10 +151,12 @@ final class ProfileTransferUITests: UITestCase {
             let form = app.navigationBars.matching(NSPredicate(format: "identifier BEGINSWITH 'New game'")).firstMatch
             XCTAssertTrue(form.waitForExistence(timeout: 10))
             let check = element(app.staticTexts, "A link filled this in.")
-            // Below the fold of an iPad's sheet at the largest text size; elsewhere there once the sheet has come up
-            _ = check.waitForExistence(timeout: 5)
-            scrollTo(check, in: app)
-            scrollEitherWay(to: check, in: app)
+            let isThere = check.waitForExistence(timeout: 5)
+            // Below the fold of an iPad's sheet at the largest text size, and only there
+            if !isThere, suffix == "-largest-text" {
+                scrollTo(check, in: app)
+                scrollEitherWay(to: check, in: app)
+            }
             XCTAssertTrue(check.exists)
             if suffix.isEmpty {
                 XCTAssertEqual(app.textFields["Address"].value as? String, "fake.example")
