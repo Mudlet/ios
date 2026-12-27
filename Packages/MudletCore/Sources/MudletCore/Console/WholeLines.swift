@@ -7,7 +7,7 @@
 public struct WholeLines {
     /// How many lines come before the oldest whole ones are let go: laying one out the other way makes its view again,
     /// so they go a few at a time
-    public static let batch = 100
+    nonisolated(unsafe) public static var batch = 100
 
     /// The whole lines' ids: as places among the lines they would move as the oldest are dropped or a script deletes one
     private var whole: Range<Int>?
