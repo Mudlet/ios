@@ -668,7 +668,11 @@ jobs:
           ONLY_TESTING: ${{ inputs.only-testing || 'MudletTests' }}
         run: |
           # shellcheck disable=SC2086
-          App/Scripts/ci-test.sh ipad "platform=iOS Simulator,name=iPad (A16),OS=$SIMULATOR_OS" $ONLY_TESTING
+          result=0
+          # shellcheck disable=SC2086
+          App/Scripts/ci-test.sh ipad "platform=iOS Simulator,name=iPad (A16),OS=$SIMULATOR_OS" $ONLY_TESTING || result=$?
+          App/Scripts/ci-test.sh tour "platform=iOS Simulator,name=iPad (A16),OS=$SIMULATOR_OS" MudletUITests/IPadTourUITests || result=$?
+          exit $result
 
       - name: Upload the screenshots
         if: success() || failure()
