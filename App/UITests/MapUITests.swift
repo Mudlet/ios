@@ -54,8 +54,10 @@ final class MapUITests: UITestCase {
         let map = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Small map of'")).firstMatch.frame
         let picture = app.screenshot().image
         let strip = CGRect(x: map.minX + 2, y: map.maxY + map.height * 0.7, width: map.width / 2, height: 40)
-            .applying(CGAffineTransform(scaleX: picture.scale, y: picture.scale))
-        let crop = UIImage(cgImage: try XCTUnwrap(picture.cgImage?.cropping(to: strip)))
+        // Drawn, as `cropping` gave nothing of the app's picture in run 52111760973
+        let crop = UIGraphicsImageRenderer(size: strip.size).image { _ in
+            picture.draw(at: CGPoint(x: -strip.minX, y: -strip.minY))
+        }
         XCTAssertEqual(Self.contrast(in: crop), 1, "the panel goes on below its controls")
     }
 
