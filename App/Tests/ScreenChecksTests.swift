@@ -381,6 +381,44 @@ struct ScreenChecksTests {
         #expect(edit.value == (editing ? "1" : "0"))
     }
 
+    private func survey(_ name: String, _ view: some View) async throws {
+        let (elements, _) = try await ScreenHost.show(view, .plain)
+        let fields = elements.filter(\.textEntry)
+        for field in fields { print("survey: \(name): label '\(field.label)' value '\(field.value)' \(field.frame)") }
+        if fields.isEmpty { print("survey: \(name): no field") }
+        #expect(!fields.contains { $0.label.isEmpty }, "\(name): \(fields.map(\.value))")
+    }
+
+    @Test(arguments: SettingsPage.allCases)
+    func surveySettings(_ page: SettingsPage) async throws {
+        let context = try ScreenHost.context()
+        for owner in ["game", "app"] {
+            let settings: any SettingsOwner = owner == "game" ? context.game.settings : context.engine.settings
+            try await survey(
+                "\(page) \(owner)",
+                NavigationStack { SettingsPageView(page: page, owner: settings) }.environment(context.engine)
+                    // Every row of a page made at once
+                    .frame(height: 4000))
+        }
+    }
+
+    @Test func surveyOthers() async throws {
+        let context = try ScreenHost.context()
+        try await survey("colourDialog", try #require(UITestScreens.screens["colourDialog"])(context))
+        try await survey(
+            "command line",
+            VStack {
+                heading
+                WindowCommandLineView(session: context.game.scriptWindows, name: "chat")
+            })
+        try await survey(
+            "alert",
+            heading.alert(Text(verbatim: "Install from URL"), isPresented: .constant(true)) {
+                TextField(text: .constant("https://a.example")) { Text(verbatim: "Address") }
+                Button("Install") {}
+            })
+    }
+
     // Each field's name stays beside what is in it, and VoiceOver says it once, as the field's own
     @Test(
         arguments: [
