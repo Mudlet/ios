@@ -265,7 +265,8 @@ struct ConsoleView: View {
     /// from the text's top it is, so lines put in above those being read would move them, and end a drag or an animated
     /// scroll somewhere else.
     private func text(_ rows: ConsoleRows) -> some View {
-        let whole = laidOut.whole.among(game.lines.lazy.map(\.id), following: following)
+        let whole = laidOut.whole.among(
+            game.lines.lazy.map(\.id), following: following, filling: (screen?.rows ?? 0) + 1)
         let older = game.lines[..<whole.lowerBound]
         if following {
             laidOut.holdSpace(
@@ -275,7 +276,7 @@ struct ConsoleView: View {
         laidOut.hasOlder = !older.isEmpty
         return VStack(alignment: .leading, spacing: 0) {
             olderLines(following ? older.prefix(0) : older, rows)
-                .frame(height: following || !spaceFits ? laidOut.space : nil, alignment: .bottom)
+                .frame(height: spaceHeld, alignment: .bottom)
             VStack(alignment: .leading, spacing: 0) {
                 rows.views(of: game.lines[whole])
             }
@@ -299,6 +300,9 @@ struct ConsoleView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Self.sidePadding / 2)
     }
+
+    /// The height held for the older lines, or nil while they take their own
+    private var spaceHeld: CGFloat? { following || !spaceFits ? laidOut.space : nil }
 
     private func olderLines(_ lines: ArraySlice<ConsoleLine>, _ rows: ConsoleRows) -> some View {
         ConsoleLineList(lines: lines, rewrites: game.rewrites, rows: rows)
@@ -381,7 +385,9 @@ struct ConsoleView: View {
     }
 
     private var scrolledTo: MouseSelection.ScrolledTo? {
-        wheelRoom.map { MouseSelection.ScrolledTo(offset: $0.offset, first: game.lines.first?.id) }
+        wheelRoom.map {
+            MouseSelection.ScrolledTo(offset: $0.offset, first: game.lines.first?.id, space: spaceHeld)
+        }
     }
 
     /// Selects from the line a drag of the mouse began on to the one it is over, each 16 ms until the button is let go,
@@ -664,8 +670,8 @@ private final class LaidOut {
     var whole = WholeLines()
     /// The space held for the lines older than the whole ones; nil until the newest line is followed with some
     private(set) var space: CGFloat?
-    /// The first whole line as the space was measured, and whether by the height the whole lines have
-    private var spaceIsAbove: (line: Int, measured: Bool)?
+    /// The first whole line as the space was measured
+    private var spaceIsAbove: Int?
     /// The height the older lines take, as far as the list of them knows
     var olderHeight: CGFloat = 0
     var hasOlder = false
@@ -682,17 +688,19 @@ private final class LaidOut {
     /// Where the lines are while the mouse is dragged, by their numbers
     var drawn: [Int64: DrawnLine] = [:]
 
-    /// Holds space for this many older lines, above the first of the whole ones. Kept until that is another, as each
-    /// line that comes changes the average a little, which times thousands would move the text by screens.
+    /// Holds space for this many older lines, above the first of the whole ones. Kept until that is another or the
+    /// lines' height is, by a tenth: each line that comes changes the average a little, which times thousands would move
+    /// the text by screens.
     func holdSpace(for older: Int, above line: Int?, rowHeight: CGFloat) {
         guard let line else {
             space = nil
             spaceIsAbove = nil
             return
         }
-        guard spaceIsAbove?.line != line || spaceIsAbove?.measured != (lineHeight != nil) else { return }
-        spaceIsAbove = (line, lineHeight != nil)
-        space = CGFloat(older) * (lineHeight ?? rowHeight)
+        let needed = CGFloat(older) * (lineHeight ?? rowHeight)
+        if let space, spaceIsAbove == line, abs(needed - space) <= space / 10 { return }
+        spaceIsAbove = line
+        space = needed
     }
 }
 
