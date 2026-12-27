@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
 """The UI tests split into shards of about equal time, for CI's runners to run side by side (app.yml's ui job).
 
-  ui-test-shards.py <shards> <shard>    the -only-testing identifiers of shard <shard>, from 1 to <shards>, one a line
-  ui-test-shards.py --timings <log>...  ui-test-timings.json, beside it, updated from ci-test.sh's logs of an iPhone
+  ui-test-shards.py <shards> <shard> <device>
+                                        the -only-testing identifiers of shard <shard>, from 1 to <shards>, one a line
+  ui-test-shards.py --timings <device> <log>...
+                                        ui-test-timings.json, beside it, updated from ci-test.sh's logs of the device
   ui-test-shards.py --summary <folder> <shards> <device>
                                         the shards' results, from ci-test.sh's <name>-summary.json files in <folder>;
                                         fails unless the shards of <device>, iphone or ipad, each have results and
                                         ran every test
 
-The tests are the methods named test... in App/UITests/*.swift. Each takes the time ui-test-timings.json gives it, or,
-for one it does not name, the median of those it does. The longest go first, each to the shard with the least time so
+The tests are the methods named test... in App/UITests/*.swift. Each takes the time ui-test-timings.json gives it on
+the device, iphone or ipad, as one of the other's layout is skipped in a moment, or, for one it does not name, the
+median of those it does. The longest go first, each to the shard with the least time so
 far, so one class's tests may land in several shards: ScreensUITests alone takes most of an hour.
 """
 
@@ -23,6 +26,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 TESTS = ROOT / "App" / "UITests"
 TIMINGS = Path(__file__).with_name("ui-test-timings.json")
+DEVICES = ("iphone", "ipad")
 # What may come before a declaration or a method: attributes, with their arguments, and modifiers
 PREFIX = r"(?:@\w+(?:\([^)\n]*\))?\s+|(?:final|private|fileprivate|internal|public|open|override|nonisolated)\s+)*"
 TYPE = re.compile(r"^" + PREFIX + r"(class|extension|struct|enum|actor|protocol) (\w+)", re.MULTILINE)
@@ -121,27 +125,29 @@ def summary(folder, count, expected, device="iphone"):
 
 
 def main(arguments):
-    if arguments[:1] == ["--timings"] and len(arguments) > 1:
-        found = timings_from(arguments[1:])
+    timings = json.loads(TIMINGS.read_text()) if TIMINGS.exists() else {}
+    if arguments[:1] == ["--timings"] and len(arguments) > 2 and arguments[1] in DEVICES:
+        device = arguments[1]
+        found = timings_from(arguments[2:])
         if not found:
-            sys.exit("No UI test's time in " + " ".join(arguments[1:]))
-        old = json.loads(TIMINGS.read_text()) if TIMINGS.exists() else {}
-        TIMINGS.write_text(json.dumps(updated(old, found, tests()), indent=2) + "\n")
+            sys.exit("No UI test's time in " + " ".join(arguments[2:]))
+        timings[device] = updated(timings.get(device, {}), found, tests())
+        TIMINGS.write_text(json.dumps(timings, indent=2) + "\n")
         print(f"{len(found)} tests' times into {TIMINGS.relative_to(ROOT)}")
         return
-    if arguments[:1] == ["--summary"] and len(arguments) == 4 and arguments[2].isdigit():
+    if arguments[:1] == ["--summary"] and len(arguments) == 4 and arguments[2].isdigit() and arguments[3] in DEVICES:
         text, complete = summary(arguments[1], int(arguments[2]), len(tests()), arguments[3])
         if "GITHUB_STEP_SUMMARY" in os.environ:
             with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
                 out.write(text + "\n")
         print(text)
         sys.exit(0 if complete else 1)
-    if len(arguments) != 2 or not all(argument.isdigit() for argument in arguments):
+    if len(arguments) != 3 or not all(argument.isdigit() for argument in arguments[:2]) or arguments[2] not in DEVICES:
         sys.exit(__doc__)
     count, shard = int(arguments[0]), int(arguments[1])
     if not 1 <= shard <= count:
         sys.exit(f"No shard {shard} of {count}: they are numbered from 1")
-    names = shards(tests(), json.loads(TIMINGS.read_text()) if TIMINGS.exists() else {}, count)[shard - 1]
+    names = shards(tests(), timings.get(arguments[2], {}), count)[shard - 1]
     if not names:
         sys.exit(f"Shard {shard} of {count} has no tests: there are more shards than tests")
     for name in names:

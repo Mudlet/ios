@@ -108,9 +108,9 @@ A pull request's CI, and a push's to `main`, run the unit tests and MudletCore's
 hours on one of CI's simulators: a run on `main` every four hours takes them all, in four shards on runners side by
 side, of an hour or more each, on an iPhone in one run and an iPad in the next, as `ui-summary` says. While the app has
 not changed since they last ran on either, it takes none, and fails if they failed then. A new failure there is from any
-of the pull requests merged since they last ran. `App/Scripts/ui-test-shards.py` splits them by each test's time in
-`App/Scripts/ui-test-timings.json`, a new test taking the median; when the shards drift apart, replace that file with
-the `ui-test-timings` artifact of the newest scheduled run that ran them. A pull request that changes what a UI test
+of the pull requests merged since they last ran. `App/Scripts/ui-test-shards.py` splits them by each test's time on the
+device in `App/Scripts/ui-test-timings.json`, a new test taking the median; when the shards drift apart, replace that
+file with the `ui-test-timings` artifact of the newest scheduled run on that device. A pull request that changes what a UI test
 covers runs those tests for its branch by hand, naming them in the `only-testing` input as `xcodebuild -only-testing`
 takes them, and says so in its description:
 
