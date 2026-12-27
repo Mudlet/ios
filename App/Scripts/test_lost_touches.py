@@ -35,7 +35,7 @@ REFUSED = f"""\
 2026-12-25 07:03:11.810 Df {BACKBOARD} digitizer attached (sender 101F71E000039)
 2026-12-25 07:03:11.811 E  {BACKBOARD} *** unknown digitizer <BKIOHIDService: 0x10f0b5000>
 2026-12-25 07:03:11.812 Df {BACKBOARD} contact 2 presence: touching
-2026-12-25 07:03:11.814 E  {BACKBOARD} didn't see a previous touch down or range-in event for pathIndex:2; skipping event
+2026-12-25 07:03:11.814 E  {BACKBOARD} didn't see a previous touch down for pathIndex:2; skipping event
 2026-12-25 07:03:11.985 Df {RECAP} service canceled: (<RCPVirtualHIDService: 0x10a46d360>)
 2026-12-25 07:03:11.988 Df {BACKBOARD} cancel -- digitizer did disappear:<BKDirectTouchState: 0x1095ab2c0; touching>"""
 
@@ -57,6 +57,13 @@ Test Case '-[MudletUITests.{suite} {method}]' started.
 Test Case '-[MudletUITests.{suite} {method}]' {result} ({seconds} seconds)."""
 
 
+# The end of xcodebuild's log
+ENDED = """
+Test Suite 'MudletUITests.xctest' failed at 2026-12-25 07:52:16.419.
+Failing tests:
+** TEST EXECUTE FAILED **"""
+
+
 def failed(*tests):
     return {"testFailures": [{"testIdentifierString": f"{test}()", "failureText": "It broke"} for test in tests]}
 
@@ -64,8 +71,9 @@ def failed(*tests):
 class LostTest(unittest.TestCase):
     TOUR = ran("TourUITests/testSteps", "07:03:00.000", "60.500")
 
-    def lost(self, touches, log=TOUR, summary=None):
-        return lost_touches.lost(touches.splitlines(), log.splitlines(), summary or failed("TourUITests/testSteps"))
+    def lost(self, touches, log=TOUR, summary=None, end=ENDED):
+        return lost_touches.lost(
+            touches.splitlines(), (log + end).splitlines(), summary or failed("TourUITests/testSteps"))
 
     def test_a_touch_refused_after_the_finger_went_down(self):
         self.assertEqual(
@@ -114,8 +122,8 @@ class LostTest(unittest.TestCase):
 
     def test_a_crash_or_a_run_that_broke_off_is_a_failure_of_its_own(self):
         self.assertFalse(self.lost(REFUSED, summary=failed("TourUITests/testSteps", "GameUITests/testCrashed"))[1])
-        broke = self.TOUR + "\n\tMudletUITests-Runner (4242) encountered an error (Early unexpected exit)"
-        self.assertFalse(self.lost(REFUSED, broke)[1])
+        self.assertFalse(self.lost(REFUSED, end="")[1])
+        self.assertFalse(self.lost(REFUSED, end="\n** TEST EXECUTE FAILED **")[1])
 
 
 XCRUN = """#!/bin/sh
@@ -134,14 +142,14 @@ until [ -s "${into%.xcresult}-touches.log" ]; do sleep 0.05; done
 mkdir -p "$into"
 cp "$FAKE/$run-summary" "$into/summary"
 cat "$FAKE/$run-log"
-! grep -q testIdentifierString "$FAKE/$run-summary"
+! grep -q testIdentifierString "$FAKE/$run-summary" || exit "$FAILS"
 """
 
 
 class SecondRunTest(unittest.TestCase):
     STEPS = "TourUITests/testSteps"
 
-    def ci_test(self, touches, first, second=None, log=LostTest.TOUR):
+    def ci_test(self, touches, first, second=None, log=LostTest.TOUR, fails=65):
         """ci-test.sh's exit status, its output, xcodebuild's runs and the summary it leaves, for runs with these."""
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)
@@ -154,7 +162,7 @@ class SecondRunTest(unittest.TestCase):
             for name in ("App", "scripts", "Engine"):
                 (folder / name).symlink_to(ROOT / name)
             (fake / "touches").write_text(touches + "\n")
-            (fake / "1-log").write_text(log + "\n")
+            (fake / "1-log").write_text(log + ENDED + "\n")
             (fake / "2-log").write_text("")
             (fake / "1-summary").write_text(json.dumps(first))
             (fake / "2-summary").write_text(json.dumps(second))
@@ -162,7 +170,8 @@ class SecondRunTest(unittest.TestCase):
                 ["App/Scripts/ci-test.sh", "iphone-2", "platform=iOS Simulator,name=iPhone 17,OS=26.5"],
                 cwd=folder, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False,
                 env={**{key: value for key, value in os.environ.items() if key != "GITHUB_STEP_SUMMARY"},
-                     "PATH": f"{tools}:{os.environ['PATH']}", "FAKE": str(fake)})
+                     "PATH": f"{tools}:{os.environ['PATH']}", "FAKE": str(fake),
+                     "FAILS": str(fails)})
             return (
                 done.returncode, done.stdout, (fake / "runs").read_text().splitlines(),
                 json.loads((folder / "build/iphone-2-summary.json").read_text()))
@@ -185,6 +194,10 @@ class SecondRunTest(unittest.TestCase):
     def test_one_that_does_not_run_again(self):
         status, output, _, _ = self.ci_test(REFUSED, failed(self.STEPS), {"passedTests": 0, "skippedTests": 1})
         self.assertNotEqual(status, 0, output)
+
+    def test_no_second_run_where_the_first_broke_off(self):
+        status, output, runs, _ = self.ci_test(REFUSED, failed(self.STEPS), fails=70)
+        self.assertEqual((status, len(runs)), (70, 1), output)
 
     def test_no_second_run_without_a_lost_touch(self):
         status, output, runs, summary = self.ci_test(went_well(), failed(self.STEPS))

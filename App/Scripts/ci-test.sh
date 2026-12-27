@@ -94,7 +94,8 @@ run_tests "$name" "$touches" "build/$name-summary.json" ${only[@]+"${only[@]}"} 
 
 if [ "$status" = 0 ]; then
   rm -f "$touches"
-elif [ -s "$touches" ] && [ -s "build/$name-summary.json" ] \
+# 65 is xcodebuild's for tests that failed; with another, the run broke off, and tests may be left that never ran
+elif [ "$status" = 65 ] && [ -s "$touches" ] && [ -s "build/$name-summary.json" ] \
   && python3 App/Scripts/lost-touches.py "$touches" "build/$name.log" "build/$name-summary.json" > "$lost"; then
   only=()
   while IFS=$'\t' read -r test _; do

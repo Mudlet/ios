@@ -25,6 +25,9 @@ LOGGED = re.compile(TIME + " ")
 STARTED = re.compile(r"\s*t =\s+[\d.]+s Start Test at " + TIME)
 FAILED = re.compile(r"Test Case '-\[MudletUITests\.(\w+) (\w+)\]' failed \(([\d.]+) seconds\)")
 
+# What xcodebuild prints once the last UI test has run and one had failed
+ENDED = ("Test Suite 'MudletUITests.xctest' failed at ", "** TEST EXECUTE FAILED **")
+
 
 def time(text):
     return datetime.strptime(text, "%Y-%m-%d %H:%M:%S.%f")
@@ -68,7 +71,7 @@ def failures(log):
 
 def lost(touches, log, summary):
     """What became of the first touch lost in each failed test that lost one, and whether that is each that failed."""
-    # A test that crashed is in the summary alone, and a run that broke off in neither
+    # A test that crashed is in the summary alone, and those that a run which broke off never reached in neither
     failed = {failure["testIdentifierString"].removesuffix("()") for failure in summary.get("testFailures", [])}
     gone = losses(touches)
     found = {}
@@ -78,8 +81,8 @@ def lost(touches, log, summary):
                 at = began.strftime("%H:%M:%S.%f")[:-3]
                 found[test] = f"at {at} the simulator set up the touchscreen twice and {what}"
                 break
-    broke_off = any("encountered an error" in line for line in log)
-    return found, bool(failed) and failed == set(found) and not broke_off
+    ended = all(any(line.startswith(end) for line in log) for end in ENDED)
+    return found, bool(failed) and failed == set(found) and ended
 
 
 def main(arguments):
