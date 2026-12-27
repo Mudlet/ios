@@ -77,7 +77,26 @@ struct ConsoleView: View {
     // How far towards an edge a drag goes before it scrolls: one along a line near the edge does not
     private static let edgeScrollSlop: CGFloat = 8
 
+    static let wayAsked = UserDefaults.standard.string(forKey: "fightWay") ?? "w"
+    static var probeTop: Int?
+    var probeWay: String?
+    private var way: String { probeWay ?? Self.wayAsked }
+    @State private var jumps = 0
+    @State private var given = 0
+    private var jumpsAsked: Int { jumpRequests + jumps }
+
     var body: some View {
+        list
+            .onChange(of: following) { given = following ? 0 : 500 }
+            .onReceive(NotificationCenter.default.publisher(for: Notification.Name("probeWheel"))) { _ in
+                turned(-3, shift: false, control: false)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: Notification.Name("probeNewest"))) { _ in
+                jumps += 1
+            }
+    }
+
+    private var list: some View {
         ScrollViewReader { proxy in
             ScrollView {
                 text(rows())
@@ -189,6 +208,8 @@ struct ConsoleView: View {
                 // None as the view goes, which leaves the place as it was
                 guard let top = ids.min() else { return }
                 laidOut.top = top
+                Self.probeTop = top
+                giveMore(near: top)
                 laidOut.inView = Set(ids)
                 if placed { place.shows(top: top, clears: game.clears) }
             }
@@ -199,7 +220,7 @@ struct ConsoleView: View {
                 playerScrolling = false
                 setFollowing(laidOut.atBottom)
             }
-            .onChange(of: jumpRequests) { jumpToNewest(proxy) }
+            .onChange(of: jumpsAsked) { jumpToNewest(proxy) }
             .onChange(of: searchSteps) {
                 guard let searchFound else { return }
                 placed = true
@@ -255,16 +276,12 @@ struct ConsoleView: View {
     private func text(_ rows: ConsoleRows) -> some View {
         let whole = laidOut.whole.among(game.lines.lazy.map(\.id), following: following)
         return VStack(alignment: .leading, spacing: 0) {
-            if !following {
-                ConsoleLineList(lines: game.lines[..<whole.lowerBound], rewrites: game.rewrites, rows: rows).equatable()
-            }
+            older(way == "g" ? game.lines[..<whole.lowerBound].suffix(given) : game.lines[..<whole.lowerBound], rows)
             VStack(alignment: .leading, spacing: 0) {
-                rows.views(of: game.lines[whole])
+                if way == "main" { mainViews(game.lines[whole]) } else { rows.views(of: game.lines[whole]) }
             }
             .scrollTargetLayout()
-            if !following {
-                ConsoleLineList(lines: game.lines[whole.upperBound...], rewrites: game.rewrites, rows: rows).equatable()
-            }
+            older(game.lines[whole.upperBound...], rows)
             if let tail = game.tailLine {
                 rows.row(tail)
                     .equatable()
@@ -275,6 +292,49 @@ struct ConsoleView: View {
         .textSelection(.enabled)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Self.sidePadding / 2)
+    }
+
+    private func giveMore(near top: Int) {
+        guard way == "g", !following, given < 11_000 else { return }
+        let start = laidOut.whole.start(game.lines)
+        let first = game.lines[max(0, start - given)].id
+        if top < first + 150 { given += 500 }
+    }
+
+    @ViewBuilder private func older(_ lines: ArraySlice<ConsoleLine>, _ rows: ConsoleRows) -> some View {
+        if way == "w" || way == "g" {
+            if !following {
+                ConsoleLineList(lines: lines, rewrites: game.rewrites, rows: rows).equatable()
+            }
+        } else {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                if way == "main" { mainViews(lines) } else { rows.views(of: lines) }
+            }
+            .scrollTargetLayout()
+        }
+    }
+
+    private func mainViews(_ lines: ArraySlice<ConsoleLine>) -> some View {
+        ForEach(lines) { line in
+            mainRow(line)
+                .id(line.id)
+        }
+    }
+
+    /// main's, which read the game in each row
+    private func mainRow(_ line: ConsoleLine) -> some View {
+        let _ = ConsoleRow.drawings += 1
+        let number = Int64(line.id == game.tailLine?.id ? game.linesAdded : line.id)
+        return ConsoleLineView(
+            line: line, colors: colors, links: game.links, timeStamps: game.timeStampsShown ? .current : nil,
+            blinkText: game.blinkText, searchQuery: searchQuery, actions: lineActions
+        )
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityAddTraits((dragged ?? place.selection)?.contains(number) == true ? .isSelected : [])
+        .overlay {
+            if caret, line.id == caretLine { Rectangle().stroke(Color(colors.foreground), lineWidth: 2) }
+        }
+        .accessibilityFocused($readLine, equals: line.id)
     }
 
     /// What makes the lines' rows. The game is read here and not in the function, which every row made calls: each would
@@ -670,5 +730,11 @@ private struct WheelRoom: Equatable {
         let top = -geometry.contentInsets.top
         let bottom = geometry.contentSize.height - geometry.containerSize.height + geometry.contentInsets.bottom
         ends = top...max(top, bottom)
+    }
+}
+
+extension WholeLines {
+    @MainActor fileprivate mutating func start(_ lines: [ConsoleLine]) -> Int {
+        among(lines.lazy.map(\.id), following: false).lowerBound
     }
 }
