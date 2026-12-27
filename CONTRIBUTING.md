@@ -121,7 +121,7 @@ gh api -X POST repos/Mudlet/ios/actions/workflows/app.yml/dispatches -f ref=<bra
 
 They run on an iPhone; with `-f "inputs[device]=ipad"` added, on an iPad, as a pull request that changes an iPad's layout
 runs them. CI uploads the screenshots as the `app-screenshots` artifact, and each shard's as
-`app-ui-<shard>-screenshots`, so a pull request that changes a screen shows it before and after. Failures are annotations
+`app-ui-<device>-<shard>-screenshots`, so a pull request that changes a screen shows it before and after. Failures are annotations
 on the check run, with the counts in the job's summary.
 
 ### A tap that did nothing

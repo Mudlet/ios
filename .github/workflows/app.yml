@@ -263,15 +263,27 @@ jobs:
             done
             return 1
           }
-          # The newest run on main, scheduled or by hand, whose UI tests all ran, passed or failed, for each device: its
-          # commit, its id, and "passed" or "failed". And the devices in "found", the one tried last first, all its
-          # tests run or not, so that one that cannot finish leaves the other its turns. ui-summary's Summary step
-          # tells, and names the device: a shard that timed out, or failed before its tests, has only "failure" for a
-          # conclusion, as one whose tests failed
-          declare -A ui_sha ui_run ui_result
-          found=()
-          ui_last() {
-            local runs run sha ran device
+          # Whether the app's sources at a commit are not as they were at another, whichever engine each took
+          ui_changed() {
+            local differs=0
+            git cat-file -e "$1^{commit}" 2> /dev/null || return 0
+            # What a push must change to run this workflow ("on" above), less what no UI test shows
+            git diff --quiet "$1" "$2" -- App Packages Engine/Swift Engine/bridge Engine/tests/fake_telnet.py \
+              scripts/start-fake-game.sh scripts/fetch-engine.sh scripts/gh-api.sh scripts/ios-platform.sh \
+              docs/release-notes.md project.yml .github/actions \
+              .github/workflows/app.yml || differs=$?
+            [ "$differs" -le 1 ] || exit 1
+            [ "$differs" = 1 ]
+          }
+          # The device whose turn it is to run main's UI tests at a commit, into DEVICE, which ui-test-shards.py picks
+          # (--turn) from the runs that ran them on main, scheduled or by hand, the newest first: each one's device,
+          # "passed", "failed" or, unless every test ran, "incomplete", and whether the app has changed since. False
+          # when the app is as both devices last ran it, in the runs ui_run names, with ui_result "passed" or "failed".
+          # ui-summary's Summary step tells, and names the device: a shard that timed out, or failed before its tests,
+          # has only "failure" for a conclusion, as one whose tests failed
+          declare -A ui_run ui_result
+          ui_turn() {
+            local runs run sha ran device result changed tried=
             runs=$(github "repos/$GITHUB_REPOSITORY/actions/workflows/app.yml/runs?branch=main&status=completed&per_page=100" \
               --jq '.workflow_runs[] | select((.event == "schedule" or .event == "workflow_dispatch")
                 and .head_repository.full_name == env.GITHUB_REPOSITORY) | "\(.id) \(.head_sha)"') || exit 1
@@ -285,41 +297,17 @@ jobs:
                   (if .[0].name | test("iPad") then "ipad" else "iphone" end) + (if .[0].conclusion == "failure"
                     then " incomplete" elif .[1] == "success" then " passed" else " failed" end) end') || exit 1
               [ "$ran" = none ] && continue
-              device=${ran% *}
-              [[ " ${found[*]} " = *" $device "* ]] || found+=("$device")
-              [ "${ran#* }" = incomplete ] || [ -n "${ui_run[$device]:-}" ] && continue
-              ui_run[$device]=$run ui_sha[$device]=$sha ui_result[$device]=${ran#* }
+              read -r device result <<< "$ran"
+              changed=changed
+              ui_changed "$sha" "$1" || changed=same
+              tried+="$device $result $changed"$'\n'
+              [ "$result" = incomplete ] || [ -n "${ui_run[$device]:-}" ] && continue
+              ui_run[$device]=$run ui_result[$device]=$result
               [ ${#ui_run[@]} -lt 2 ] || break
             done <<< "$runs"
-          }
-          # Whether the app's sources at a commit are not as they were when the device's UI tests last ran, whichever
-          # engine they took
-          ui_changed() {
-            local differs=0 sha=${ui_sha[$1]:-}
-            [ -n "$sha" ] && git cat-file -e "$sha^{commit}" 2> /dev/null || return 0
-            # What a push must change to run this workflow ("on" above), less what no UI test shows
-            git diff --quiet "$sha" "$2" -- App Packages Engine/Swift Engine/bridge Engine/tests/fake_telnet.py \
-              scripts/start-fake-game.sh scripts/fetch-engine.sh scripts/gh-api.sh scripts/ios-platform.sh \
-              docs/release-notes.md project.yml .github/actions \
-              .github/workflows/app.yml || differs=$?
-            [ "$differs" -le 1 ] || exit 1
-            [ "$differs" = 1 ]
-          }
-          # The device whose turn it is at a commit, into DEVICE: one not tried yet, else the one tried longer ago, unless
-          # the app is as its tests all ran on. False when it is so for both
-          ui_turn() {
-            local device
-            ui_last
-            for device in iphone ipad; do
-              [[ " ${found[*]} " = *" $device "* ]] || found+=("$device")
-            done
-            for device in "${found[1]}" "${found[0]}"; do
-              if ui_changed "$device" "$1"; then
-                DEVICE=$device
-                return 0
-              fi
-            done
-            return 1
+            device=$(printf '%s' "$tried" | python3 App/Scripts/ui-test-shards.py --turn) || exit 1
+            [ "$device" != none ] || return 1
+            DEVICE=$device
           }
           decide() {
             { echo "test=$1"; echo "commit=$2"; echo "branch=$3"; echo "device=$DEVICE"; } >> "$GITHUB_OUTPUT"
@@ -754,6 +742,8 @@ jobs:
       # Every shard's results, whichever fails
       fail-fast: false
       matrix:
+        # One, for the jobs' names and the artifacts'
+        device: ["${{ needs.when.outputs.device }}"]
         shard: [1, 2, 3, 4]
     steps:
       # The whole history, as in "when"
@@ -799,7 +789,7 @@ jobs:
         env:
           SHARDS: ${{ strategy.job-total }}
           SHARD: ${{ matrix.shard }}
-          DEVICE: ${{ needs.when.outputs.device }}
+          DEVICE: ${{ matrix.device }}
         run: |
           tests=$(python3 App/Scripts/ui-test-shards.py "$SHARDS" "$SHARD" "$DEVICE")
           echo "$tests"
@@ -810,14 +800,14 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       # With no identifiers ci-test.sh would run every test, in each shard
-      - name: UI tests on an ${{ needs.when.outputs.device == 'ipad' && 'iPad' || 'iPhone' }}
+      - name: UI tests on an ${{ matrix.device == 'ipad' && 'iPad' || 'iPhone' }}
         timeout-minutes: 140
         env:
           SHARD: ${{ matrix.shard }}
           TESTS: ${{ steps.shard.outputs.tests }}
-          ARTIFACTS: app-ui-${{ matrix.shard }}-
-          DEVICE: ${{ needs.when.outputs.device }}
-          MODEL: ${{ needs.when.outputs.device == 'ipad' && 'iPad (A16)' || 'iPhone 17' }}
+          ARTIFACTS: app-ui-${{ matrix.device }}-${{ matrix.shard }}-
+          DEVICE: ${{ matrix.device }}
+          MODEL: ${{ matrix.device == 'ipad' && 'iPad (A16)' || 'iPhone 17' }}
         run: |
           [ -n "$TESTS" ] || { echo "::error::No tests for shard $SHARD"; exit 1; }
           # Unquoted, to split the identifiers
@@ -828,7 +818,7 @@ jobs:
         if: success() || failure()
         uses: actions/upload-artifact@v7
         with:
-          name: app-ui-${{ matrix.shard }}-screenshots
+          name: app-ui-${{ matrix.device }}-${{ matrix.shard }}-screenshots
           path: build/screenshots
           if-no-files-found: ignore
 
@@ -837,7 +827,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: app-ui-${{ matrix.shard }}-logs
+          name: app-ui-${{ matrix.device }}-${{ matrix.shard }}-logs
           path: |
             build/*.log
             build/*-summary.json
@@ -848,7 +838,7 @@ jobs:
         if: failure() || cancelled() || hashFiles('build/again-*.log') != ''
         uses: actions/upload-artifact@v7
         with:
-          name: app-ui-${{ matrix.shard }}-test-results
+          name: app-ui-${{ matrix.device }}-${{ matrix.shard }}-test-results
           path: build/*.xcresult
           if-no-files-found: ignore
 
