@@ -153,7 +153,7 @@ struct GameView: View {
                     scriptMapper: MapPlacement.scriptMapperShown(game.scriptWindows.state.windows),
                     scriptMapperDrawn: scriptMapperDrawn,
                     placement: $map.placement, windows: windowsOverConsole,
-                    focusRequests: mapFocusRequests,
+                    focusRequests: mapFocusRequests, typing: lineHasFocus,
                     hideCorner: {
                         engine.settings.set(AppSetting.mapInCorner, false)
                         cornerHidden = true
