@@ -26,13 +26,16 @@ play() { # round way mode kept
 }
 for round in 1 2 3; do
   echo "round $round" >> "$log"
-  for way in fix e s v es ev esv esvb esvw esvwb c; do
+  for way in main fix e s v es ev esv esvb esvw esvwb c; do
     if [ "$round" = 1 ]; then play 1 "$way" follow 150; fi
     case "$round$way" in
-      1* | ?fix | ?esv | ?esvwb | ?c) play "$round" "$way" follow 10000 ;;
+      1main | 1fix | 1esv | 1c) play 1 "$way" follow 1000 ;;
+    esac
+    case "$round$way" in
+      1* | ?main | ?fix | ?esv | ?esvwb | ?c) play "$round" "$way" follow 10000 ;;
     esac
     case "$way" in
-      fix | esv | c)
+      main | fix | esv | c)
         play "$round" "$way" back 10000
         play "$round" "$way" scroll 10000 ;;
     esac
