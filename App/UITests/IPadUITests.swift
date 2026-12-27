@@ -109,6 +109,17 @@ final class IPadUITests: UITestCase {
         XCTAssertTrue(help.waitForExistence(timeout: 10), "no list with no game open")
     }
 
+    @MainActor
+    func testHelpsKeyOpensHelpAndAboutWithTheListPutAwayAndNoGame() throws {
+        try landscapeOnAnIPad()
+        let app = launch()
+        XCTAssertTrue(app.startBar.waitForExistence(timeout: 10))
+        app.buttons["Hide Sidebar"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Show Sidebar"].firstMatch.waitForExistence(timeout: 5))
+        app.pressHelpKey()
+        XCTAssertTrue(app.navigationBars["Help and about"].waitForExistence(timeout: 5))
+    }
+
     /// Beside a game that binds Help's key, the key is the game's with the focus in it, and Help's with it in the list
     @MainActor
     func testHelpsKeyIsTheGamesOnlyWithTheFocusInIt() throws {
