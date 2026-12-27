@@ -245,9 +245,9 @@ struct ConsoleView: View {
                 seeks += 1
             }
             .task(id: seeks) { await seek(proxy) }
-            // The search is closed, or its text emptied
+            // The search is closed, or its text emptied. A scroll to its line still under way goes on
             .onChange(of: searchQuery.isEmpty) { _, ended in
-                guard ended, sought != nil else { return }
+                guard ended, placed, sought != nil else { return }
                 leaveSought()
                 if laidOut.atBottom { setFollowing(true) }
             }
@@ -401,7 +401,7 @@ struct ConsoleView: View {
         laidOut.drag = nil
         laidOut.drawn = [:]
         dragging = false
-        if laidOut.atBottom { setFollowing(true) }
+        if laidOut.atBottom, sought == nil { setFollowing(true) }
     }
 
     /// The caret's line's text
@@ -598,7 +598,7 @@ struct ConsoleView: View {
         // More than once, as the first scroll goes by the heights guessed for lines not laid out
         for _ in 0..<10 {
             proxy.scrollTo(top, anchor: .top)
-            guard (try? await Task.sleep(for: .milliseconds(50))) != nil, !placed else { return }
+            guard (try? await Task.sleep(for: .milliseconds(50))) != nil, !placed, sought == nil else { return }
             if laidOut.top == top { break }
         }
         placed = true
