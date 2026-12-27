@@ -48,6 +48,7 @@ private final class HostedConsole {
     private struct Screen: View {
         let context: UITestScreens.Context
         let space: Space
+        let way: String?
         @State private var atBottom = true
 
         var body: some View {
@@ -57,7 +58,7 @@ private final class HostedConsole {
                 ConsoleView(
                     game: context.game, place: context.kept.place, atBottom: $atBottom, searchFound: space.searchFound,
                     searchSteps: space.searchFound ?? 0,
-                    lineActions: ConsoleLineActions(search: endSearch)
+                    lineActions: ConsoleLineActions(search: endSearch), probeWay: way
                 )
                 .padding(.vertical, 100)
                 .padding(.bottom, space.keyboard)
@@ -75,7 +76,7 @@ private final class HostedConsole {
     private let frames = Frames()
 
     /// height is the window's, the screen's by default
-    init(height: CGFloat? = nil) async throws {
+    init(height: CGFloat? = nil, way: String? = nil) async throws {
         context = try ScreenHost.context()
         let scene = try #require(
             UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
@@ -83,7 +84,7 @@ private final class HostedConsole {
         window = UIWindow(windowScene: scene)
         window.frame = scene.screen.bounds
         if let height { window.frame.size.height = height }
-        window.rootViewController = UIHostingController(rootView: Screen(context: context, space: space))
+        window.rootViewController = UIHostingController(rootView: Screen(context: context, space: space, way: way))
         window.isHidden = false
         try await Task.sleep(for: .milliseconds(200))
         context.game.engine.send("Ann")
@@ -377,8 +378,8 @@ struct ConsoleDrawingTests {
 
     // In a fight a game sends some thirty lines a second, and 10,000 are kept: where each line drew those before it
     // again, the app stood still for as long as the fight went on
-    @Test func aLineFromTheGameIsDrawnAlone() async throws {
-        let console = try await HostedConsole()
+    @Test(arguments: ["main", "w"]) func aLineFromTheGameIsDrawnAlone(_ way: String) async throws {
+        let console = try await HostedConsole(way: way)
         defer { console.close() }
         console.fight(0..<500)
         _ = try await console.settled()
@@ -388,12 +389,13 @@ struct ConsoleDrawingTests {
             console.status("health", "\(next)")
             next += 1
         }
+        Issue.record("PROBE DRAWN \(way) line \(drawn)")
         // Itself, and one more that leaves the newest, which are laid out whole
         #expect((1..<10).contains(drawn), "\(drawn) lines drawn for one")
     }
 
-    @Test func aStatusFromTheGameDrawsNoLine() async throws {
-        let console = try await HostedConsole()
+    @Test(arguments: ["main", "w"]) func aStatusFromTheGameDrawsNoLine(_ way: String) async throws {
+        let console = try await HostedConsole(way: way)
         defer { console.close() }
         console.fight(0..<500)
         _ = try await console.settled()
