@@ -53,6 +53,10 @@ final class KeyboardListsUITests: UITestCase {
                 if !page.exists {
                     app.navigationBars.buttons.element(boundBy: 0).tap()
                     XCTAssertTrue(page.waitForExistence(timeout: 5))
+                    // Mostly none has the focus until the next arrow, which gives it to the link just left
+                    // (`LinkRowsUITests`)
+                    let focused = app.cells.matching(NSPredicate(format: "hasFocus == true")).firstMatch
+                    if !focused.waitForExistence(timeout: 1) { app.pressKey(arrow) }
                 } else if !item.exists, !name.exists {
                     app.pressKey(.return)
                     XCTAssertTrue(item.waitForExistence(timeout: 5), "Return shows a heading's items again")
