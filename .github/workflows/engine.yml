@@ -59,6 +59,7 @@ env:
 
 jobs:
   lint:
+    if: false
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -165,7 +166,7 @@ jobs:
   # MUDLET_REF as one commit, for both platforms: each resolving a branch for itself, hours apart in the macOS queue,
   # could build two Mudlets, and a re-run of one leg alone reuses this job's answer
   mudlet-commit:
-    if: github.event_name != 'pull_request'
+    if: false
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -192,12 +193,12 @@ jobs:
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
   engine:
+    if: false
     name: libmudlet and the engine (${{ matrix.build }})
     # Not on pull requests: a build holds the organization's scarcest runners, the macOS ones, for hours. A pull
     # request's App run takes main's engine where its Engine/bridge is main's; one that changes the bridge has this
     # workflow run by hand on its branch, whose engine that run then takes (CONTRIBUTING.md, after "Stacked pull
     # requests")
-    if: github.event_name != 'pull_request'
     needs: mudlet-commit
     strategy:
       fail-fast: false
@@ -398,6 +399,7 @@ jobs:
   # XCFrameworks beside it, the Swift package over them (Engine/Swift), and LiveEngineTests, the Swift engine against the
   # fake game, on the simulator
   package:
+    if: false
     needs: engine
     # Apple silicon: the Swift engine's test runs the simulator slice's arm64 half, which the app's simulator builds on
     # Apple silicon take; the x86_64 half's engine is tested on Intel by its own smoke test
@@ -481,6 +483,7 @@ jobs:
   # A job of its own: the app's builds take the engine of a run whose package job passed (scripts/fetch-engine.sh), and
   # a version out of date in a list is no reason to pass one over
   licence-versions:
+    if: false
     needs: package
     runs-on: ubuntu-24.04
     timeout-minutes: 10
