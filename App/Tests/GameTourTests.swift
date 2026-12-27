@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Testing
 
 @testable import Mudlet
@@ -25,5 +26,47 @@ import Testing
 
     @Test func theStepsAreDesktopsInItsOrder() {
         #expect(TourStep.allCases.map(\.target) == [nil, .console, .inputLine, .scripts, .settings, nil])
+    }
+}
+
+/// The tour finds the game screen's controls where they are on the screen
+@MainActor
+@Suite(.serialized)
+struct GameTourTargetsTests {
+    /// The game's screen pushed over the list of games, as a phone's `RootView` shows it
+    private struct Pushed: View {
+        let context: UITestScreens.Context
+        let targets: TourTargets
+        @State private var column = NavigationSplitViewColumn.sidebar
+
+        var body: some View {
+            NavigationSplitView(preferredCompactColumn: $column) {
+                Text(verbatim: "Games")
+            } detail: {
+                NavigationStack {
+                    GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
+                }
+            }
+            .environment(\.tourTargets, targets)
+            .environment(context.engine)
+            .task {
+                try? await Task.sleep(for: .milliseconds(500))
+                column = .detail
+            }
+        }
+    }
+
+    @Test func theTitleBarsButtonsAreFoundOnceTheScreenIsPushed() async throws {
+        let targets = TourTargets()
+        let context = try ScreenHost.context()
+        _ = try await ScreenHost.show(Pushed(context: context, targets: targets), .plain, ready: "Scripts of") {
+            for (target, label) in [(TourTarget.scripts, "Scripts of Fake"), (.settings, "Game")] {
+                let button = try #require($0.first { $0.label == label }, "no button \(label)").frame
+                let found = try #require(targets.frame(of: target), "\(label) is not found")
+                #expect(
+                    abs(found.midX - button.midX) < 6 && abs(found.midY - button.midY) < 6,
+                    "\(label) is found at \(found), and is at \(button)")
+            }
+        }
     }
 }

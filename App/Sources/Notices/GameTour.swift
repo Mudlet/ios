@@ -59,13 +59,26 @@ struct GameTourShown {
     func takeAgain() { defaults.set(false, forKey: Self.key) }
 }
 
-/// Where each marked control is, in global coordinates, and which game screens are up with nothing over them
-/// (`tourScreen(ready:)`). Not preferences: the navigation bar's toolbar items are hosted apart from the screen, and no
-/// preference of theirs reaches a view above them, though the environment reaches them.
+/// The controls marked for the tour, and which game screens are up with nothing over them (`tourScreen(ready:)`). Not
+/// preferences: the navigation bar's toolbar items are hosted apart from the screen, and no preference of theirs reaches
+/// a view above them, though the environment reaches them.
 @MainActor @Observable
 final class TourTargets {
-    var frames: [TourTarget: CGRect] = [:]
+    private struct Mark {
+        weak var view: UIView?
+    }
+
+    @ObservationIgnored private var marks: [TourTarget: Mark] = [:]
     var readyScreens: Set<UUID> = []
+
+    func mark(_ target: TourTarget, by view: UIView) { marks[target] = Mark(view: view) }
+
+    /// Where the control is in its window now; nil while it is in none. Asked of UIKit each time: SwiftUI says where a
+    /// toolbar item is only as it lays it out, at the window's corner, and not once UIKit has put it in its bar
+    func frame(of target: TourTarget) -> CGRect? {
+        guard let view = marks[target]?.view, view.window != nil else { return nil }
+        return view.convert(view.bounds, to: nil)
+    }
 }
 
 extension EnvironmentValues {
@@ -79,14 +92,24 @@ private struct TourTargetMark: ViewModifier {
     @Environment(\.tourTargets) private var targets
 
     func body(content: Content) -> some View {
-        content
-            .onGeometryChange(for: CGRect.self) {
-                $0.frame(in: .global)
-            } action: {
-                targets?.frames[target] = $0
-            }
-            .onDisappear { targets?.frames[target] = nil }
+        content.background {
+            if let targets { TourTargetView(target: target, targets: targets) }
+        }
     }
+}
+
+/// An empty view the size of the control, for UIKit to say where it is
+private struct TourTargetView: UIViewRepresentable {
+    let target: TourTarget
+    let targets: TourTargets
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.isUserInteractionEnabled = false
+        return view
+    }
+
+    func updateUIView(_ view: UIView, context: Context) { targets.mark(target, by: view) }
 }
 
 private struct TourScreenMark: ViewModifier {
@@ -175,14 +198,17 @@ private struct GameTourHost: ViewModifier {
                 if let showing {
                     GeometryReader { proxy in
                         let origin = proxy.frame(in: .global).origin
-                        TourCard(
-                            step: showing,
-                            spotlight: showing.target.flatMap { targets.frames[$0] }
-                                .map { $0.offsetBy(dx: -origin.x, dy: -origin.y) },
-                            height: proxy.size.height,
-                            onStep: { step = $0.rawValue },
-                            onClose: { step = -1 }
-                        )
+                        // UIKit does not say when it moves a control, as it does a bar's items when the screen turns
+                        TimelineView(.periodic(from: .now, by: 0.1)) { _ in
+                            TourCard(
+                                step: showing,
+                                spotlight: showing.target.flatMap { targets.frame(of: $0) }
+                                    .map { $0.offsetBy(dx: -origin.x, dy: -origin.y) },
+                                height: proxy.size.height,
+                                onStep: { step = $0.rawValue },
+                                onClose: { step = -1 }
+                            )
+                        }
                         .background { keys }
                     }
                 }
