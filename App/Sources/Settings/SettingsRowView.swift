@@ -363,6 +363,7 @@ private struct TypedNumberRow: View {
             .submitLabel(.done)
             .focused($focused)
             .onSubmit { done(.submitted) }
+            .accessibilityLabel(Text(verbatim: SettingsRowLabel.spoken(row)))
             .accessibilityValue(Text(verbatim: SettingsTyped.spokenValue(draft, refusal: isRefused ? refusal : nil)))
             .accessibilityFocused(focus, equals: row.id)
             if isRefused {
@@ -458,6 +459,7 @@ private struct TypedTextRow: View {
                 .submitLabel(.done)
                 .focused($focused)
                 .onSubmit { done(.submitted) }
+                .accessibilityLabel(Text(verbatim: SettingsRowLabel.spoken(row)))
                 .accessibilityValue(
                     Text(verbatim: SettingsTyped.spokenValue(draft, refusal: nameRefused ? refusal : nil))
                 )

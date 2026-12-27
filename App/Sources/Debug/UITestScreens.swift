@@ -442,7 +442,9 @@
 
         /// The package manager over the fake engine: two packages installed, one of them with a newer version in a
         /// repository index the screen gives, so nothing reaches GitHub
-        static func packages(_ context: Context, tab: PackagesView.PackagesTab) -> AnyView {
+        static func packages(
+            _ context: Context, tab: PackagesView.PackagesTab, askingURL: Bool = false
+        ) -> AnyView {
             if packageScreen == nil {
                 if let fake = context.game.engine as? FakeEngine, fake.packageStore.installed.isEmpty {
                     fake.packageStore.put(
@@ -473,7 +475,8 @@
             guard let (manager, repository, downloads) = packageScreen else { return AnyView(EmptyView()) }
             return AnyView(
                 PackagesView(
-                    game: context.game.name, manager: manager, repository: repository, downloads: downloads, tab: tab))
+                    game: context.game.name, manager: manager, repository: repository, downloads: downloads, tab: tab,
+                    askingURL: askingURL))
         }
 
         /// What `scriptLabels` shows
