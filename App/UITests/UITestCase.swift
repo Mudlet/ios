@@ -493,10 +493,10 @@ class UITestCase: XCTestCase {
     /// the design, each whole in its crop, and at the largest size "Variables" on one line and "Error Console" on two,
     /// and "Keys" on one in 52095558237.
     /// And the design picked, "Current", in 51830325835 and 52080093731, and in double length in 52137398432, whole on
-    /// its one line in each screenshot
+    /// its one line in each screenshot, as is the double-length "Keys" in 52146395962's
     static let misreadOnAnIPad: Set<String> = [
         "Script editor design Script editor design", "Workbench Workbench", "Experimental Experimental",
-        "Current", "Current Current",
+        "Current", "Current Current", "Keys Keys",
     ]
     static let misreadOnAnIPadAtTheLargest: Set<String> = ["Variables", "Error Console", "Keys"]
 
