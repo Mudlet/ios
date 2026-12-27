@@ -53,6 +53,8 @@ struct ConsoleView: View {
     @State private var laidOut = LaidOut()
     // Whether the older lines stand in as much space as they take, rather than in what was held for them
     @State private var spaceFits = false
+    // What is held for them once that was put right with the player scrolled back; nil until then
+    @State private var spaceRefit: CGFloat?
     @State private var wheel = ConsoleWheel()
     @State private var wheelRoom: WheelRoom?
     // Whether a drag of the mouse selects lines, which has them say where they are, and those it has selected so far
@@ -190,7 +192,7 @@ struct ConsoleView: View {
             }
             .onChange(of: following, initial: true) {
                 atBottom = following
-                if following { spaceFits = false }
+                if following { (spaceFits, spaceRefit) = (false, nil) }
             }
             // A tenth of a line: a line taller than the view shows no more of itself than that
             .onScrollTargetVisibilityChange(idType: Int.self, threshold: 0.1) { ids in
@@ -303,7 +305,10 @@ struct ConsoleView: View {
     }
 
     /// The height held for the older lines, or nil while they take their own
-    private var spaceHeld: CGFloat? { following || !spaceFits ? laidOut.space : nil }
+    private var spaceHeld: CGFloat? {
+        if following { return laidOut.space }
+        return spaceFits ? nil : spaceRefit ?? laidOut.space
+    }
 
     private func olderLines(_ lines: ArraySlice<ConsoleLine>, _ rows: ConsoleRows) -> some View {
         ConsoleLineList(lines: lines, rewrites: game.rewrites, rows: rows)
@@ -316,17 +321,23 @@ struct ConsoleView: View {
             }
     }
 
-    /// Near the first line, has the older lines take the space they need: what was held for them was a guess, and would
-    /// end short of the first or go on past it. Not under a finger or an animated scroll, which it would end. `toStart`
-    /// is for one that went to the start of that space, as a tap on the clock has it: on to the first line.
+    /// Puts right the space held for the older lines, a guess at first, which the oldest leave empty as they go: a flick
+    /// would stop short of lines, or go on past the first into nothing. Near the first line they take the space they
+    /// need. Not under a finger or an animated scroll, which it would end. `toStart` is for one that went to the start
+    /// of that space, as a tap on the clock has it: on to the first line.
     private func fitSpace(toStart: Bool = false) {
         // Listed only once the view is made again, with no height until then
-        guard !following, !spaceFits, !playerScrolling, let space = laidOut.space, var room = wheelRoom,
+        guard !following, !spaceFits, !playerScrolling, let space = spaceHeld, var room = wheelRoom,
             laidOut.olderHeight > 0 || !laidOut.hasOlder
         else { return }
         let missing = laidOut.olderHeight - space
-        guard min(room.offset, room.offset + missing) < 2 * consoleSize.height else { return }
-        spaceFits = true
+        if min(room.offset, room.offset + missing) < 2 * consoleSize.height {
+            spaceFits = true
+        } else if abs(missing) > 3 * consoleSize.height {
+            spaceRefit = laidOut.olderHeight
+        } else {
+            return
+        }
         guard abs(missing) >= 1, !toStart else { return }
         room.grow(above: missing)
         wheelRoom = room
@@ -693,10 +704,11 @@ private final class LaidOut {
 
     /// Whether the animated scroll that ended here went to the text's start at once. One of a page after another, as a
     /// key held down makes, ends there too where the older lines have too little space, short of lines not yet shown:
-    /// no key turns twenty pages a second.
+    /// no key turns twenty pages a second, or has begun to repeat in half of one.
     func wentToStart(_ now: ScrollGeometry) -> Bool {
         let pages = (animatedFrom.offset - now.contentOffset.y) / max(now.containerSize.height, 1)
-        return now.contentOffset.y <= 0 && pages > 20 * ((ContinuousClock.now - animatedFrom.at) / .seconds(1))
+        let seconds = (ContinuousClock.now - animatedFrom.at) / .seconds(1)
+        return now.contentOffset.y <= 0 && (seconds < 0.5 || pages > 20 * seconds)
     }
 
     /// Holds space for this many older lines, above the first of the whole ones. Kept until that is another or the
