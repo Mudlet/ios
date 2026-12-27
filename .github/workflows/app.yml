@@ -7,10 +7,10 @@ name: App
 # the simulator. A pull request, and a push to main, stop there. Every four hours, if the app on main has changed since
 # they last ran, and in a run by hand that names no tests, the UI tests run (the ui job): over four hours on one of CI's
 # simulators, so in shards on runners side by side, which ui-summary sums up, and on one device a run, the schedule's
-# taking turns between an iPhone and an iPad. A pull request that changes what they cover dispatches them for its branch, naming the tests in
-# only-testing, which the test job runs. Failures are annotations, readable through the check runs API, and each job
-# writes a summary; the UI tests' screenshots are artifacts, and so is, on main's pushes, an unsigned .ipa to sideload
-# onto a device.
+# taking turns between an iPhone and an iPad. A pull request that changes what they cover dispatches them for its
+# branch, naming the tests in only-testing, which the test job runs. Failures are annotations, readable through the
+# check runs API, and each job writes a summary; the UI tests' screenshots are artifacts, and so is, on main's pushes,
+# an unsigned .ipa to sideload onto a device.
 on:
   push:
     branches: [main]
@@ -72,8 +72,9 @@ on:
         type: boolean
         default: false
   # Main's UI tests, not at each push: their shards take nearly every macOS runner the organization has for most of an
-  # hour, which pull requests wait for. On the iPhone in one run and an iPad in the next, as both in one would take every runner
-  # for over two. "when" picks the one whose tests ran longer ago, and skips it while the app is as they last ran on it
+  # hour, which pull requests wait for. On the iPhone in one run and an iPad in the next, as both in one would take
+  # every runner for over two. "when" picks the one whose tests ran longer ago, and skips it while the app is as they
+  # last ran on it
   schedule:
     - cron: '23 */4 * * *'
   # A commit to main that changes Engine/bridge is tested once its own Engine run has built its engine ("when" below)
