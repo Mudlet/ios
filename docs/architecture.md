@@ -1425,9 +1425,7 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   `UIKeyCommand` (`BoundKeyCommand`) on a view controller above the game screen's content, which has a hosting
   controller of its own for that, as a key command is matched before a focused text field types the key only from a
   responder above the field. A key a main window shortcut takes (⌘R, ⌘D) stays the shortcut's, and a binding on
-  Control+R takes it from the history, as Android's bindings come before its Control keys. The app's Help menu drops its
-  Shift-Command-H while the focus is in a game that binds it and not on the caret, as a menu's key would beat the
-  binding (`AboutAction.keyBound`).
+  Control+R takes it from the history, as Android's bindings come before its Control keys.
 - The game's caret key (`AppSetting.caretKey`: Tab, Control+Tab or F6) is a key command of its own on that controller,
   before the bindings, as desktop's beats a binding on it, and before Tab's completion; the Game menu drops its
   Control+Tab while that is the caret key, as a menu's key would beat it. It moves the keyboard's focus from the input
@@ -1758,9 +1756,9 @@ does not make one of its own.
 The start screen's top bar and the game menu open it, as on Android, so help is in reach from inside a game:
 `aboutScreen(isPresented:engine:)` presents it as a sheet in a navigation stack of its own, with Done, which Escape also
 presses. A keyboard opens it by the app's Help menu, Shift-Command-H, which `GameCommands` holds: the start screen and
-the game screen each offer `openAbout` as a focused scene value while in view, and whichever SwiftUI takes presents the
-sheet over itself, unless something is presented over that screen (`CoverProbe`): SwiftUI drops a sheet asked for under
-another and leaves its flag set, so About would not open again.
+the game screen each offer `openAbout` as a focused scene value, and whichever SwiftUI takes presents the sheet over
+itself, unless something is presented over that screen (`CoverProbe`): SwiftUI drops a sheet asked for under another and
+leaves its flag set, so About would not open again.
 Android's engine lines ("Engine: Mudlet x", the commit it was built from) and its link on rebuilding the app with
 another Qt wait for the app to run on the engine: until then there is no engine whose version a line could give, nor an
 app with Qt in it to rebuild.

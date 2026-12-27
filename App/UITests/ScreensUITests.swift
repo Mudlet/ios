@@ -146,17 +146,6 @@ final class ScreensUITests: UITestCase {
         XCTAssertTrue(about.waitForExistence(timeout: 5))
     }
 
-    /// With the focus nowhere, and the start screen, where the key is Help's, under the game or put away beside it
-    @MainActor
-    func testABindingOnHelpsKeyRunsOverTheStartScreen() throws {
-        let app = launch(["-uiTestScreen", "startBindsHelpsKey"])
-        profileRow(app, "Fake").tap()
-        XCTAssertTrue(app.buttons["Scripts of Fake"].waitForExistence(timeout: 30))
-        app.pressHelpKey()
-        XCTAssertTrue(app.staticTexts["bow"].waitForExistence(timeout: 10), "the binding's command")
-        XCTAssertFalse(app.navigationBars["Help and about"].exists)
-    }
-
     @MainActor
     func testCommandEOpensTheScriptLibraryAndEscapeClosesIt() throws {
         let app = launch(["-uiTestScreen", "game"])

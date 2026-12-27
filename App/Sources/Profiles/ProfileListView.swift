@@ -389,12 +389,8 @@ struct ProfileListView: View {
         .onChange(of: engine.shown) { tourWaits = nil }
         // As it starts, whichever way its game came
         .onChange(of: tourShown) { if tourShown { tourWaits = nil } }
-        // Not under what is presented over this screen, an editor say, which would drop it and leave its flag set. Nor
-        // under a game, which offers its own; with none open, a list put away is still the only one to
-        .focusedSceneValue(
-            \.openAbout,
-            inView || front == nil ? AboutAction(open: { if !cover.covered { showingAbout = true } }) : nil
-        )
+        // Not under what is presented over this screen, an editor say, which would drop it and leave its flag set
+        .focusedSceneValue(\.openAbout, { if !cover.covered { showingAbout = true } })
         .focusedSceneValue(\.startScreen, inView ? actions : nil)
         .coverProbe(cover)
         .rowTouches(taps)
