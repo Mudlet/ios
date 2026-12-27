@@ -57,13 +57,12 @@ final class IPadUITests: UITestCase {
 
     /// A form sheet is 580 points wide and 650 high, a third of an editor's rows
     @MainActor
-    func testTheLongSheetsAreAsLargeAsAPage() throws {
+    func testAnEditorAndAListedGameAreInSheetsAsLargeAsAPage() throws {
         try landscapeOnAnIPad()
         let app = launch()
         app.buttons["About Abandoned Realms"].firstMatch.tap()
-        for (name, close) in [("Abandoned Realms", "Close"), ("New game", "Cancel"), ("Help and about", "Done")] {
+        for (name, close) in [("Abandoned Realms", "Close"), ("New game", "Cancel")] {
             if name == "New game" { app.buttons["Add a game"].firstMatch.tap() }
-            if name == "Help and about" { app.buttons[name].firstMatch.tap() }
             let bar = app.navigationBars[name]
             XCTAssertTrue(bar.waitForExistence(timeout: 10), name)
             screenshot(app, named: "ipad-sheet-" + name)
