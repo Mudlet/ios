@@ -70,7 +70,7 @@ struct GameMapLayers<Console: View>: View {
                 consoleArea(layers)
                 if layers.place == .beside {
                     Divider()
-                    MapScreen(model: model)
+                    MapScreen(model: model, besideText: true)
                         .frame(width: CGFloat(layers.besideWidth))
                         .background(Color.black)
                         .accessibilityElement(children: .contain)

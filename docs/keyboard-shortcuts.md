@@ -78,7 +78,7 @@ to the app though ⌘H is its own; on a Mac, Simulator.app has it too, for Devic
 | ⌘F, ⇧⌘R | Search and refresh the variables | variables |
 | ⌘S | Save | profile editor |
 | ⌘−, ⌘= | Zoom the map out and in | map (map lane) |
-| ⌘F | Find a room | map (map lane) |
+| ⌘F | Find a room, but with the map beside the text, where the key searches the text as on Android; Tab goes to the room search there | map (map lane) |
 | Return, ↓ | From the search for a room to the first found | map (map lane) |
 | ⌘L | Follow the player again, once the map was moved away | map (map lane) |
 | Return, Esc | A sheet's default and cancel buttons, where it has them, and Esc a map file's Cancel | sheets, a map file's progress |
