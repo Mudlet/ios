@@ -366,11 +366,11 @@ final class ScriptDesignsUITests: UITestCase {
     }
 
     /// The audit takes these for cut in the folders' list, where each one's crop and the screen show it whole (runs
-    /// 52103695014, 52110453989 and 52115565103)
+    /// 52103695014, 52110453989 and 52115565103, and on an iPad 52137398432)
     private static let misreadFolders = [
         "Combat", "synced",
         "In a module. Mudlet forgets changes there when the game is next opened, unless the module is synced.",
-    ].map { Misread(type: .textClipped, label: $0) }
+    ].map { Misread(type: .textClipped, label: $0, onAnIPadToo: true) }
 
     // A touch held on a row, in the current design and in Workbench, whose rows are the ones that open in place
     @MainActor
