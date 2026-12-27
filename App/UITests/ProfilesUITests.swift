@@ -98,6 +98,30 @@ final class ProfilesUITests: UITestCase {
     }
 
     @MainActor
+    func testASwipeDownClosesTheEditorOnlyWithNothingToLose() throws {
+        let app = launch()
+        addAGame(app)
+        let bar = app.navigationBars["New game"]
+        XCTAssertTrue(bar.waitForExistence(timeout: 10))
+        let foot = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98))
+        let head = bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        head.press(forDuration: 0.1, thenDragTo: foot)
+        XCTAssertTrue(bar.waitForNonExistence(timeout: 5), "nothing was typed")
+        addAGame(app)
+        let name = app.textFields["Name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 10))
+        enter("Test Game", in: name)
+        head.press(forDuration: 0.1, thenDragTo: foot)
+        // As long as it takes to go
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertTrue(bar.exists, "what was typed is kept")
+        XCTAssertEqual(name.value as? String, "Test Game")
+        screenshot(app, named: "editor-kept-after-a-swipe-down")
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(bar.waitForNonExistence(timeout: 5), "Cancel closes it")
+    }
+
+    @MainActor
     func testReturnInThePortSavesThePortTyped() throws {
         let app = launch()
         addAGame(app)
