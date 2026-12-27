@@ -283,8 +283,8 @@ jobs:
           # when the app is as both devices last ran it, in the runs ui_run names, with ui_result "passed" or "failed".
           # ui-summary's Summary step tells, and names the device: a shard that timed out, or failed before its tests,
           # has only "failure" for a conclusion, as one whose tests failed. Into FAILING, the other device's last run,
-          # if it failed on the app as it is
-          declare -A ui_run ui_result ui_app
+          # if it did not pass, or not run every test, on the app as it is
+          declare -A ui_run ui_result ui_last
           FAILING=
           ui_turn() {
             local runs run sha ran device result changed tried="" other=iphone
@@ -305,16 +305,18 @@ jobs:
               changed=changed
               ui_changed "$sha" "$1" || changed=same
               tried+="$device $result $changed"$'\n'
+              [ -n "${ui_last[$device]:-}" ] || ui_last[$device]="$run $result $changed"
               [ "$result" = incomplete ] || [ -n "${ui_run[$device]:-}" ] && continue
-              ui_run[$device]=$run ui_result[$device]=$result ui_app[$device]=$changed
+              ui_run[$device]=$run ui_result[$device]=$result
               [ ${#ui_run[@]} -lt 2 ] || break
             done <<< "$runs"
             device=$(printf '%s' "$tried" | python3 App/Scripts/ui-test-shards.py --turn) || exit 1
             [ "$device" != none ] || return 1
             DEVICE=$device
             [ "$DEVICE" = ipad ] || other=ipad
-            if [ "${ui_result[$other]:-} ${ui_app[$other]:-}" = "failed same" ]; then
-              FAILING="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/${ui_run[$other]} ($other)"
+            read -r run result changed <<< "${ui_last[$other]:-}"
+            if [ "$changed" = same ] && [ "$result" != passed ]; then
+              FAILING="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run ($other, $result)"
             fi
           }
           decide() {
@@ -665,7 +667,7 @@ jobs:
       # After the .ipa, whose failure leaves the tests to run
       - name: Tests on an ${{ needs.when.outputs.device == 'ipad' && 'iPad' || 'iPhone' }}
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: ${{ inputs.only-testing != '' && 330 || 25 }}
+        timeout-minutes: ${{ inputs.only-testing != '' && 320 || 25 }}
         env:
           ONLY_TESTING: ${{ inputs.only-testing || 'MudletTests' }}
           DEVICE: ${{ needs.when.outputs.device }}
@@ -865,9 +867,9 @@ jobs:
         env:
           FAILING: ${{ needs.when.outputs.failing }}
         run: |
-          text="Main's UI tests failed when they last ran on the other device, and the app's sources have not changed since: $FAILING"
+          text="Main's UI tests did not all pass when they last ran on the other device, and the app's sources have not changed since: $FAILING"
           echo "::error::$text"
-          { echo "### The other device's UI tests failed"; echo; echo "$text"; } >> "$GITHUB_STEP_SUMMARY"
+          { echo "### The other device's UI tests did not all pass"; echo; echo "$text"; } >> "$GITHUB_STEP_SUMMARY"
           exit 1
 
   ui-summary:
