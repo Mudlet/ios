@@ -480,7 +480,8 @@ public final class FakeEngine: IEngine {
     public func scriptItems(_ kind: ScriptItemKind) throws(EngineRefusal) -> [ScriptItemInfo] { scripts.list(kind) }
 
     public func scriptItem(_ kind: ScriptItemKind, item: Int) throws(EngineRefusal) -> [String: Variant] {
-        try scripts.fields(kind, item)
+        if let refusal = scripts.refusesFields { throw EngineRefusal(refusal) }
+        return try scripts.fields(kind, item)
     }
 
     public func addScriptItem(_ kind: ScriptItemKind, parent: Int, position: Int, folder: Bool, name: String) throws(EngineRefusal) -> Int {

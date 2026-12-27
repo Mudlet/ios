@@ -13,6 +13,8 @@ public final class FakeScripts {
     public var luaCheck: (String) -> LuaProblem? = { _ in nil }
     /// The folders of modules, which are neither moved nor deleted
     public var pinned: Set<ScriptItemKey> = []
+    /// Why an item's fields are refused, while set
+    public var refusesFields: String?
     /// Why an edit is refused, while set
     public var refusesEdits: String?
     /// The tables IEngine.variables lists, by path, the globals under none
@@ -90,7 +92,11 @@ public final class FakeScripts {
         merged.merge(fields) { $1 }
         var edited = ScriptItem(kind: kind, fields: merged)
         edited.name = edited.name.trimmingCharacters(in: .whitespaces)
-        edited.error = luaCheck(edited.script)?.message ?? ""
+        // As TLuaInterpreter::compile() words it
+        edited.error =
+            luaCheck(edited.script).map {
+                "Lua syntax error:[string \"\(kind): \(edited.name)\"]:\($0.line): \($0.message)"
+            } ?? ""
         edited.enabled = item.enabled
         // As the desktop's save and the engine's
         if case .trigger(var trigger) = edited.details {

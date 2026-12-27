@@ -331,6 +331,16 @@ public struct LuaProblem: Sendable, Hashable {
         self.line = line
         self.message = message
     }
+
+    /// The problem in an item's error, where that is Lua's: `Lua syntax error:[string "Script: Counter"]:5: ` and what
+    /// Lua found, as Mudlet writes it in every language. Nil for an error of any other kind
+    public init?(error: String) {
+        // First, as a regex is slow to make, and a list has thousands of items with no error
+        guard error.hasPrefix("Lua syntax error:"), let match = error.wholeMatch(of: #/Lua syntax error:\s*\[string ".*?"\]:(\d+):\s*(.*)/#.dotMatchesNewlines()),
+            let line = Int(match.1)
+        else { return nil }
+        self.init(line: line, message: String(match.2))
+    }
 }
 
 /// IEngineHost::ProfileState

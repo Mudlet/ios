@@ -28,7 +28,7 @@ struct WorkbenchItemView: View {
     private var hasDraft: Bool { library.drafts[key] != nil }
     private var moves: ScriptMoves { ScriptMoves(library: library, key: key) }
     /// Why the item does not run, but for its Lua. The saved item's: a draft keeps the error there was when it began
-    private var error: String { library.saved[key]?.error ?? "" }
+    private var error: String { library.problemButLua(key) ?? "" }
 
     var body: some View {
         Group {
@@ -135,7 +135,9 @@ struct WorkbenchItemView: View {
             // As tall as what it says, scrolled past its room, as at the largest text sizes
             ScrollView {
                 Group {
-                    if let problem {
+                    if let problem, library.isButtonPackage(key) {
+                        ScriptItemNotice(problem: problem)
+                    } else if let problem {
                         ScriptItemNotice(problem: problem) {
                             tab = .code
                             line = $0

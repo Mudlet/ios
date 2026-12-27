@@ -119,7 +119,8 @@ import Testing
         library.edit(draft)
         library.apply(hitKey)
         #expect(library.saved[hitKey]?.script == "if x then\nend end", "saved all the same, as the desktop does")
-        #expect(library.saved[hitKey]?.error == "'<eof>' expected near 'end'")
+        #expect(library.saved[hitKey]?.error.hasSuffix(":2: '<eof>' expected near 'end'") == true)
+        #expect(library.problemButLua(hitKey) == nil, "said once, by luaProblem")
         #expect(library.luaProblem(hitKey) == LuaProblem(line: 2, message: "'<eof>' expected near 'end'"))
         draft.script = "if x then\nend"
         library.edit(draft)
@@ -383,6 +384,112 @@ import Testing
         #expect(library.isIn(ScriptItemKey(.trigger, inner), combatKey), "in a folder within it")
         #expect(!library.isIn(combatKey, hitKey), "the folder an item is in is not in the item")
         #expect(!library.isIn(ScriptItemKey(.alias, hit), combatKey), "another kind's")
+    }
+
+    @Test func whatIsWrongWithAnItemsLuaIsSaidOnce() throws {
+        let error = "Lua syntax error:[string \"Script: a \"]: b\"]:5: '=' expected near 'end'"
+        let key = ScriptItemKey(
+            .script,
+            engine.scripts.put(ScriptItem(id: 0, name: "a", error: error, script: "one\ntwo", details: .script(.init()))))
+        library.open(key)
+        #expect(library.luaProblem(key) == LuaProblem(line: 5, message: "'=' expected near 'end'"), "though never applied")
+        #expect(library.problemButLua(key) == nil)
+        var draft = try #require(library.item(key))
+        draft.name = "b"
+        library.edit(draft)
+        #expect(library.luaProblem(key)?.line == 5)
+        draft.script = "one"
+        library.edit(draft)
+        #expect(library.luaProblem(key) == nil, "the code it was about is gone")
+        #expect(library.problemButLua(key) == nil, "nor is it said in Mudlet's words")
+    }
+
+    @Test func anEndTooManyIsSaidWhereItIs() throws {
+        engine.scripts.luaCheck = { _ in LuaProblem(line: 4, message: "'<eof>' expected near 'end'") }
+        let key = ScriptItemKey(
+            .trigger,
+            engine.scripts.put(
+                ScriptItem(
+                    id: 0, name: "a", error: "Lua syntax error:[string \"Trigger: a\"]:5: '<eof>' expected near 'end'",
+                    script: "if a then\n b()\nend\nend\nsend('x')", details: .trigger(.init()))))
+        library.ask(.trigger)
+        #expect(library.savedLuaProblem(key)?.line == 4, "in its row, though it was never opened")
+        library.open(key)
+        #expect(library.luaProblem(key)?.line == 4)
+        var draft = try #require(library.item(key))
+        draft.script = ""
+        library.edit(draft)
+        #expect(library.luaProblem(key) == nil)
+        #expect(library.savedLuaProblem(key)?.line == 4, "in its row, as what is saved has it still")
+        library.discard(key)
+        #expect(library.luaProblem(key)?.line == 4, "as the code it is about is back")
+    }
+
+    @Test func aListWhoseItemIsRefusedStillEnds() throws {
+        engine.scripts.luaCheck = { $0 == "end" ? LuaProblem(line: 1, message: "unexpected symbol") : nil }
+        try engine.editScriptItem(.trigger, item: hit, fields: ["script": .string("end")])
+        engine.scripts.refusesFields = "no such item"
+        library.ask(.trigger)
+        #expect(library.unopened[hitKey] == "no such item")
+        #expect(library.isListed(hitKey))
+    }
+
+    @Test func luaThatAScriptMendedIsNoLongerWrongOnceListed() throws {
+        engine.scripts.luaCheck = { $0 == "end" ? LuaProblem(line: 1, message: "unexpected symbol") : nil }
+        try engine.editScriptItem(.trigger, item: hit, fields: ["script": .string("end")])
+        library.open(hitKey)
+        #expect(library.luaProblem(hitKey)?.line == 1)
+        library.ask(.trigger)
+        #expect(library.luaProblem(hitKey)?.line == 1)
+        // One that Apply found gives way to a script's too
+        var draft = try #require(library.item(hitKey))
+        draft.name = "Hit"
+        library.edit(draft)
+        library.apply(hitKey)
+        engine.scripts.luaCheck = { $0 == "one end" ? LuaProblem(line: 7, message: "unexpected symbol") : nil }
+        try engine.editScriptItem(.trigger, item: hit, fields: ["script": .string("one end")])
+        library.ask(.trigger)
+        #expect(library.luaProblem(hitKey)?.line == 7)
+        try engine.editScriptItem(.trigger, item: hit, fields: ["script": .string("send('x')")])
+        library.ask(.trigger)
+        #expect(library.luaProblem(hitKey) == nil)
+    }
+
+    // The draft begun before the script's change or after it
+    @Test(arguments: [true, false])
+    func anUndoAfterAScriptChangedTheItemKeepsNoneOfWhatItUndoes(draftFirst: Bool) throws {
+        engine.scripts.luaCheck = { $0 == "end" ? LuaProblem(line: 1, message: "unexpected symbol") : nil }
+        library.open(hitKey)
+        let before = try #require(library.item(hitKey)).script
+        func change(_ change: (inout ScriptItem) -> Void) throws {
+            var draft = try #require(library.item(hitKey))
+            change(&draft)
+            library.edit(draft)
+        }
+        try change { $0.script = "end" }
+        library.apply(hitKey)
+        guard case .applied(_, let previous, _) = library.notices.last else {
+            Issue.record("no Undo offered")
+            return
+        }
+        if draftFirst { try change { $0.name = "Hit" } }
+        try engine.editScriptItem(.trigger, item: hit, fields: ["script": .string("send('x')")])
+        library.ask(.trigger)
+        if !draftFirst { try change { $0.name = "Hit" } }
+        library.undo(previous)
+        #expect(library.item(hitKey)?.name == "Hit")
+        #expect(library.item(hitKey)?.script == before)
+    }
+
+    @Test func whatElseIsWrongWithAnItemIsSaidAsMudletSaysIt() {
+        let error = "error: this trigger has no patterns defined"
+        let key = ScriptItemKey(
+            .trigger, engine.scripts.put(ScriptItem(id: 0, name: "a", error: error, details: .trigger(.init()))))
+        library.open(key)
+        #expect(library.luaProblem(key) == nil)
+        #expect(library.problemButLua(key) == error)
+        #expect(LuaProblem(error: "Lua error:not enough memory") == nil)
+        #expect(LuaProblem(error: "") == nil)
     }
 
     @Test func anApplysNoticeSaysWhatWasWrongWithItsLuaThen() {

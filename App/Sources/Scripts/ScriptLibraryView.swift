@@ -933,7 +933,9 @@ struct ScriptRowStatus: View {
     @ViewBuilder private var status: some View {
         switch item.rowStatus(children: children) {
         case .notRunning(let error):
-            Text(.scriptsRowError(error)).font(.footnote).foregroundStyle(Color.errorText)
+            Text(library.savedLuaProblem(key)?.words ?? .scriptsRowError(error))
+                .font(.footnote)
+                .foregroundStyle(Color.errorText)
         case .holds(let count):
             if saysHolds {
                 Text(.scriptsRowHolds(count)).font(.footnote)
@@ -1101,7 +1103,11 @@ struct ScriptNoticeBar: View {
 
     private func message(_ notice: ScriptNotice) -> LocalizedStringResource {
         switch notice {
-        case .applied(let item, _, _):
+        case .applied(let item, _, let problem?):
+            // Here too, as the page says it over the code, which can be scrolled away
+            problem.line > 0
+                ? .scriptsNoticeAppliedMistakeAt(item.name, problem.line) : .scriptsNoticeAppliedMistake(item.name)
+        case .applied(let item, _, nil):
             // As it is now, as the player may switch it on while this shows
             library.saved[item.key]?.enabled ?? item.enabled
                 ? .scriptsNoticeApplied(item.name) : .scriptsNoticeAppliedOff(item.name)
@@ -1121,16 +1127,12 @@ struct ScriptNoticeBar: View {
         }
     }
 
-    /// What VoiceOver says of notice: for an apply whose Lua does not compile, that too, as the page shows it only
-    /// above the code
+    /// What VoiceOver says of notice: for an apply whose Lua has a mistake, what Lua says of it too, as the page shows it
+    /// only above the code
     private func announcement(_ notice: ScriptNotice) -> String {
         let said = String(localized: message(notice))
         guard case .applied(_, _, let problem?) = notice else { return said }
-        let wrong =
-            problem.line > 0
-            ? LocalizedStringResource.scriptsLuaProblemAt(problem.line, problem.message)
-            : .scriptsLuaProblem(problem.message)
-        return said + " " + String(localized: wrong)
+        return said + ": " + problem.message
     }
 
     private func undo(_ notice: ScriptNotice) -> (() -> Void)? {

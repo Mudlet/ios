@@ -181,7 +181,7 @@ struct RecipePartView: View {
             if let item = library.item(key) {
                 let binding = Binding<ScriptItem>(get: { library.item(key) ?? item }, set: { library.edit($0) })
                 // The saved item's: a draft keeps the error there was when it began
-                if let error = library.saved[key]?.error, !error.isEmpty {
+                if let error = library.problemButLua(key) {
                     Section { ScriptItemNotice(error: error) }
                 }
                 if part != .then, let problem = library.luaProblem(key) {

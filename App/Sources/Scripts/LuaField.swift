@@ -112,6 +112,13 @@ struct LuaKeys: View {
     }
 }
 
+extension LuaProblem {
+    /// Which line has the mistake, then what Lua says of it
+    var words: LocalizedStringResource {
+        line > 0 ? .scriptsLuaProblemAt(line, message) : .scriptsLuaProblem(message)
+    }
+}
+
 /// Why an item does not run: what Apply's check of its Lua found, with a button that goes to its line where the Lua is
 /// there, or what Mudlet says of it. The symbol alone is red, which text in is too faint on a page's background
 struct ScriptItemNotice: View {
@@ -120,9 +127,7 @@ struct ScriptItemNotice: View {
     private let go: ((Int) -> Void)?
 
     init(problem: LuaProblem, go: ((Int) -> Void)? = nil) {
-        text =
-            problem.line > 0
-            ? .scriptsLuaProblemAt(problem.line, problem.message) : .scriptsLuaProblem(problem.message)
+        text = problem.words
         line = problem.line
         self.go = go
     }
