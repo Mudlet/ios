@@ -16,6 +16,9 @@ enum ScreenAudit {
         var actions: [UIAccessibilityCustomAction] = []
         /// Text typed into it, which no trait says
         var textEntry = false
+        /// Where the text is typed, for one of UIKit's fields: in a row with its name beside it, VoiceOver's frame is the
+        /// whole row's
+        var field: CGRect?
         /// How far each list it is in can still scroll, the outermost first
         var travels: [Travel] = []
         /// Where the bars it scrolls sideways in show it: the rest of it is not drawn
@@ -82,7 +85,9 @@ enum ScreenAudit {
                     label: object.accessibilityLabel ?? "", value: object.accessibilityValue ?? "",
                     traits: object.accessibilityTraits, frame: object.accessibilityFrame,
                     actions: object.accessibilityCustomActions ?? [],
-                    textEntry: object is UITextField || object is UITextView, travels: travels, shown: shown))
+                    textEntry: object is UITextField || object is UITextView,
+                    field: (object as? UITextField).map { $0.convert($0.bounds, to: nil) }, travels: travels,
+                    shown: shown))
             return
         }
         var children: [NSObject] = []
