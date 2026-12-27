@@ -626,13 +626,13 @@
         private static func bindHelpsKey(_ context: Context) {
             // Logged in once only, as the host makes the screen again on each update
             guard let fake = context.game.engine as? FakeEngine, fake.sent.isEmpty,
-                let help = GameShortcuts.binding(.help)
+                let help = GameShortcuts.binding(.help), let find = GameShortcuts.binding(.search)
             else { return }
             fake.send("Ann")
             fake.sendHidden("secret")
-            fake.keyBindings = [help]
+            fake.keyBindings = [help, find]
             fake.boundCommand = "bow"
-            context.game.keyBindings([help])
+            context.game.keyBindings([help, find])
             fake.configValues[AppSetting.caretKey.key] = .string(CaretKey.tab.mudletValue)
             try? context.game.settings.refresh()
         }

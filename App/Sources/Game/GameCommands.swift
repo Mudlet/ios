@@ -63,6 +63,14 @@ struct GameCommands: Commands {
         shown?.covered() == true ? nil : shown
     }
 
+    private var probeBound: Bool {
+        switch UserDefaults.standard.string(forKey: "probeHelpKey") {
+        case "always": false
+        case "old": shown?.game.keyBindings.contains { $0 == GameShortcuts.binding(.help) } == true
+        default: openAbout?.keyBound == true
+        }
+    }
+
     var body: some Commands {
         // The app's Help menu: one item for the start screen and the game screen, where a key on the game menu's item
         // would work only while that menu is open
@@ -73,7 +81,7 @@ struct GameCommands: Commands {
                 Text(.aboutTitle)
             }
             // A menu's key would beat the binding (`BoundKeys`)
-            .keyboardShortcut(openAbout?.keyBound == true ? nil : .game(.help))
+            .keyboardShortcut(probeBound ? nil : .game(.help))
             .disabled(openAbout == nil || aboutBlocked == true)
         }
         // SwiftUI's: MudletCore has a CommandMenu of its own, the packages' commands
