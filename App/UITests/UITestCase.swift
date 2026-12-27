@@ -281,12 +281,37 @@ class UITestCase: XCTestCase {
         func cutPrompt(_ element: XCUIElement) -> Bool {
             onAnIPad && element.elementType == .searchField && Self.cutPrompts.contains(element.label)
         }
-        let cells = listRowsTextClipped ? app.cells.allElementsBoundByIndex.map(\.frame) : []
         let misread = (atTheLargest ? Self.misreadRowTextsAtTheLargest : Self.misreadRowTexts)
             .union(!onAnIPad ? [] : atTheLargest ? Self.misreadOnAnIPadAtTheLargest : Self.misreadOnAnIPad)
+        // Where it is at the finding, not before the audit, which moved the library's rows 12 points down in run
+        // 52153195899: it and its cell in one snapshot, as the rows may still move, and again where that fails or caught
+        // the text at another of the audit's sizes. Of texts of the same words, the nearest
         func wholeInACell(_ element: XCUIElement) -> Bool {
-            element.elementType == .staticText && misread.contains(element.label)
-                && app.frame.contains(element.frame) && cells.contains { $0.contains(element.frame) }
+            guard element.elementType == .staticText, misread.contains(element.label) else { return false }
+            let label = element.label
+            for _ in 0..<3 {
+                let frame = element.frame
+                guard let screen = try? app.snapshot() else { continue }
+                var texts: [(frame: CGRect, cell: CGRect)] = []
+                func collect(_ shown: any XCUIElementSnapshot, in cell: CGRect) {
+                    let within = shown.elementType == .cell ? shown.frame : cell
+                    if shown.elementType == .staticText, shown.label == label,
+                        abs(shown.frame.width - frame.width) < 0.5, abs(shown.frame.height - frame.height) < 0.5
+                    {
+                        texts.append((shown.frame, within))
+                    }
+                    for child in shown.children { collect(child, in: within) }
+                }
+                collect(screen, in: .null)
+                func distance(_ text: CGRect) -> CGFloat {
+                    hypot(text.minX - frame.minX, text.minY - frame.minY)
+                }
+                if let text = texts.min(by: { distance($0.frame) < distance($1.frame) }) {
+                    return screen.frame.contains(text.frame) && text.cell.contains(text.frame)
+                }
+            }
+            print("audit: no", label, "in a snapshot")
+            return false
         }
         let barButtons = listRowsTextClipped ? app.navigationBars.buttons.allElementsBoundByIndex.map(\.frame) : []
         func wholeInABar(_ element: XCUIElement) -> Bool {
