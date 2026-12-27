@@ -249,6 +249,16 @@
                 }
                 return map(context)
             },
+            // The sheets that edit a room, each field with something in it: the Kitchen, whose symbol is K
+            "mapRoomDetails": { context in
+                mapRoom(context) { AnyView(RoomDetailsSheet(room: $0, model: context.game.mapModel)) }
+            },
+            "mapRoomExits": { context in
+                mapRoom(context) { AnyView(RoomExitsSheet(room: $0, model: context.game.mapModel, way: "w")) }
+            },
+            "mapRoomArea": { context in
+                mapRoom(context) { AnyView(RenameAreaSheet(room: $0, model: context.game.mapModel)) }
+            },
             "mapFile": { context in mapFile(context) },
             "scripts": { context in scripts(context) },
             "scriptsErrors": { context in scriptsErrors(context, design: .current) },
@@ -604,6 +614,14 @@
                         .navigationTitle(Text(verbatim: context.game.name))
                         .navigationBarTitleDisplayMode(.inline)
                 })
+        }
+
+        static func mapRoom(_ context: Context, _ sheet: (RoomDetails) -> AnyView) -> AnyView {
+            if let fake = context.game.engine as? FakeEngine, fake.map == nil {
+                fake.map = FakeMapSession(map: .demo)
+            }
+            let kitchen = FakeMap.demo.details(3) ?? RoomDetails()
+            return AnyView(NavigationStack { sheet(kitchen) })
         }
 
         /// A map file loading, held at its first progress, once a game: the host calls this again
