@@ -680,6 +680,9 @@ jobs:
           # shellcheck disable=SC2086
           status=0
           App/Scripts/ci-test.sh "$DEVICE" "platform=iOS Simulator,name=$MODEL,OS=$SIMULATOR_OS" $ONLY_TESTING || status=1
+          for again in 1 2 3 4 5; do
+            App/Scripts/ci-test.sh "library$again" "platform=iOS Simulator,name=iPad (A16),OS=$SIMULATOR_OS" MudletUITests/ScreensUITests/testTheScriptLibrary || true
+          done
           TEST_RUNNER_MUDLET_NAMELESS=1 App/Scripts/ci-test.sh nameless "platform=iOS Simulator,name=iPhone 17,OS=$SIMULATOR_OS" MudletTests/ScreenChecksTests || true
           exit $status
 
