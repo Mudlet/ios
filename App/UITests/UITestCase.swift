@@ -283,23 +283,35 @@ class UITestCase: XCTestCase {
         }
         let misread = (atTheLargest ? Self.misreadRowTextsAtTheLargest : Self.misreadRowTexts)
             .union(!onAnIPad ? [] : atTheLargest ? Self.misreadOnAnIPadAtTheLargest : Self.misreadOnAnIPad)
-        // The cells as they are at the finding, not before the audit, which moved the library's rows 12 points down in
-        // run 52153195899, and all in one snapshot, as the rows may still move. Its text there is told by its size
+        // Where it is at the finding, not before the audit, which moved the library's rows 12 points down in run
+        // 52153195899: it and its cell in one snapshot, as the rows may still move, and again where that fails or caught
+        // the text at another of the audit's sizes. Of texts of the same words, the nearest
         func wholeInACell(_ element: XCUIElement) -> Bool {
-            guard element.elementType == .staticText, misread.contains(element.label),
-                let screen = try? app.snapshot()
-            else { return false }
-            let (label, size) = (element.label, element.frame.size)
-            func holdsIt(_ shown: any XCUIElementSnapshot, in cell: CGRect) -> Bool {
-                if shown.elementType == .staticText, shown.label == label, shown.frame.size == size,
-                    cell.contains(shown.frame), screen.frame.contains(shown.frame)
-                {
-                    return true
+            guard element.elementType == .staticText, misread.contains(element.label) else { return false }
+            let label = element.label
+            for _ in 0..<3 {
+                let frame = element.frame
+                guard let screen = try? app.snapshot() else { continue }
+                var texts: [(frame: CGRect, cell: CGRect)] = []
+                func collect(_ shown: any XCUIElementSnapshot, in cell: CGRect) {
+                    let within = shown.elementType == .cell ? shown.frame : cell
+                    if shown.elementType == .staticText, shown.label == label,
+                        abs(shown.frame.width - frame.width) < 0.5, abs(shown.frame.height - frame.height) < 0.5
+                    {
+                        texts.append((shown.frame, within))
+                    }
+                    for child in shown.children { collect(child, in: within) }
                 }
-                let within = shown.elementType == .cell ? shown.frame : cell
-                return shown.children.contains { holdsIt($0, in: within) }
+                collect(screen, in: .null)
+                func distance(_ text: CGRect) -> CGFloat {
+                    hypot(text.minX - frame.minX, text.minY - frame.minY)
+                }
+                if let text = texts.min(by: { distance($0.frame) < distance($1.frame) }) {
+                    return screen.frame.contains(text.frame) && text.cell.contains(text.frame)
+                }
             }
-            return holdsIt(screen, in: .null)
+            print("audit: no", label, "in a snapshot")
+            return false
         }
         let barButtons = listRowsTextClipped ? app.navigationBars.buttons.allElementsBoundByIndex.map(\.frame) : []
         func wholeInABar(_ element: XCUIElement) -> Bool {
@@ -489,8 +501,7 @@ class UITestCase: XCTestCase {
     /// named. Only these texts, each seen whole: at the largest size, where a row's text can be cut, all but
     /// `misreadRowTextsAtTheLargest` are audited in full. And a trigger's "Add Pattern", in One page and on Workbench's
     /// settings in 51094174491, whole in each crop. And the start screen's "Connected" under a game's name in
-    /// 51285148652, and in double length over it in 51459022590, whose screenshots show each whole. And the map's
-    /// "northwest" on its button among a room's exits, in 52153195899, whole in its crop
+    /// 51285148652, and in double length over it in 51459022590, whose screenshots show each whole
     static let misreadRowTexts: Set<String> = [
         "Keys", "Variables", "Error Console", "Workbench", "Script editor design", "Experimental",
         "Variables Variables", "Error Console Error Console", "Share", "Copy", "Open a GitHub issue",
