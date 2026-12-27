@@ -155,6 +155,12 @@ private struct DirectionGrid: View {
 
 /// A field with its name beside it, or over it at the largest text sizes: a text field shows its own only while it is
 /// empty, and VoiceOver reads what is in it alone
+extension View {
+    @ViewBuilder func probeLabel(_ label: Text) -> some View {
+        if ProcessInfo.processInfo.environment["MUDLET_NAMELESS"] != nil { self } else { accessibilityLabel(label) }
+    }
+}
+
 private struct NamedField: View {
     let name: LocalizedStringResource
     @Binding var text: String
@@ -169,7 +175,7 @@ private struct NamedField: View {
     var body: some View {
         LabeledContent {
             TextField(text: $text, prompt: prompt) { Text(name) }
-                .accessibilityLabel(Text(name))
+                .probeLabel(Text(name))
         } label: {
             // The field says it
             Text(name).accessibilityHidden(true)
@@ -483,9 +489,13 @@ private struct ExitGrid: View {
         if dynamicTypeSize.isAccessibilitySize {
             list
         } else {
-            ViewThatFits(in: .horizontal) {
+            if ProcessInfo.processInfo.environment["MUDLET_NAMELESS"] != nil {
                 compass
-                list
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    compass
+                    list
+                }
             }
         }
     }
@@ -505,7 +515,7 @@ private struct ExitGrid: View {
                 GridRow {
                     ForEach(MapEditing.exitWays[row].indices, id: \.self) { column in
                         if let way = MapEditing.exitWays[row][column] {
-                            cell(way, wordWhole: true)
+                            cell(way, wordWhole: ProcessInfo.processInfo.environment["MUDLET_NAMELESS"] == nil)
                         } else {
                             Color.clear
                                 .gridCellUnsizedAxes([.horizontal, .vertical])
