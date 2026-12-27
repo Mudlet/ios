@@ -443,6 +443,37 @@ final class ScriptDesignsUITests: UITestCase {
         XCTAssertTrue(current.staticTexts["“Greet” is now 3 of 5 at the top level"].waitForExistence(timeout: 5))
     }
 
+    // A tap puts the cursor before the 0 there, where a 2 made 20
+    @MainActor
+    func testATimersTimeIsWhatIsTyped() throws {
+        let app = launch(["-uiTestScreen", "scripts"])
+        let timers = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Timers'")).firstMatch
+        XCTAssertTrue(timers.waitForExistence(timeout: 30))
+        timers.tap()
+        app.buttons["Add"].tap()
+        // The menu's, with its symbol, and not the button that is there for Command-N alone
+        let item = app.buttons.matching(NSPredicate(format: "label == 'New Item' AND identifier == 'timer'")).firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 5))
+        item.tap()
+        let name = app.alerts.textFields.firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.typeText("Tick")
+        app.alerts.buttons["Add"].tap()
+        let seconds = app.textFields["Seconds"]
+        XCTAssertTrue(seconds.waitForExistence(timeout: 10))
+        seconds.tap()
+        seconds.typeText("2")
+        waitForText("2", in: seconds)
+        app.textFields["Minutes"].tap()
+        app.textFields["Minutes"].typeText("15")
+        waitForText("15", in: app.textFields["Minutes"])
+        // Come back to, it is replaced whole
+        seconds.tap()
+        seconds.typeText("30")
+        waitForText("30", in: seconds)
+        screenshot(app, named: "timer-time")
+    }
+
     @MainActor
     func testWorkbenchsItemPage() throws {
         try checkScreen(uiTestScreen: "scriptsWorkbenchItem", ready: "Lua", waiving: true)
