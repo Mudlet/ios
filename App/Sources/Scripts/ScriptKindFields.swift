@@ -496,11 +496,13 @@ private struct TimerFields: View {
 }
 
 /// One part of a timer's time. Text, not a value with a format, which is only written on Return or as focus goes:
-/// the number pad has no Return, and Apply would stay off. Its digits are read in whatever script they are.
+/// the number pad has no Return, and Apply would stay off. Its digits are read in whatever script they are. Entering it
+/// selects the number, so that what is typed takes its place: a tap leaves the cursor before a 0, where a 2 makes 20.
 private struct TimePartField: View {
     let part: TimePart
     @Binding var time: Int
     @State private var text: String
+    @FocusState private var focused: Bool
 
     init(part: TimePart, time: Binding<Int>) {
         self.part = part
@@ -515,6 +517,14 @@ private struct TimePartField: View {
         .keyboardType(.numberPad)
         .multilineTextAlignment(.trailing)
         .accessibilityLabel(Text(part.title))
+        .focused($focused)
+        .onChange(of: focused) {
+            guard focused else { return }
+            // To what has the focus, this field, once the tap that gave it has put the cursor where it was
+            Task { @MainActor in
+                UIApplication.shared.sendAction(#selector(UIResponder.selectAll(_:)), to: nil, from: nil, for: nil)
+            }
+        }
         .onChange(of: text) { _, typed in
             let value = typed.compactMap(\.wholeNumberValue).prefix(9).reduce(0) { $0 * 10 + $1 }
             time = part.set(value, in: time)
