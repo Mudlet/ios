@@ -236,6 +236,9 @@ final class AppearanceUITests: XCTestCase {
         // is beyond: each is audited again below, scrolled to whole
         let list = app.collectionViews.firstMatch.frame
         var cut: [(type: XCUIElement.ElementType, label: String)] = []
+        func called(_ type: XCUIElement.ElementType, _ label: String) -> XCUIElementQuery {
+            app.descendants(matching: type).matching(NSPredicate(format: "label == %@", label))
+        }
         try app.performAccessibilityAuditByType { issue in
             // As the first screen's, findings that name no element leave nothing to fix
             var ignored = true
@@ -248,8 +251,9 @@ final class AppearanceUITests: XCTestCase {
                 case .textClipped:
                     ignored = inABar
                 case .contrast where !list.contains(element.frame) && list.intersects(element.frame):
-                    ignored = true
-                    cut.append((element.elementType, element.label))
+                    // Only one that is found again by its label
+                    ignored = !element.label.isEmpty && called(element.elementType, element.label).count == 1
+                    if ignored { cut.append((element.elementType, element.label)) }
                 default:
                     ignored = false
                 }
@@ -260,7 +264,7 @@ final class AppearanceUITests: XCTestCase {
             return ignored
         }
         for (type, label) in cut {
-            let row = app.descendants(matching: type).matching(NSPredicate(format: "label == %@", label)).firstMatch
+            let row = called(type, label).firstMatch
             func whole() -> Bool { row.exists && list.intersection(app.reachable).contains(row.frame) }
             // Down, then up past where it was, as the other audits, drawing the text larger, leave the list anywhere
             for drag in 0..<18 where !whole() { scroll(app, in: list, down: drag < 6) }
