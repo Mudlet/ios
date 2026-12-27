@@ -12,6 +12,8 @@ enum ScreenAudit {
         let value: String
         let traits: UIAccessibilityTraits
         let frame: CGRect
+        /// What VoiceOver's rotor has for it beside a double tap, each by its name
+        var actions: [UIAccessibilityCustomAction] = []
         /// Text typed into it, which no trait says
         var textEntry = false
         /// How far each list it is in can still scroll, the outermost first
@@ -79,6 +81,7 @@ enum ScreenAudit {
                 Element(
                     label: object.accessibilityLabel ?? "", value: object.accessibilityValue ?? "",
                     traits: object.accessibilityTraits, frame: object.accessibilityFrame,
+                    actions: object.accessibilityCustomActions ?? [],
                     textEntry: object is UITextField || object is UITextView, travels: travels, shown: shown))
             return
         }

@@ -248,6 +248,28 @@ import Testing
         #expect(library.drafts[hit]?.name == "Hit")
     }
 
+    // A folded row or a heading too, which VoiceOver goes to; an item unfolded in a folder moved would be folded, and so
+    // applied, where nobody asked
+    @Test func whatIsMovedIntoAFolderClosedShowsThere() throws {
+        let den = ScriptItemKey(
+            .trigger, engine.scripts.put(ScriptItem(id: 0, name: "Den", folder: true, details: .trigger(.init()))))
+        library.ask(.trigger)
+        var place = OnePagePlace()
+        place.unfold(hit, in: library)
+        try rename(hit, "Hit")
+        place.toggle(den)
+        library.move(combat, into: den.id)
+        place.reveal(combat, in: library)
+        #expect(place.entries(in: library).contains { $0.key == combat })
+        place.foldHidden(in: library)
+        #expect(place.unfolded == hit)
+        #expect(library.drafts[hit]?.name == "Hit")
+        // Its own folding is the player's
+        place.toggle(combat)
+        place.reveal(combat, in: library)
+        #expect(place.collapsed == [combat])
+    }
+
     @Test func theUndoOfferedIsTheLastApplys() throws {
         var place = OnePagePlace()
         place.unfold(hit, in: library)

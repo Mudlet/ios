@@ -56,6 +56,7 @@ struct RecipesLibrary: View {
                 ScriptAddKeys(kind: kind, parent: nil, start: startAdding)
             }
         }
+        .movesScripts(library)
         .scriptAddAlert($adding, library: library) { key, request in path.openRecipe(key, folder: request.folder) }
     }
 

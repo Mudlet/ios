@@ -409,9 +409,10 @@ do apart from their screens, ported from Android's `ui/scripts/`, `ScriptItemsCl
   `scriptItem`). A highlight's colours are `0xRRGGBB`, `#rrggbb` to the engine.
 - `ScriptTree.swift` has the library's rules: what a row says (`rowStatus`), what is gone into as a folder
   (`holdsItems`), what can be added where (`ScriptAdds`: the buttons' top level and a package's folder take toolbars
-  only, an item that is no folder takes nothing), where an item can move (`moveTargets`), which part of a toolbar a
-  button item is (`buttonPart`), the search over names and summaries joined with the engine's (`searchScripts`), and
-  the item page's edits: patterns, colour patterns, Match all, a timer's four fields, the keys a binding takes.
+  only, an item that is no folder takes nothing), where an item can move (`moveTargets`, `stepPosition`) and what keeps
+  it where it is (`stays`, `inModule`), which part of a toolbar a button item is (`buttonPart`), the search over names
+  and summaries joined with the engine's (`searchScripts`), and the item page's edits: patterns, colour patterns, Match
+  all, a timer's four fields, the keys a binding takes.
 - `LuaEditing` is the Lua field's edits: a new line indented as the one above it and a step deeper under one that
   opens a block, snippets, completing Mudlet's functions, and finding a line. Positions count UTF-16 units.
 - `ScriptLibrary` keeps each kind's list, the items opened and the player's drafts of them. The engine answers each
@@ -433,6 +434,21 @@ do apart from their screens, ported from Android's `ui/scripts/`, `ScriptItemsCl
   console reads the engine afresh, and a new instance numbers its entries from 1 again, so it counts none of them as
   seen. The app needs none: the engine opening a profile, at its start or again after a restart, makes a new
   `GameSession`, whose console reads it afresh.
+
+An item or a folder moves by "Move to…", last into a folder picked from a sheet, and by "Move Up" and "Move Down", past
+the next item where it is, as Mudlet runs scripts and triggers in their order (`ScriptMoves.swift`, Android's
+`ScriptMoves.kt`). The rules are Android's (its `docs/architecture.md`, "The script library"), and desktop's:
+
+- A package's own folder moves as any other. A module's stays put, as the engine refuses it (`ScriptItemInfo.pinned`),
+  and its page and its row's menu say why. It is the one folder not deleted here either.
+- Mudlet's uninstall takes a package's folder at the top level only, so one moved into another folder stays, and an
+  update adds a second copy. What changes in a module is kept only while the module is synced. The sheet says so.
+- A step goes over an item deleted with its Undo offered, which the engine still counts, and over a module's folder, as
+  Mudlet loads the modules after the profile's own items. One page lists folders after items, so there an item steps
+  over items and a folder over folders.
+- `ScriptLibrary.step` lists the items afresh first, where Android's does as the menu opens and has steps wait for the
+  list after the last: here the engine answers at once.
+- There is no drag, as on Android: a touch held opens the row's menu.
 
 The screens are in `App/Sources/Scripts`, over those three models: `ScriptLibraryView` is the library in a navigation
 stack of its own (the kinds, Variables and the error console, a search over every kind, each kind a folder at a time),

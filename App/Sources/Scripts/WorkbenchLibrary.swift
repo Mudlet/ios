@@ -10,7 +10,8 @@ struct WorkbenchPlace {
 
 /// The Workbench design's library (Android's WorkbenchLibrary): a bar at the foot with a button for each kind, and the
 /// kind's items as one tree, in dense rows that open in place, each with its switch. What holds items has a menu that
-/// adds items in it and edits it; the title bar's Add adds them at the top level.
+/// adds items in it, edits it and moves it, and a touch held on any other item one that moves it; the title bar's Add
+/// adds them at the top level.
 struct WorkbenchLibrary: View {
     let library: ScriptLibrary
     let errors: ErrorConsole
@@ -76,6 +77,7 @@ struct WorkbenchLibrary: View {
                 ScriptAddKeys(kind: kind, parent: nil, start: startAdding)
             }
         }
+        .movesScripts(library)
         .scriptAddAlert($adding, library: library) { key, request in
             if request.folder {
                 place.open.insert(key)
@@ -112,6 +114,7 @@ private struct WorkbenchRow: View {
     let onAdd: (Bool) -> Void
     @ScaledMetric(relativeTo: .body) private var indent: CGFloat = 16
     @Environment(\.scriptBeside) private var beside
+    @Environment(\.scriptMoveTo) private var moveTo
 
     // A phone has no room for more levels
     private static let deepest = 5
@@ -120,6 +123,7 @@ private struct WorkbenchRow: View {
     private var key: ScriptItemKey { ScriptItemKey(kind, item.id) }
     private var holds: Bool { item.holdsItems(children: row.children) }
     private var name: Text { Text(verbatim: item.shownName) }
+    private var moves: ScriptMoves { ScriptMoves(library: library, key: key) }
 
     var body: some View {
         ScriptRowLayout {
@@ -148,42 +152,68 @@ private struct WorkbenchRow: View {
             .accessibilityHint(
                 holds
                     ? Text(open ? LocalizedStringResource.workbenchCloseFolder : .workbenchOpenFolder)
-                    : Text(verbatim: ""))
+                    : Text(verbatim: "")
+            )
+            .scriptMoveActions(moves)
         } controls: {
-            if holds {
-                ScriptHolderMenu(
-                    kind: kind, item: item, name: item.shownName, onAdd: onAdd, onEdit: onEdit)
-            }
+            if holds { ScriptHolderMenu(name: item.shownName, entries: entries) }
             Toggle(isOn: Binding(get: { item.enabled }, set: { library.enable(key, $0) })) {
                 name
             }
             .labelsHidden()
         }
+        .contextMenu {
+            if holds {
+                entries
+            } else {
+                ScriptMoveButtons(moves: moves) { moveTo?(key) }
+            }
+        }
         .padding(.leading, indent * CGFloat(min(row.depth, Self.deepest)))
         .markedBeside(.item(key))
     }
+
+    private var entries: ScriptHolderEntries {
+        ScriptHolderEntries(kind: kind, item: item, moves: moves, onAdd: onAdd, onEdit: onEdit)
+    }
 }
 
-/// The menu of a row that holds items, item, or of a kind's top level for none: what can be added in it, then its page
-struct ScriptHolderMenu: View {
+/// What the menu of a row that holds items, item, has, or of a kind's top level for none: what can be added in it, its
+/// page, then its moves
+struct ScriptHolderEntries: View {
     let kind: ScriptItemKind
     let item: ScriptItemInfo?
-    let name: String
+    let moves: ScriptMoves?
     let onAdd: (Bool) -> Void
     let onEdit: () -> Void
+    @Environment(\.scriptMoveTo) private var moveTo
+
+    var body: some View {
+        ScriptAddButtons(kind: kind, parent: item, start: onAdd)
+        if let item {
+            Button(action: onEdit) {
+                Label {
+                    Text(item.folder ? LocalizedStringResource.scriptsFolderEdit : .scriptsEdit)
+                } icon: {
+                    Image(systemName: "pencil")
+                }
+            }
+        }
+        if let moves {
+            ScriptMoveButtons(moves: moves) { moveTo?(moves.key) }
+        }
+    }
+}
+
+/// The button of a row that holds items, called name, for the menu of its entries, which a touch held on the row opens
+/// too
+struct ScriptHolderMenu: View {
+    let name: String
+    let entries: ScriptHolderEntries
 
     var body: some View {
         Menu {
-            ScriptAddButtons(kind: kind, parent: item, start: onAdd)
-            if let item {
-                Button(action: onEdit) {
-                    Label {
-                        Text(item.folder ? LocalizedStringResource.scriptsFolderEdit : .scriptsEdit)
-                    } icon: {
-                        Image(systemName: "pencil")
-                    }
-                }
-            }
+            entries
         } label: {
             Image(systemName: "ellipsis.circle")
                 .frame(minWidth: 44, minHeight: 44)

@@ -32,10 +32,12 @@ enum ScreenHost {
     }()
 
     /// Shows `view` in a new window, waits until an element's label begins with `ready` and nothing has changed for
-    /// three reads in a row, and returns its elements with the window's bounds; the window is put away after
-    static func show(_ view: some View, _ variant: Variant, ready: String = "") async throws -> (
-        [ScreenAudit.Element], CGRect
-    ) {
+    /// three reads in a row, and returns its elements with the window's bounds; the window is put away after, once
+    /// whileShown has run
+    static func show(
+        _ view: some View, _ variant: Variant, ready: String = "",
+        whileShown: ([ScreenAudit.Element]) async throws -> Void = { _ in }
+    ) async throws -> ([ScreenAudit.Element], CGRect) {
         let automation = try #require(Self.automation, "accessibility automation could not be turned on")
         // A Boolean, one byte
         let before: Int32 = automation.get() == 0 ? 0 : 1
@@ -82,6 +84,7 @@ enum ScreenHost {
         #expect(
             elements.contains { $0.label.hasPrefix(ready) },
             "\(variant): nothing labelled \(ready) within 30 seconds, among \(elements.map(\.label))")
+        try await whileShown(elements)
         return (elements, window.bounds)
     }
 

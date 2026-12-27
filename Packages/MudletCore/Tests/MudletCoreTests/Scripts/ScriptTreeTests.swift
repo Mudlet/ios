@@ -4,8 +4,8 @@ import Testing
 
 // The script library's tree, search and the item page's edits, which need no engine: Android's ScriptTreeTest
 @Suite struct ScriptTreeTests {
-    private func node(_ id: Int, _ parent: Int, _ name: String, folder: Bool = false, summary: String = "", package: String = "") -> ScriptItemInfo {
-        ScriptItemInfo(id: id, parent: parent, name: name, folder: folder, enabled: true, active: true, package: package, summary: summary)
+    private func node(_ id: Int, _ parent: Int, _ name: String, folder: Bool = false, summary: String = "", package: String = "", pinned: Bool = false) -> ScriptItemInfo {
+        ScriptItemInfo(id: id, parent: parent, name: name, folder: folder, enabled: true, active: true, package: package, summary: summary, pinned: pinned)
     }
 
     // Combat/Hits/"You hit", Combat/"Flee", "Greet", as the engine lists them depth first
@@ -256,7 +256,65 @@ import Testing
         #expect(targets(5) == ["Bar", "More", "Spells"], "a button only where buttons are drawn")
         #expect(targets(6) == [nil, "ui-pack", "Bar", "More"], "a menu becomes a toolbar where toolbars go")
         #expect(targets(7) == ["Bar", "More", "Mine", "Spells"])
-        #expect(targets(1) == [], "a package's own folder stays")
+        #expect(targets(1) == ["Mine", "Spells"], "a package's own folder moves, as on the desktop, but not into itself")
+    }
+
+    @Test func aPackagesFolderMovesAndAModulesStays() {
+        let items = [node(1, 0, "Mine", folder: true), node(2, 0, "pack", folder: true, package: "pack"), node(3, 2, "Hit", package: "pack")]
+        var module = items
+        module[1].pinned = true
+        #expect(items.moveTargets(.trigger, item: items[1]).map { $0?.name } == ["Mine"])
+        #expect(items.stays(items[1]) == nil)
+        #expect(items.stepPosition(items[1], up: true, shown: items) == 0)
+        #expect(module.moveTargets(.trigger, item: module[1]).isEmpty)
+        #expect(module.stays(module[1]) == .module)
+        #expect(module.stepPosition(module[1], up: true, shown: module) == nil)
+        #expect(module.moveTargets(.trigger, item: module[2]).map { $0?.name } == [nil, "Mine"], "what is in a module moves")
+        #expect(module.stepPosition(module[0], up: false, shown: module) == nil, "Mudlet does not keep a place past its folder")
+        let more = module + [node(4, 0, "Last")]
+        #expect(more.stepPosition(more[0], up: false, shown: more) == 2, "so a step goes on past the next")
+        #expect(module.filter(module.inModule).map(\.name) == ["pack", "Hit"])
+        #expect(items.filter(items.inModule).isEmpty)
+    }
+
+    @Test func aPackagesFolderIsKnownWhereverItIs() {
+        let items = [
+            node(1, 0, "Bar", folder: true), node(2, 1, "pack", folder: true, package: "pack"),
+            node(3, 2, "Its menu", folder: true, package: "pack"), node(4, 0, "other", folder: true, package: "other"),
+            node(5, 4, "its bar", folder: true, package: "other"),
+        ]
+        #expect(items.filter(items.isPackageFolder).map(\.name) == ["pack", "other"])
+        #expect(items.buttonPart(items[1]) == .package, "the engine still changes nothing of it")
+        #expect(items.buttonPart(items[2]) == .menu, "what is in it is no toolbar there")
+        #expect(items.buttonPart(items[4]) == .toolbar)
+        #expect(ScriptAdds(kind: .button, parent: items[1]) == .itemAndFolder, "and it takes buttons")
+    }
+
+    @Test func aMenuIsStillAMenuOnceItsToolbarHasLeftItsPackage() {
+        let opened = node(2, 1, "Menu", folder: true, package: "pack")
+        let listed = [node(1, 0, "Bar", folder: true), node(2, 1, "Menu", folder: true)]
+        #expect(listed.buttonPart(opened) == .menu, "by what is listed, as its open page has what it was")
+    }
+
+    @Test func aStepGoesPastTheNextItemThePlayerSees() {
+        let items = [
+            node(1, 0, "A"), node(2, 0, "Gone"), node(3, 0, "Folder", folder: true), node(4, 3, "In it"), node(5, 0, "B"),
+            node(6, 5, "Chained"),
+        ]
+        let shown = items.filter { $0.id != 2 }
+        func step(_ id: Int, up: Bool, alike: Bool = false) -> Int? {
+            items.stepPosition(items.first { $0.id == id }!, up: up, shown: shown, alike: alike)
+        }
+        #expect(step(1, up: true) == nil, "the first")
+        #expect(step(1, up: false) == 2, "past the hidden one and the folder")
+        #expect(step(3, up: true) == 0, "before both")
+        #expect(step(3, up: false) == 3)
+        #expect(step(5, up: false) == nil, "the last")
+        #expect(step(5, up: true, alike: true) == 0, "over items alone, for a page that lists folders after them")
+        #expect(step(3, up: true, alike: true) == nil)
+        #expect(step(4, up: true) == nil, "alone in its folder")
+        #expect(step(6, up: true) == nil, "the engine puts nothing in an item that is no folder")
+        #expect(items.stays(items[5]) == .insideItem)
     }
 
     @Test func anItemWithOthersInItIsGoneIntoAsAFolderIs() {

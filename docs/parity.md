@@ -6,11 +6,12 @@ release build shows), **built, not reachable** (on `main`, but nothing in a rele
 cannot see it yet; the debug build's `-uiTestScreen` harness, `App/Sources/Debug/UITestScreens.swift`, shows some of
 these to the tests), **PR #n** (open), **missing**, or **not on iOS** (with why). The app runs the live engine
 (`LiveEngineControl`); a debug build launched with `-fakeEngine YES`, as most UI tests are, the fake one and its fake
-game. The ports were taken from commit 9e9427083c; this list was last checked against Android's `main` at 6655ad9, whose
-changes since 0d6a1be are a link's Unicode host (Android #363), the font of the game's text (Android #369) and the start
-screen (Android #368). Android's later changes, to keep this up to date, are `git log 6655ad9..main -- app/ protocol/
-suggest/ engine-service/ native/` there. The fake game, `Engine/tests/fake_telnet.py`, is Android's at that commit, and
-moves with it: `scripts/check-fake-game.py` gives the command that refreshes it.
+game. The ports were taken from commit 9e9427083c; this list was last checked against Android's `main` at 378adea, whose
+changes since 0d6a1be are a link's Unicode host (Android #363), the font of the game's text (Android #369), the start
+screen (Android #368) and moving in the script editor (Android #370). Android's later changes, to keep this up to date,
+are `git log 378adea..main -- app/ protocol/ suggest/ engine-service/ native/` there. The fake game,
+`Engine/tests/fake_telnet.py`, is Android's at that commit, and moves with it: `scripts/check-fake-game.py` gives the
+command that refreshes it.
 
 Paths: Android's are under `app/src/main/kotlin/org/mudlet/android/` unless they name a module. `Core/` is
 `Packages/MudletCore/Sources/MudletCore/` and `Suggest/` is `Packages/MudletCore/Sources/MudletSuggest/`. Where the
@@ -114,7 +115,7 @@ logic is merged and the screen is in a pull request, the line says both.
 |---|---|---|
 | Script library: tree, folders, search, enable, add, delete with Undo | `ui/scripts/ScriptLibraryScreen.kt` | logic merged (`Core/Scripts/`); screen merged (`App/Sources/Scripts/ScriptLibraryView.swift`), from the game screen's title bar and Command-E (`App/Sources/Game/GameView.swift`); an item beside the library on an iPad where the window is wide (`ScriptsBeside.swift`) |
 | An item's page and the Lua field | `ui/scripts/ScriptItemScreen.kt`, `LuaField.kt` | logic merged (`Core/Scripts/LuaEditing.swift`); screen merged (`App/Sources/Scripts/ScriptItemView.swift`, `LuaField.swift`), from the script library; the field's lines numbered and none wrapped (`LuaEditorView.swift`), with Android's keys over the keyboard and snippets after them |
-| Move an item to another folder | `ui/scripts/ScriptMoveSheet.kt` | merged (`App/Sources/Scripts/`), from the script library |
+| Move an item or a folder, a package's own too, to another folder, or up and down where it is | `ui/scripts/ScriptMoves.kt`, `ScriptMoveSheet.kt` | logic merged (`Core/Scripts/ScriptTree.swift`, `ScriptLibrary.swift`); screen merged (`App/Sources/Scripts/ScriptMoves.swift`), as Android #370 has it, in every design: from the menu a touch held on a row opens, VoiceOver's actions on the row, and the item's page, whose menu Workbench has on its Settings tab, where Android's is over both; no line over Workbench's tree says to hold a row, as its folders' buttons and the pages have the moves too |
 | A trigger from a line of the game's text | `ui/scripts/TriggerFromLineScreen.kt` | logic merged (`Core/Scripts/TriggerFromLine.swift`); screen merged (`App/Sources/Scripts/TriggerFromLineView.swift`, #79); opened from a line's menu and VoiceOver's action on the line, merged (#246) (`ConsoleLineMenu`) |
 | The editor's other designs (Workbench, Recipes, One page) | `ui/scripts/designs/` | Workbench's library (`WorkbenchLibrary`) and its item page (`WorkbenchItemView`): the Lua on one tab and the rest on another; One page (`OnePageLibrary`), its items unfolded in the list (`OnePagePlace`), and closing the library keeps Lua changed so that it does not compile as a draft, where Android saves it with no notice left to say so; Recipes (`RecipesLibrary`), its kinds on a bar and its folders as pages in place of Android's drawer, each part of an item a page of its own over its overview, its Lua in the same numbered field as the other designs'. The setting, `scriptEditorDesign`, is last on Appearance and on the library's last row (`EditorDesignRow`), |
 | Script help menu | `ui/scripts/ScriptHelp.kt` | merged (`App/Sources/Scripts/ScriptHelpMenu.swift`), from the script library |
