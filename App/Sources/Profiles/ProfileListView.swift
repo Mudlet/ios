@@ -393,7 +393,9 @@ struct ProfileListView: View {
         // Nor under a game, which offers its own; with none open, a list put away is still the only one to
         .focusedSceneValue(
             \.openAbout,
-            inView || front == nil ? AboutAction(open: { if !cover.covered { showingAbout = true } }) : nil
+            inView || front == nil && UserDefaults.standard.string(forKey: "probeHelp") != "inViewOnly"
+                || UserDefaults.standard.string(forKey: "probeHelp") == "ungated"
+                ? AboutAction(open: { if !cover.covered { showingAbout = true } }) : nil
         )
         .focusedSceneValue(\.startScreen, inView ? actions : nil)
         .coverProbe(cover)

@@ -110,9 +110,14 @@ final class IPadUITests: UITestCase {
     }
 
     @MainActor
-    func testHelpsKeyOpensHelpAndAboutWithTheListPutAwayAndNoGame() throws {
+    func testHelpsKeyOpensHelpAndAboutWithTheListPutAwayAndNoGame() throws { try listPutAway([]) }
+    @MainActor
+    func testProbeListPutAwayInViewOnly() throws { try listPutAway(["-probeHelp", "inViewOnly"]) }
+
+    @MainActor
+    private func listPutAway(_ more: [String]) throws {
         try landscapeOnAnIPad()
-        let app = launch()
+        let app = launch(more)
         XCTAssertTrue(app.startBar.waitForExistence(timeout: 10))
         app.buttons["Hide Sidebar"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Show Sidebar"].firstMatch.waitForExistence(timeout: 5))
