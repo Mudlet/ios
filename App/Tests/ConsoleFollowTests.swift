@@ -143,6 +143,15 @@ private final class HostedConsole {
         }
     }
 
+    /// A script colours the line, which fight made
+    func colour(_ number: Int) {
+        guard let line = context.game.lines.last(where: { $0.lineId == Int64(number) }) else { return }
+        context.game.lineUpdated(
+            Int64(number), text: line.text,
+            runs: [ColorRun(start: 0, length: line.text.utf16.count, fg: number % 7 + 1)],
+            isPrompt: false, deleted: false)
+    }
+
     func status(_ name: String, _ value: String) { context.game.status(name, value: value) }
 
     /// Lines from the game of one link each, numbered as the line
@@ -291,6 +300,17 @@ struct ConsoleFollowTests {
         try await console.show(true)
         #expect(try await console.belowTheView() < 24)
         #expect(console.following)
+    }
+
+    // Older than the lines listed while the newest is followed
+    @Test func aMatchFarBackIsScrolledTo() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<3000)
+        _ = try await console.settled()
+        console.find(500)
+        let top = try #require(try await topSettled(console))
+        #expect((470...500).contains(top), "line \(top) at the top")
     }
 
     // The older lines are listed only once the player scrolls back, above those being read
@@ -457,6 +477,7 @@ struct ConsoleDrawingTests {
         for _ in 0..<10 {
             let before = ConsoleLineList.drawings
             console.fight(next..<next + 1)
+            console.colour(next)
             next += 1
             try await console.shown()
             least = min(least, ConsoleLineList.drawings - before)
