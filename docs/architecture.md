@@ -1426,6 +1426,9 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   `openProfile`'s `ProfilePasswords`. Open offline (`AppEngine.openOffline`) saves the editor's changes, opens the game
   beside those open without connecting, as desktop's Offline, and shows it; a game open already only comes to the
   front.
+- The main console keeps up to 10,000 lines, so nothing a line from the game does may cost as many: `ConsoleView` reads
+  the game once and gives each line's `ConsoleRow` what it shows, and a row is equal, and left alone, while that is. A
+  row that reads the game itself observes it by itself, and one more line is then 10,000 updates (`ConsoleCostTests`).
 - The game screen (`App/Sources/Game/GameView.swift`) shows the main console (`ConsoleView`) and sends the input
   line, masked while the game hides input (`sendHidden`). The up and down arrows of a hardware keyboard walk the input
   history (MudletCore's `HistoryPosition`), newest first, and back to what was being typed. The title holds the game's
