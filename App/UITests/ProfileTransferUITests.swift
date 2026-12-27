@@ -71,10 +71,10 @@ final class ProfileTransferUITests: UITestCase {
         let copy = app.buttons.matching(NSPredicate(format: "label IN {'Copy', 'Copy Copy'}")).firstMatch
         scrollEitherWay(to: copy, in: app)
         copy.tap()
-        XCTAssertTrue(
-            app.navigationBars.matching(NSPredicate(format: "identifier IN {'Copy', 'Copy Copy'}")).firstMatch
-                .waitForExistence(timeout: 10))
-        let copyName = app.textFields.firstMatch
+        let bar = app.navigationBars.matching(NSPredicate(format: "identifier IN {'Copy', 'Copy Copy'}")).firstMatch
+        XCTAssertTrue(bar.waitForExistence(timeout: 10))
+        // By its label, which VoiceOver says before the name in it, and which no other field in sight has
+        let copyName = element(app.textFields, "Name")
         // Under what the sheet says, which fills the screen at the largest text size
         scrollTo(copyName, in: app)
         XCTAssertTrue(copyName.waitForExistence(timeout: 10))
@@ -83,7 +83,7 @@ final class ProfileTransferUITests: UITestCase {
         }
         screenshot(app, named: "profile-copy-name" + suffix)
         try audit(app)
-        element(app.buttons, "Cancel").tap()
+        element(bar.buttons, "Cancel").tap()
         scrollEitherWay(to: export, in: app)
         XCTAssertTrue(export.waitForExistence(timeout: 10))
         if suffix == "-largest-text" {
