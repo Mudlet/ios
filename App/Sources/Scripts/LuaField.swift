@@ -13,6 +13,9 @@ struct LuaField: View {
     var line: Binding<Int?> = .constant(nil)
     @State private var model = LuaFieldModel()
 
+    /// The id of its row, for a page to scroll to: a page has one Lua field
+    static let row = "lua"
+
     var body: some View {
         Section {
             // One row, as a list makes a row only near the screen: its button would have no Lua to go to
@@ -26,9 +29,14 @@ struct LuaField: View {
             .onChange(of: line.wrappedValue, initial: true) { _, asked in
                 guard let asked else { return }
                 line.wrappedValue = nil
-                // Once the tab it is on has come to the front, before which it takes no focus
-                Task { @MainActor in model.go(toLine: asked) }
+                // Once the tab it is on has come to the front, before which it takes no focus, and once more later, as
+                // the field takes the code of an item read again, if that changed, in a turn of its own with the cursor
+                // at its start (`LuaEditorView.follow`)
+                DispatchQueue.main.async {
+                    DispatchQueue.main.async { model.go(toLine: asked) }
+                }
             }
+            .id(Self.row)
         } header: {
             Text(.scriptsLua).sectionHeading()
         }

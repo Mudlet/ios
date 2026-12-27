@@ -33,6 +33,8 @@ extension [ScriptRoute] {
 
 extension ScriptRoute {
     var isFolder: Bool { if case .folder = self { true } else { false } }
+    /// Whether nothing is typed in it, but only in what opens from it
+    var isList: Bool { isFolder || self == .errors }
     var isTriggerFromLine: Bool { if case .triggerFromLine = self { true } else { false } }
 }
 

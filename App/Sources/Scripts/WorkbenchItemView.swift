@@ -9,10 +9,13 @@ struct WorkbenchItemView: View {
     let library: ScriptLibrary
     let key: ScriptItemKey
     @Binding var path: [ScriptRoute]
+    /// The Lua's line the page opened to go to, nil where it opened for the item
+    var opensAt: Int? = nil
     /// Closes the library, which keeps the draft
     let toGame: () -> Void
     @State private var tab = WorkbenchTab.code
     @State private var line: Int?
+    @State private var asked = false
     @State private var noticeHeight: CGFloat = 0
     /// The page's, less the keyboard while it is up
     @State private var pageHeight: CGFloat = 0
@@ -75,6 +78,8 @@ struct WorkbenchItemView: View {
         .onAppear {
             library.open(key)
             library.ask(key.kind)
+            if !asked { line = opensAt }
+            asked = true
         }
     }
 
@@ -101,7 +106,10 @@ struct WorkbenchItemView: View {
                 // VoiceOver's and the keyboard's reach, yet its views stay, and with them the Lua's undo, cursor and
                 // scroll. A Form hidden behind the other still showed VoiceOver its rows
                 TabView(selection: $tab) {
+                    // With room of its own for the keys over the keyboard: a TabView passes on what the keyboard covers,
+                    // but not what a page round it leaves free
                     Form { LuaField(code: binding.script, line: $line) }
+                        .safeAreaInset(edge: .bottom, spacing: 0) { LuaKeysGap() }
                         .toolbar(.hidden, for: .tabBar)
                         .tag(WorkbenchTab.code)
                     Form { settings(item, binding) }

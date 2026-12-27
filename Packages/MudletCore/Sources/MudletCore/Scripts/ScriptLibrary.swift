@@ -122,6 +122,11 @@ public final class ScriptLibrary {
         dropStaleProblem(changed.key)
     }
 
+    /// Whether key has a draft whose Lua is not the item's as saved
+    public func changesLua(_ key: ScriptItemKey) -> Bool {
+        drafts[key].map { $0.script != saved[key]?.script } ?? false
+    }
+
     public func discard(_ key: ScriptItemKey) {
         drafts[key] = nil
         dropStaleProblem(key)

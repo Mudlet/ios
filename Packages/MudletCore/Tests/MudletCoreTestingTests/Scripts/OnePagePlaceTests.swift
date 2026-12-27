@@ -106,6 +106,19 @@ import Testing
         #expect(place.unfolded == combat, "as for an error its Lua raised")
     }
 
+    @Test func showingALineOfAnItemsLuaIsForThatItemAlone() {
+        var place = OnePagePlace()
+        place.show(hit, in: library, line: 12)
+        #expect(place.unfolded == hit)
+        #expect(place.line == 12)
+        #expect(place.target == nil, "else the list would go to the item's top")
+        place.show(hit, in: library, line: 3)
+        #expect(place.line == 3, "another error of the item unfolded")
+        place.show(kick, in: library)
+        #expect(place.line == nil)
+        #expect(place.target == kick)
+    }
+
     @Test func aHeadingTurnsWhatIsUnderItOffAndOn() {
         var place = OnePagePlace()
         place.toggle(combat)

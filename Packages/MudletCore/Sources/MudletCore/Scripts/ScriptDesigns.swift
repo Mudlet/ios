@@ -230,6 +230,8 @@ public struct OnePagePlace: Sendable {
     public private(set) var unfolded: ScriptItemKey?
     /// The row to bring into view, as one unfolded is taller than it was; nil again once it is
     public var target: ScriptItemKey?
+    /// The line to go to in the Lua of the item unfolded, in place of a target; nil again once it is there
+    public var line: Int?
 
     public init() {}
 
@@ -243,6 +245,7 @@ public struct OnePagePlace: Sendable {
     @MainActor
     public mutating func unfold(_ key: ScriptItemKey, in library: ScriptLibrary) {
         target = key
+        line = nil
         guard key != unfolded else { return }
         apply(in: library)
         unfolded = library.openOrTell(key) || library.drafts[key] != nil ? key : nil
@@ -316,9 +319,11 @@ public struct OnePagePlace: Sendable {
     }
 
     /// Goes to key, new or found by a search, whatever hides it now: an item unfolds, and a folder's heading shows what
-    /// is under it, or the folder unfolds too where unfoldsFolder
+    /// is under it, or the folder unfolds too where unfoldsFolder. To line of the Lua of one that unfolds, where given
     @MainActor
-    public mutating func show(_ key: ScriptItemKey, in library: ScriptLibrary, unfoldsFolder: Bool = false) {
+    public mutating func show(
+        _ key: ScriptItemKey, in library: ScriptLibrary, unfoldsFolder: Bool = false, line: Int? = nil
+    ) {
         reveal(key, in: library)
         collapsed.remove(key)
         let items = library.lists[key.kind] ?? []
@@ -326,6 +331,10 @@ public struct OnePagePlace: Sendable {
             target = key
         } else {
             unfold(key, in: library)
+            if let line, unfolded == key {
+                self.line = line
+                target = nil
+            }
         }
     }
 }

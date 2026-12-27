@@ -10,7 +10,11 @@ struct ScriptItemView: View {
     /// Whether it is the Recipes design's: an overview, each part of the item changed on a page of its own. A folder's
     /// is the current design's all the same, as its parts are no recipe's
     var recipes = false
+    /// The Lua's line the page opened to go to, nil where it opened for the item
+    var opensAt: Int? = nil
     let toGame: () -> Void
+    @State private var line: Int?
+    @State private var asked = false
     @State private var askDiscard = false
     @State private var moving = false
     @Environment(\.dismiss) private var dismiss
@@ -87,12 +91,26 @@ struct ScriptItemView: View {
         .onAppear {
             library.open(key)
             library.ask(key.kind)
+            if !asked { line = opensAt }
+            asked = true
         }
     }
 
     private func form(_ item: ScriptItem) -> some View {
         let binding = Binding<ScriptItem>(get: { library.item(key) ?? item }, set: { library.edit($0) })
-        return Form {
+        return ScrollViewReader { page in
+            fields(item, binding)
+                // The list makes the Lua's row, which then goes to the line, only near the screen
+                .onChange(of: line, initial: true) { _, line in
+                    guard line != nil else { return }
+                    // Once the list has the rows of the item read again as the page opened, which may be fewer
+                    Task { @MainActor in page.scrollTo(LuaField.row, anchor: .top) }
+                }
+        }
+    }
+
+    private func fields(_ item: ScriptItem, _ binding: Binding<ScriptItem>) -> some View {
+        Form {
             // The saved item's: a draft keeps the error there was when it began
             if let error = library.saved[key]?.error, !error.isEmpty {
                 Section { ScriptItemNotice(error: error) }
@@ -102,7 +120,8 @@ struct ScriptItemView: View {
                     Section {
                         ScriptItemNotice(problem: problem) { line in
                             // A second tap as the page comes would open it twice
-                            if path.last == .item(key) { path.append(.recipe(key, .then, line: line)) }
+                            guard path.last?.isPage(of: key) == true else { return }
+                            path.append(.recipe(key, .then, line: line))
                         }
                     }
                 }
@@ -113,7 +132,7 @@ struct ScriptItemView: View {
                 ScriptModuleNote(moves: moves)
                 ScriptKindFields(item: binding, siblings: library.lists[key.kind] ?? [])
                 if !library.isButtonPackage(key) {
-                    LuaField(code: binding.script, problem: library.luaProblem(key))
+                    LuaField(code: binding.script, problem: library.luaProblem(key), line: $line)
                 }
             }
         }
