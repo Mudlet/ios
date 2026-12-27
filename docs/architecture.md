@@ -1755,10 +1755,10 @@ does not make one of its own.
 
 The start screen's top bar and the game menu open it, as on Android, so help is in reach from inside a game:
 `aboutScreen(isPresented:engine:)` presents it as a sheet in a navigation stack of its own, with Done, which Escape also
-presses. A keyboard opens it by the app's Help menu, Command-?, which `GameCommands` holds: the start screen and the
-game screen each offer `openAbout` as a focused scene value, and whichever SwiftUI takes presents the sheet over itself,
-unless something is presented over that screen (`CoverProbe`): SwiftUI drops a sheet asked for under another and leaves
-its flag set, so About would not open again.
+presses. A keyboard opens it by the app's Help menu, Shift-Command-H, which `GameCommands` holds: the start screen and
+the game screen each offer `openAbout` as a focused scene value, and whichever SwiftUI takes presents the sheet over
+itself, unless something is presented over that screen (`CoverProbe`): SwiftUI drops a sheet asked for under another and
+leaves its flag set, so About would not open again.
 Android's engine lines ("Engine: Mudlet x", the commit it was built from) and its link on rebuilding the app with
 another Qt wait for the app to run on the engine: until then there is no engine whose version a line could give, nor an
 app with Qt in it to rebuild.

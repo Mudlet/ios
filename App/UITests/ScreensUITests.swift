@@ -137,7 +137,7 @@ final class ScreensUITests: UITestCase {
         let triggers = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Triggers")).firstMatch
         XCTAssertTrue(triggers.waitForExistence(timeout: 10), "the library's kinds")
         // Help's key does nothing behind the library: About cannot show over it, nor come once it has gone
-        app.pressKey("?", modifierFlags: .command)
+        app.pressHelpKey()
         XCTAssertFalse(app.navigationBars["Help and about"].waitForExistence(timeout: 2))
         app.pressKey(.escape)
         XCTAssertTrue(triggers.waitForNonExistence(timeout: 10), "Escape is the library's Done")

@@ -305,14 +305,14 @@ final class GameUITests: UITestCase {
         let history = app.navigationBars["Command history"]
         XCTAssertTrue(history.waitForExistence(timeout: 10))
         app.pressKey("d", modifierFlags: .command)
-        app.pressKey("?", modifierFlags: .command)
+        app.pressHelpKey()
         // Not Escape: the history opens searching, and Escape ends the search
         app.buttons["Close the history"].firstMatch.tap()
         XCTAssertTrue(history.waitForNonExistence(timeout: 10))
         let about = app.navigationBars["Help and about"]
         XCTAssertFalse(about.waitForExistence(timeout: 2), "the ask over the history shown late")
         XCTAssertFalse(title(app, saying: "Disconnected").exists, "Command-D acted on the game behind the history")
-        app.pressKey("?", modifierFlags: .command)
+        app.pressHelpKey()
         XCTAssertTrue(about.waitForExistence(timeout: 10), "the ask the history swallowed left About's flag set")
     }
 
