@@ -490,8 +490,9 @@ class UITestCase: XCTestCase {
 
     /// A listed game's name as its page's bar title, which the audit named as cut in each of main's runs from
     /// 50801948640 to 50879187557, and again in 50892607939 once the title could take a smaller size: the screenshots
-    /// and the crop show it whole, at its full size and clear of the bar's buttons
-    static let misreadBarTitles: Set<String> = ["Abandoned Realms"]
+    /// and the crop show it whole, at its full size and clear of the bar's buttons. And the map test's room, "Kitchen",
+    /// between the doubled Cancel and Save of its sheet in 52163623885, whole in the screenshot and the crop
+    static let misreadBarTitles: Set<String> = ["Abandoned Realms", "Kitchen"]
 
     /// Texts whose contrast the audit misread on an iPad: the second of Workbench's kinds, in its bar at the foot of the
     /// library, which lies beside an item there on a sidebar's glass. It named that one in each Workbench test of runs
