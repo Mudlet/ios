@@ -381,6 +381,30 @@ struct ScreenChecksTests {
         #expect(edit.value == (editing ? "1" : "0"))
     }
 
+    // Each field's name stays beside what is in it, and VoiceOver says it once, as the field's own
+    @Test(
+        arguments: [
+            ("mapRoomDetails", ["Name", "Symbol", "Weight"]), ("mapRoomExits", ["Room it leads to"]),
+            ("mapRoomArea", ["Area name"]),
+        ], ScreenHost.Variant.allCases)
+    func aRoomsFieldsKeepTheirNames(_ screen: (name: String, fields: [String]), _ variant: ScreenHost.Variant)
+        async throws
+    {
+        let make = try #require(UITestScreens.screens[screen.name])
+        let (elements, bounds) = try await ScreenHost.show(
+            make(try ScreenHost.context()), variant, ready: variant == .largestText ? "" : screen.fields[0])
+        for name in screen.fields {
+            let named = elements.filter { $0.label == name }
+            // A row far below the largest text's screen is not made
+            if named.isEmpty, variant == .largestText, name != screen.fields[0] { continue }
+            #expect(named.count == 1 && named.allSatisfy(\.textEntry), "\(name): \(elements)")
+            guard variant != .largestText, let field = named.first else { continue }
+            // Its name's room, as a field with none starts at the row's own edge, some 40 points in
+            let before = variant == .plain ? field.frame.minX : bounds.maxX - field.frame.maxX
+            #expect(before > 60, "\(name) beside it: \(field)")
+        }
+    }
+
     // Each with the start of a label it shows once it has loaded, near its top, and one for the largest text where
     // that one is below the screen: a list makes no rows far below it, and there the report's introduction fills it.
     // What is below the screen is not checked, loaded or not, as the UI tests' audit checks what is on it
@@ -392,7 +416,8 @@ struct ScreenChecksTests {
             ("fontList", "Device default", nil),
             ("switcher", "Open games", nil), ("certificate", "Certificate not trusted", nil),
             ("certificateOthers", "Certificate not trusted", nil), ("selfTest", "Self-test", nil),
-            ("mapFile", "Rooms", nil),
+            ("mapFile", "Rooms", nil), ("mapRoomDetails", "Kitchen", nil), ("mapRoomExits", "Exits of Kitchen", nil),
+            ("mapRoomArea", "Rename the area", nil),
             ("scripts", "Scripts", nil), ("scriptsWorkbench", "Combat", nil), ("scriptsWorkbenchItem", "Lua", nil),
             ("scriptsOnePage", "Triggers", nil), ("scriptsOnePageItem", "You hit", nil),
             ("scriptsRecipes", "Triggers", nil), ("scriptsRecipesItem", "When", nil),
