@@ -181,14 +181,17 @@ private struct RemoteGameView: View {
     var body: some View {
         VStack(spacing: 0) {
             RemoteStatusView(remote: remote, game: game)
-            ConsoleView(game: game, place: place, atBottom: $atBottom, jumpRequests: jumpRequests)
-                // Not of a game this device's engine opens
-                .environment(\.startSizes, nil)
-                .overlay(alignment: .top) {
-                    if place.selection != nil {
-                        LineSelectionBar(game: game, place: place, copyRequests: copyRequests)
-                    }
+            ConsoleView(
+                game: game, place: place, atBottom: $atBottom, jumpRequests: jumpRequests,
+                lineActions: ConsoleLineActions(copySelection: { copyRequests += 1 })
+            )
+            // Not of a game this device's engine opens
+            .environment(\.startSizes, nil)
+            .overlay(alignment: .top) {
+                if place.selection != nil {
+                    LineSelectionBar(game: game, place: place, copyRequests: copyRequests)
                 }
+            }
             Divider()
             RemoteInputLine(
                 remote: remote, game: game, onJumpToNewest: atBottom ? nil : { jumpRequests += 1 },
