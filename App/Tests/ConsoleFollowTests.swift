@@ -48,6 +48,8 @@ private final class HostedConsole {
         var shown = true
         var searchFound: Int?
         var caret = false
+        /// Whether the player sees the console, rather than a map in front of it
+        var seen = true
     }
 
     private struct Screen: View {
@@ -71,6 +73,7 @@ private final class HostedConsole {
                 .padding(.bottom, space.keyboard)
                 .padding(.trailing, space.beside)
                 .environment(context.engine)
+                .environment(\.consoleSeen, space.seen)
             }
         }
 
@@ -133,6 +136,15 @@ private final class HostedConsole {
     /// The console, as wide as the window, is as much narrower as wraps the lines of a fight over more rows: a phone's
     /// 180 points wrap none of them elsewhere on an iPad
     func narrow() { space.beside = (window.frame.width * 0.45).rounded() }
+
+    /// A map comes in front of the console, or goes
+    func seen(_ seen: Bool) async throws {
+        space.seen = seen
+        try await shown()
+    }
+
+    /// How tall the text is as it is laid out
+    var height: CGFloat? { Self.scrollView(in: window)?.contentSize.height }
 
     /// A search finds the line, which scrolls to it
     func find(_ line: Int) { space.searchFound = line }
@@ -660,6 +672,86 @@ struct ConsoleFollowTests {
         console.fight(3000..<3010)
         #expect(try await topSettled(console) == top)
         #expect(console.unseen == 10)
+    }
+
+    // Behind a map, or with the app away, where a fight would have each of its lines laid out for no one
+    @Test(arguments: [false, true])
+    func aConsoleNotSeenLaysOutNoLineAndIsAtItsPlaceOnceItIs(scrolledBack: Bool) async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<2000)
+        _ = try await console.settled()
+        if scrolledBack { try await console.scrollUp(by: 3000) }
+        let top = try #require(try await topSettled(console))
+        let height = try #require(console.height)
+        try await console.seen(false)
+        for from in stride(from: 2000, to: 2100, by: 10) {
+            console.fight(from..<from + 10)
+            try await console.shown()
+            #expect(console.height == height, "at line \(from)")
+        }
+        try await console.seen(true)
+        let now = try await topSettled(console)
+        #expect(console.following == !scrolledBack)
+        #expect(console.unseen == (scrolledBack ? 100 : 0))
+        if scrolledBack {
+            #expect(now == top)
+        } else {
+            let below = try await console.belowTheView()
+            #expect(abs(below) < 1, "\(below) pt from the end")
+            #expect((now ?? 0) > top + 80)
+        }
+    }
+
+    @Test func aConsoleNotSeenIsAtTheOldestLineKeptOnceItsOwnAreAllGone() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<2000)
+        _ = try await console.settled()
+        try await console.scrollUp(by: 3000)
+        _ = try await console.settled()
+        try await console.seen(false)
+        console.fight(2000..<14_000)
+        try await console.shown()
+        let first = try #require(console.firstKept)
+        try #require(first > 2000)
+        try await console.seen(true)
+        #expect(try await topSettled(console) == first)
+        #expect(!console.following)
+    }
+
+    @Test func aLineHeldInAConsoleNoLongerSeenStaysThere() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<1000)
+        let top = try #require(try await topSettled(console))
+        try await console.touch(true)
+        console.fight(1000..<1050)
+        try await console.shown()
+        try await console.seen(false)
+        #expect(try await topSettled(console) == top)
+        try await console.seen(true)
+        #expect(try await topSettled(console) == top)
+    }
+
+    @Test func aConsoleNotSeenGoesToALineFoundAndShowsWhatCameAfterAClear() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.unevenLines(600)
+        _ = try await console.settled()
+        try await console.seen(false)
+        console.unevenLines(600)
+        try await console.shown()
+        // Of those that came since
+        console.find(900)
+        let top = try #require(try await topSettled(console))
+        #expect((850...900).contains(top), "\(top)")
+        console.clear()
+        console.unevenLines(200)
+        try await console.seen(true)
+        #expect(try await console.belowTheView() < 24)
+        #expect(console.following)
+        #expect((console.top ?? 0) > 1200)
     }
 
     // In a fight the line pressed would otherwise be gone before its menu opens
