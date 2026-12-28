@@ -34,6 +34,8 @@ struct RootView: View {
     @State private var refusalsWaiting: [String] = []
     @State private var brought = BroughtForward()
     @State private var cover = CoverProbe()
+    @State private var list = CoverProbe()
+    @State private var pushCheck: Task<Void, Never>?
     @State private var windowSize = CGSize.zero
     @Environment(\.dynamicTypeSize) private var dynamicType
     @Environment(\.scenePhase) private var scenePhase
@@ -53,6 +55,7 @@ struct RootView: View {
                 window: window,
                 open: { showGame($0) }, close: { try closeShowing($0) }
             )
+            .coverProbe(list)
             .onGeometryChange(for: CGFloat.self) {
                 $0.size.width
             } action: {
@@ -160,7 +163,11 @@ struct RootView: View {
                 refusalsWaiting.append(late.text)
             }
         }
-        .refusalAlert($lateRefusal)
+        .modifier(
+            AsksAsItStarts(
+                noticeUp: noticeUp, offered: engine.settings[AppSetting.screenReaderOffered], refusal: $lateRefusal,
+                explaining: explainNotifications, explained: { explanationDue = false }, answered: pushAgainIfDropped)
+        )
         .coverProbe(cover)
         // Once nothing else is up, or about to be as the app starts: SwiftUI drops an alert asked for under another
         .task(id: refusalsWaiting) {
@@ -189,9 +196,6 @@ struct RootView: View {
             guard !Task.isCancelled else { return }
             explanationDue = due
             explainNotifications = due && !noticeUp
-        }
-        .onChange(of: explainNotifications) { _, shown in
-            if !shown { explanationDue = false }
         }
         .alert(Text(.notificationsExplainTitle), isPresented: $explainNotifications) {
             Button {
@@ -228,6 +232,34 @@ struct RootView: View {
     private var tourWaits: Bool { engine.showsAnother || front.map(engine.closes) == true }
 
     private var noticeUp: Bool { launchNotices?.busy == true }
+
+    /// Whether the list shows where the game should
+    private var pushDropped: Bool { sizeClass == .compact && compactColumn == .detail && list.inWindow }
+
+    /// iOS drops a push that comes with an alert, as the notice of a crash does with the game the engine restored. The
+    /// column says that the game shows all the same, and no game opened after it would show either. So looked at again
+    /// as a game is shown and as those alerts go, once nothing covers the list or moves; not for longer than a moment,
+    /// after which the player is at something else
+    private func pushAgainIfDropped() {
+        pushCheck?.cancel()
+        pushCheck = Task {
+            var still = 0
+            // Longer with an alert that is due, which may come yet, but never where SwiftUI dropped it
+            var enough: Int { explanationDue == true ? 10 : 3 }
+            for _ in 0..<20 where still < enough {
+                guard (try? await Task.sleep(for: .milliseconds(150))) != nil else { return }
+                // Nor the one shown before while another loads
+                let waits = noticeUp || !refusalsWaiting.isEmpty || engine.showsAnother
+                still = waits || cover.covered || list.moving ? 0 : still + 1
+            }
+            guard still >= enough, pushDropped else { return }
+            // SwiftUI pushes only for a change, so in two updates
+            compactColumn = .sidebar
+            // The second even where another look takes this one's place meanwhile
+            try? await Task.sleep(for: .milliseconds(50))
+            if front != nil { compactColumn = .detail }
+        }
+    }
 
     /// Switches to the open game; fromGame while another's screen, or the switcher over it, is where the player did
     private func show(_ name: String, fromRight: Bool?, fromGame: Bool = true) -> Bool {
@@ -342,6 +374,7 @@ struct RootView: View {
         }
         bringIn(name, switching: switching)
         compactColumn = .detail
+        pushAgainIfDropped()
         // Not `.automatic`, which keeps the list over the game on an iPad held sideways, dimming it
         columns = .detailOnly
     }
@@ -379,6 +412,35 @@ struct RootView: View {
     private func bringIn(_ name: String, switching: Bool) {
         if switching, let front, front != name { engine.game(name)?.switchedTo = true }
         front = name
+    }
+}
+
+/// What the app asks as it starts, kept out of RootView's body, which is as much as the compiler takes: `answered` as
+/// each is, since the push of a game that came with it may have been dropped
+private struct AsksAsItStarts: ViewModifier {
+    let noticeUp: Bool
+    /// The list's own question (`ScreenReaderOffer`)
+    let offered: Bool
+    @Binding var refusal: String?
+    let explaining: Bool
+    let explained: () -> Void
+    let answered: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .refusalAlert($refusal)
+            .onChange(of: noticeUp) { _, up in
+                if !up { answered() }
+            }
+            .onChange(of: refusal == nil) { _, none in
+                if none { answered() }
+            }
+            .onChange(of: offered) { answered() }
+            .onChange(of: explaining) { _, shown in
+                guard !shown else { return }
+                explained()
+                answered()
+            }
     }
 }
 
