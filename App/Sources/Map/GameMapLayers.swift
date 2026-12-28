@@ -1,5 +1,6 @@
 import MudletCore
 import SwiftUI
+import UIKit
 
 /// The app's map where the game screen shows it round the main console (MapLayers): beside the console on the trailing
 /// side on a wide screen, in front of it in its place, or else faint behind its text or small in its corner, never both.
@@ -32,10 +33,13 @@ struct GameMapLayers<Console: View>: View {
     /// The room search's key in the map beside the text: two owners of a key command leave which one runs to chance
     let besideSearchKey: KeyboardShortcut?
     let hideCorner: () -> Void
+    /// Gives a hardware keyboard to the game's input line, as Escape does in the map beside the text
+    let toInputLine: () -> Void
     let console: Console
 
     @Environment(\.displayScale) private var displayScale
     @Environment(\.escapeTaken) private var escapeTaken
+    @State private var beside = CoverProbe()
     @State private var textShown: Float = 0
     /// The map was last beside the text, or came in front from there, as the window grew too narrow for both
     @State private var cameFromBeside = false
@@ -44,7 +48,7 @@ struct GameMapLayers<Console: View>: View {
         model: AppMapModel, foreground: Int, background: Int, behindText: Bool, inCorner: Bool, besideText: Bool,
         scriptMapper: Bool, scriptMapperDrawn: Bool, placement: Binding<MapPlacement>, windows: [CGRect] = [],
         focusRequests: Int = 0, typing: Bool = false, besideSearchKey: KeyboardShortcut? = nil,
-        hideCorner: @escaping () -> Void,
+        hideCorner: @escaping () -> Void, toInputLine: @escaping () -> Void = {},
         @ViewBuilder console: () -> Console
     ) {
         self.model = model
@@ -61,6 +65,7 @@ struct GameMapLayers<Console: View>: View {
         self.typing = typing
         self.besideSearchKey = besideSearchKey
         self.hideCorner = hideCorner
+        self.toInputLine = toInputLine
         self.console = console()
     }
 
@@ -75,6 +80,8 @@ struct GameMapLayers<Console: View>: View {
                 if layers.place == .beside {
                     Divider()
                     MapScreen(model: model, searchKey: besideSearchKey)
+                        .onKeyPress(.escape, phases: .down) { _ in leaveBeside() }
+                        .coverProbe(beside)
                         .frame(width: CGFloat(layers.besideWidth))
                         .background(Color.black)
                         .accessibilityElement(children: .contain)
@@ -87,6 +94,17 @@ struct GameMapLayers<Console: View>: View {
             .onChange(of: layers.cutOut, initial: true) { _, cut in model.textBehind = cut }
             .preference(key: MapFitsBeside.self, value: layers.fits)
         }
+    }
+
+    /// Escape in the map beside the text, as from the text's search
+    private func leaveBeside() -> KeyPress.Result {
+        // Those have it first, as has what is over the screen, and text still being composed, as in Japanese, its
+        // candidates
+        let composing = (beside.typingInWindow as? UITextInput)?.markedTextRange != nil
+        guard !escapeTaken, !beside.covered, model.rooms.linking == nil, !composing else { return .ignored }
+        model.rooms.closeSearch()
+        toInputLine()
+        return .handled
     }
 
     private func consoleArea(_ layers: MapLayers) -> some View {
