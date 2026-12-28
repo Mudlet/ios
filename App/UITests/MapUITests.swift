@@ -20,6 +20,21 @@ final class MapUITests: UITestCase {
         XCTAssertFalse(notice.exists)
     }
 
+    // By name from the top, as a map can have hundreds
+    @MainActor
+    func testTheMapsAreasReadDownFromTheFirst() throws {
+        let app = launch(["-uiTestScreen", "mapDrawn"])
+        let area = app.buttons["Area: Castle"]
+        XCTAssertTrue(area.waitForExistence(timeout: 30))
+        area.tap()
+        let last = app.buttons["Village"]
+        XCTAssertTrue(last.waitForExistence(timeout: 5))
+        screenshot(app, named: "map-areas")
+        XCTAssertLessThan(app.buttons["Castle"].frame.midY, last.frame.midY)
+        last.tap()
+        XCTAssertTrue(app.buttons["Area: Village"].waitForExistence(timeout: 5))
+    }
+
     // The map is black in the light appearance too, where the buttons over it are dark
     @MainActor
     func testTheMapsButtonsAreSeenOverIt() throws {

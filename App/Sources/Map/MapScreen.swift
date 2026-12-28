@@ -516,6 +516,9 @@ struct MapPlaceBar: View {
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
         }
+        // Else a menu that opens upward, as this one does, has its first item at its foot, and a map with hundreds of
+        // areas opens at the last of them
+        .menuOrder(.fixed)
         // As the layout changes too, while a map file may be on
         .onAppear {
             model.engine.whenFree("areas of \(model.target)") { [model] in
