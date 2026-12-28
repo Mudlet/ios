@@ -122,6 +122,9 @@ private final class HostedConsole {
     /// The text four points larger
     func enlargeText() { context.engine.settings[AppSetting.textSize] += 4 }
 
+    /// The text of this many points
+    func setText(points: Int) { context.engine.settings[AppSetting.textSize] = points }
+
     /// The console is as much narrower as this leaves beside it, as a turn of the phone or a split window has it
     func leave(beside: CGFloat) { space.beside = beside }
 
@@ -373,17 +376,26 @@ struct ConsoleFollowTests {
         #expect(top == console.firstKept)
     }
 
-    @Test func aMatchAtTheEndIsNotScrolledAwayByNewLines() async throws {
+    // One with a screen of lines after it, and one with too few to be brought to the view's middle
+    @Test(arguments: [500, 597]) func aMatchNearTheEndIsNotScrolledAwayByNewLines(_ line: Int) async throws {
+        let alone = try await HostedConsole()
+        defer { alone.close() }
+        alone.unevenLines(600)
+        _ = try await alone.settled()
+        alone.find(line)
+        let expected = try #require(try await topSettled(alone))
+        #expect(expected <= line && line < expected + 40, "\(expected) is at the top")
+
         let console = try await HostedConsole()
         defer { console.close() }
         console.unevenLines(600)
         _ = try await console.settled()
-        console.find(598)
+        console.find(line + 1)
         // Another before the view has come to rest at the first
         try await Task.sleep(for: .milliseconds(20))
-        console.find(597)
-        let top = try #require(try await topSettled(console))
-        #expect(top > 580 && top <= 597)
+        console.find(line)
+        let top = try await topSettled(console)
+        #expect(top == expected)
         #expect(!console.following)
         console.unevenLines(20)
         let now = try await topSettled(console)
@@ -540,9 +552,11 @@ struct ConsoleFollowTests {
         #expect(console.unseen == 10)
     }
 
-    @Test func theOldestLinesGoWithoutMovingThoseBeingRead() async throws {
+    // The largest text the setting takes, too
+    @Test(arguments: [14, 32]) func theOldestLinesGoWithoutMovingThoseBeingRead(points: Int) async throws {
         let console = try await HostedConsole()
         defer { console.close() }
+        console.setText(points: points)
         console.fight(0..<10_000)
         _ = try await console.settled()
         try await console.scrollUp(by: 400)
@@ -659,10 +673,12 @@ struct ConsoleFollowTests {
     }
 
     // A screen at a time, as VoiceOver's three fingers do
-    @Test func theLinesAreReadUpToTheFirst() async throws {
+    @Test(arguments: [(14, 500), (32, 150)])
+    func theLinesAreReadUpToTheFirst(points: Int, lines: Int) async throws {
         let console = try await HostedConsole()
         defer { console.close() }
-        console.fight(0..<500)
+        console.setText(points: points)
+        console.fight(0..<lines)
         var top = try #require(try await topSettled(console))
         for _ in 0..<80 where top != console.firstKept {
             try await console.scrollUp(by: console.settled().bounds.height * 0.9)

@@ -65,6 +65,27 @@
                     }
                     .environment(context.engine))
             },
+            // As many lines as are kept, and 30 more each second, for which the oldest go
+            "gameCaretTabFight": { context in
+                caretOnTab(context)
+                if context.game.linesAdded == 0 {
+                    let line = { [game = context.game] (number: Int) in
+                        game.line("Blow \(number) of a long fight", runs: [], isPrompt: false, time: 0, lineId: 0)
+                    }
+                    for number in 0..<context.game.settings.screenLines { line(number) }
+                    Task {
+                        while true {
+                            try await Task.sleep(for: .milliseconds(33))
+                            line(context.game.linesAdded)
+                        }
+                    }
+                }
+                return AnyView(
+                    NavigationStack {
+                        GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
+                    }
+                    .environment(context.engine))
+            },
             "gameCaretTabLong": { context in
                 caretOnTab(context)
                 if context.game.linesAdded < 2000 {

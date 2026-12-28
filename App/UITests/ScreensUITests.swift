@@ -161,6 +161,37 @@ final class ScreensUITests: UITestCase {
         XCTAssertLessThan(try XCTUnwrap(shown.max()), 1999)
     }
 
+    // The line is far above the view by then, and only those near it are drawn
+    @MainActor
+    func testALinesMenuStaysOpenInAFight() throws {
+        let app = launch(["-uiTestScreen", "gameCaretTabFight"])
+        let console = app.scrollViews.containing(.staticText, identifier: "consoleLine").firstMatch
+        XCTAssertTrue(console.waitForExistence(timeout: 30))
+        console.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.6)).press(forDuration: 1)
+        let copy = app.buttons["Copy line"]
+        XCTAssertTrue(copy.waitForExistence(timeout: 10), "the line's menu")
+        XCTAssertFalse(copy.waitForNonExistence(timeout: 8), "the menu closed by itself")
+        copy.tap()
+        XCTAssertTrue(copy.waitForNonExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testTheCaretsMenuStaysOpenInAFight() throws {
+        let app = launch(["-uiTestScreen", "gameCaretTabFight"])
+        let field = app.textFields["Command"]
+        XCTAssertTrue(field.waitForExistence(timeout: 30))
+        field.tap()
+        app.pressKey(.tab)
+        let left = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == false"), object: field)
+        XCTAssertEqual(XCTWaiter().wait(for: [left], timeout: 5), .completed, "the caret has the keys")
+        // From the newest line, which the caret would follow
+        app.pressKey(.upArrow)
+        app.pressKey(.return)
+        let copy = app.buttons["Copy line"]
+        XCTAssertTrue(copy.waitForExistence(timeout: 5), "the line's menu")
+        XCTAssertFalse(copy.waitForNonExistence(timeout: 8), "the menu closed by itself")
+    }
+
     // Return on the caret's line: its menu, which Esc closes, the caret keeping the keys
     @MainActor
     func testEnterOnTheCaretsLineOpensItsMenuAndEscapeKeepsTheCaret() throws {

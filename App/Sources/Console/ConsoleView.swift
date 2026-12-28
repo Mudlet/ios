@@ -770,7 +770,8 @@ struct ConsoleView: View {
     private func keepTop() {
         guard !following, !playerScrolling else { return }
         // One already on its way there goes on to it for as long as a window's divider is dragged
-        let kept = placed && sought == nil ? (probeTopAfter ? nil : laidOut.topBefore) ?? laidOut.top : sought?.anchor == .top ? sought?.line : nil
+        var kept = sought?.anchor == .top ? sought?.line : nil
+        if placed, sought == nil { kept = probeTopAfter ? laidOut.top : laidOut.topBefore ?? laidOut.top }
         guard let kept, let first = game.lines.first?.id, true else { return }
         let top = probeKeepsAlways ? kept : max(kept, first)
         probeTrace("keepTop \(top) before \(laidOut.topBefore ?? -1) now \(laidOut.top ?? -1)")
