@@ -114,6 +114,9 @@ private final class HostedConsole {
     /// The player makes the text half as large
     func halveText() { context.engine.settings[AppSetting.textSize] /= 2 }
 
+    /// The text four points larger
+    func enlargeText() { context.engine.settings[AppSetting.textSize] += 4 }
+
     /// A search finds the line, which scrolls to it
     func find(_ line: Int) { space.searchFound = line }
 
@@ -341,6 +344,20 @@ struct ConsoleFollowTests {
         let top = try #require(try await topSettled(console), "nothing at the top")
         #expect(top <= line && line < top + 40, "\(line) was found, and \(top) is at the top")
         #expect(!console.following)
+    }
+
+    // The lines above those being read are then higher than the space there is for them
+    @Test func aSearchScrollsToTheFirstLinesOnceTheTextIsLarger() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<1_000)
+        _ = try await console.settled()
+        console.find(100)
+        _ = try await console.settled()
+        console.enlargeText()
+        _ = try await console.settled()
+        console.find(2)
+        #expect(try await topSettled(console) == console.firstKept)
     }
 
     @Test func aMatchAtTheEndIsNotScrolledAwayByNewLines() async throws {

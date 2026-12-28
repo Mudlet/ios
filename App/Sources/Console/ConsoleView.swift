@@ -372,7 +372,8 @@ struct ConsoleView: View {
     /// says when it is, which settles again. toStart is whether an animated scroll to the text's start has just ended.
     private func settle(toStart: Bool = false) {
         let space = laidOut.blocks.space
-        guard !following, !playerScrolling, !laidOut.touched, sought == nil, laidOut.settledFrom == nil,
+        // No scroll of a search's reaches lines above the text's top
+        guard !following, !playerScrolling, !laidOut.touched, sought == nil || space < 0, laidOut.settledFrom == nil,
             let room = wheelRoom, abs(room.offset - laidOut.reported) < 1,
             let there = laidOut.blocks.settle(
                 offset: room.offset, start: room.ends.lowerBound, height: consoleSize.height,
@@ -625,6 +626,8 @@ struct ConsoleView: View {
         // Kept at once, as a quick turn's next notch may come before the scroll view reports where it went
         wheelRoom = room
         scroll.scrollTo(y: room.offset)
+        // Back to where the view still is, which it then does not report
+        if let from = laidOut.settledFrom, abs(offset - from) < 1 { endSettling() }
     }
 
     /// The console's own colours, where a run sets none; the screen around it keeps the system's, as on Android
