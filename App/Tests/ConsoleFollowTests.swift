@@ -79,7 +79,6 @@ private final class HostedConsole {
     private let context: UITestScreens.Context
     private let space = Space()
     private let frames = Frames()
-    private let fingers = [UITouch(), UITouch()]
 
     /// height is the window's, the screen's by default; bar is that of one over the console's top, under which it scrolls
     init(height: CGFloat? = nil, bar: CGFloat = 0) async throws {
@@ -263,15 +262,10 @@ private final class HostedConsole {
         return top
     }
 
-    /// A finger goes down on the text, or up; the second is a pinch's
-    func touch(_ down: Bool, second: Bool = false) throws {
-        let watch = try #require(Self.touchWatch(in: window), "nothing looks out for a finger")
-        let finger = fingers[second ? 1 : 0]
-        if down {
-            watch.touchesBegan([finger], with: UIEvent())
-        } else {
-            watch.touchesEnded([finger], with: UIEvent())
-        }
+    /// A finger goes down on the text, or up
+    func touch(_ down: Bool) async throws {
+        context.kept.place.touched = down
+        try await shown()
     }
 
     /// The text's caret has the keys, on the newest line
@@ -282,11 +276,6 @@ private final class HostedConsole {
         let root = try #require(window.rootViewController)
         if covered { root.present(UIViewController(), animated: false) } else { root.dismiss(animated: false) }
         try await until("it is not \(covered ? "open" : "closed")") { (root.presentedViewController != nil) == covered }
-    }
-
-    private static func touchWatch(in view: UIView) -> ConsoleTouch.Recognizer? {
-        view.gestureRecognizers?.lazy.compactMap { $0 as? ConsoleTouch.Recognizer }.first
-            ?? view.subviews.lazy.compactMap { touchWatch(in: $0) }.first
     }
 
     private static func scrollView(in view: UIView) -> UIScrollView? {
@@ -558,11 +547,11 @@ struct ConsoleFollowTests {
         if caret { console.giveTheTextTheCaret() }
         console.fight(0..<10_000)
         let top = try #require(try await topSettled(console))
-        try console.touch(true)
+        try await console.touch(true)
         console.fight(10_000..<10_100)
         #expect(try await topSettled(console) == top, "under the finger")
         try await console.cover(true)
-        try console.touch(false)
+        try await console.touch(false)
         console.fight(10_100..<10_200)
         #expect(try await topSettled(console) == top, "under the menu")
         #expect(console.following)
@@ -577,8 +566,7 @@ struct ConsoleFollowTests {
         defer { console.close() }
         console.fight(0..<1000)
         _ = try await console.settled()
-        try console.touch(true)
-        try await console.shown()
+        try await console.touch(true)
         console.fight(1000..<1040)
         try await console.scrollUp(by: 400)
         #expect(console.unseen == 40)
@@ -589,11 +577,29 @@ struct ConsoleFollowTests {
         defer { console.close() }
         console.fight(0..<1000)
         _ = try await console.settled()
-        try console.touch(true)
-        try console.touch(true, second: true)
+        try await console.touch(true)
+        // A second finger ends the first's hold
+        try await console.touch(false)
         console.enlargeText()
         let below = try await console.belowTheView()
         #expect(abs(below) < 1, "\(below) pt from the end")
+    }
+
+    @Test func aTouchOfTheTextIsOneFingerUntilItLiftsOrAnotherLands() {
+        let watch = ConsoleTouch.Recognizer()
+        var told: [Bool] = []
+        watch.onTouch = { told.append($0) }
+        let (first, second) = (UITouch(), UITouch())
+        watch.touchesBegan([first], with: UIEvent())
+        watch.touchesEnded([first], with: UIEvent())
+        #expect(told == [true, false], "a finger that lifts")
+        watch.touchesBegan([first], with: UIEvent())
+        watch.touchesBegan([second], with: UIEvent())
+        #expect(told == [true, false, true, false], "a pinch")
+        watch.touchesEnded([first], with: UIEvent())
+        watch.touchesEnded([second], with: UIEvent())
+        watch.touchesBegan([first, second], with: UIEvent())
+        #expect(told == [true, false, true, false], "two fingers at once")
     }
 
     // The largest text the setting takes, too
