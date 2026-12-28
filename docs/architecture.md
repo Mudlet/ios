@@ -1623,7 +1623,8 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   (`RemotePlayView`) has the bar too.
 - A right click on a line of the main console with a mouse or trackpad, or a long press, opens the line's menu
   (`ConsoleLineMenu`, `App/Sources/GameExtras`): Copy line, Share, Make a trigger from this line and Search the text, as
-  desktop's console opens its menu off a link (`RightClick`); VoiceOver has Copy line and Make a trigger from this line
+  desktop's console opens its menu off a link (`RightClick`), and on lines selected with the mouse Copy, of them all, in
+  place of Copy line and Share; VoiceOver has Copy line and Make a trigger from this line
   as the line's actions, as TalkBack has. A mouse wheel's notches scroll the main console by desktop's rows
   (`ConsoleWheelScroll`, `ConsoleWheel`), the scroll view's own pan waiting for it to fail so a notch does not also
   scroll by UIKit's distance; a trackpad's scroll, which UIKit tells apart as continuous, stays the scroll view's, with

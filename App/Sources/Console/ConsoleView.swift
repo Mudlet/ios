@@ -299,7 +299,7 @@ struct ConsoleView: View {
     private func lineView(_ line: ConsoleLine, blinkText: Bool, boxed: Int?) -> some View {
         ConsoleLineView(
             line: line, colors: colors, links: game.links, timeStamps: game.timeStampsShown, blinkText: blinkText,
-            searchQuery: searchQuery, actions: lineActions
+            searchQuery: searchQuery, actions: actions(line)
         )
         .frame(maxWidth: .infinity, alignment: .leading)
         .background { selectionMark(line) }
@@ -309,7 +309,7 @@ struct ConsoleView: View {
                 Rectangle().stroke(Color(colors.foreground), lineWidth: 2)
                     .popover(isPresented: $caretMenu) {
                         VStack(alignment: .leading, spacing: 12) {
-                            ConsoleLineMenu.Items(text: line.text, actions: lineActions) { leaving in
+                            ConsoleLineMenu.Items(text: line.text, actions: caretActions) { leaving in
                                 caretMenuLeaves = leaving
                                 caretMenu = false
                                 if leaving { onCaretLeft(nil) }
@@ -321,6 +321,20 @@ struct ConsoleView: View {
             }
         }
         .accessibilityFocused($readLine, equals: line.id)
+    }
+
+    /// The caret's line's alone, though it may be selected: that too much is selected to copy is said by an alert, which
+    /// SwiftUI drops under the caret's popover
+    private var caretActions: ConsoleLineActions {
+        var actions = lineActions
+        actions.copySelection = nil
+        return actions
+    }
+
+    private func actions(_ line: ConsoleLine) -> ConsoleLineActions {
+        var actions = lineActions
+        if !isSelected(line) { actions.copySelection = nil }
+        return actions
     }
 
     /// The line's number in a selection: the line still being written has the one it takes once ended
