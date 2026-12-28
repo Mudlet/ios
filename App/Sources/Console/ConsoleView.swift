@@ -158,14 +158,7 @@ struct ConsoleView: View {
             .task(id: drags) { await selectDragged() }
             // The lines a drag has selected so far are gone, and a new one may take the number of the line being
             // written: it selects nothing more until the button goes down again
-            .onChange(of: game.clears) {
-                laidOut.drag = nil
-                laidOut.drawn = [:]
-                dragged = nil
-                // Not leaveSought: the line at the top is gone
-                if sought != nil { (sought, placed) = (nil, true) }
-                if !playerScrolling, !probeKeepsAlways { setFollowing(true) }
-            }
+            .onChange(of: game.clears) { cleared() }
             // A script deleted the line being written: the next line takes its number, not its place in the selection
             .onChange(of: lastNumber) { _, last in cutSelection(to: last) }
             .onChange(of: game.takenTail) { _, taken in
@@ -212,65 +205,16 @@ struct ConsoleView: View {
                     atBottom: Self.atBottom($0), height: $0.contentSize.height,
                     shownTo: $0.visibleRect.maxY.rounded())
             } action: { _, end in
-                laidOut.atBottom = end.atBottom
-                // A drag from the bottom is still within its slack at first: the player's scroll decides once it ends
-                guard !playerScrolling, sought == nil, placed || following else { return }
-                if end.atBottom {
-                    // A drag of the mouse that scrolls up is within the slack at first
-                    if !dragging { setFollowing(true) }
-                } else if following {
-                    // New lines, a keyboard or a pinch moved the bottom: still followed
-                    scrollToNewest(proxy)
-                }
+                endMoved(end, proxy)
             }
-            .onScrollPhaseChange { old, new, context in
-                // A touch's, VoiceOver's or a keyboard's scroll, which animate, as the app's own scrolls do not
-                let moving: [ScrollPhase] = [.interacting, .decelerating, .animating]
-                laidOut.touched = new == .tracking
-                if new == .animating { laidOut.animatedFrom = context.geometry.contentOffset.y }
-                // A finger that catches a scroll slowing down too
-                if new == .interacting { leaveSought() }
-                if moving.contains(new) && !moving.contains(old) {
-                    playerScrolling = true
-                    leaveSought()
-                    placed = true
-                    setFollowing(false)
-                } else if new == .idle && playerScrolling {
-                    playerScrolling = false
-                    stayedPut()
-                    // Further than the scroll view last said: it says the last step only after this
-                    if !probeIdleStale, let wheelRoom, abs(wheelRoom.offset - laidOut.reported) < 1 {
-                        laidOut.reported = context.geometry.contentOffset.y
-                        self.wheelRoom = WheelRoom(context.geometry)
-                    }
-                    probeTrace("idle at \(context.geometry.contentOffset.y)")
-                    // A search as the scroll slowed down
-                    guard sought == nil else { return }
-                    setFollowing(Self.atBottom(context.geometry))
-                    if following { scrollToNewest(proxy) }
-                    // Further than a page of VoiceOver's or a keyboard's: a tap on the clock
-                    let far = laidOut.animatedFrom - context.geometry.contentOffset.y > 1.5 * consoleSize.height
-                    settle(toStart: old == .animating && far)
-                } else if new == .idle {
-                    settle()
-                }
-            }
+            .onScrollPhaseChange { old, new, context in scrollChanged(from: old, to: new, context.geometry, proxy) }
             .onChange(of: following, initial: true) { atBottom = following }
             // A tenth of a line: a line taller than the view shows no more of itself than that
-            .onScrollTargetVisibilityChange(idType: Int.self, threshold: 0.1) { ids in
-                // None as the view goes, which leaves the place as it was
-                guard let top = ids.min() else { return }
-                laidOut.shows(top: top, inView: Set(ids))
-                Self.probeTop = top
-                if placed { place.shows(top: top, clears: game.clears) }
-            }
+            .onScrollTargetVisibilityChange(idType: Int.self, threshold: 0.1) { shows($0) }
             .onGeometryChange(for: CGSize.self) {
                 $0.size
             } action: { old, new in
-                consoleSize = new
-                // Not by a few points that wrap no line elsewhere: a line partly above the view would come down
-                if let was = screen(in: old), probeKeepsAlways || was.columns != screen(in: new)?.columns { keepTop() }
-                drawNear()
+                resized(from: old, to: new)
             }
             .task(id: screen) {
                 try? await Task.sleep(for: Self.screenSizeSettle)
@@ -309,6 +253,78 @@ struct ConsoleView: View {
                 }
             }
         }
+    }
+
+    private func cleared() {
+        laidOut.drag = nil
+        laidOut.drawn = [:]
+        dragged = nil
+        // Not leaveSought: the line at the top is gone
+        if sought != nil { (sought, placed) = (nil, true) }
+        if !playerScrolling, !probeKeepsAlways { setFollowing(true) }
+    }
+
+    private func endMoved(_ end: TextEnd, _ proxy: ScrollViewProxy) {
+        laidOut.atBottom = end.atBottom
+        // A drag from the bottom is still within its slack at first: the player's scroll decides once it ends
+        guard !playerScrolling, sought == nil, placed || following else { return }
+        if end.atBottom {
+            // A drag of the mouse that scrolls up is within the slack at first
+            if !dragging { setFollowing(true) }
+        } else if following {
+            // New lines, a keyboard or a pinch moved the bottom: still followed
+            scrollToNewest(proxy)
+        }
+    }
+
+    private func scrollChanged(
+        from old: ScrollPhase, to new: ScrollPhase, _ geometry: ScrollGeometry, _ proxy: ScrollViewProxy
+    ) {
+        // A touch's, VoiceOver's or a keyboard's scroll, which animate, as the app's own scrolls do not
+        let moving: [ScrollPhase] = [.interacting, .decelerating, .animating]
+        laidOut.touched = new == .tracking
+        if new == .animating { laidOut.animatedFrom = geometry.contentOffset.y }
+        // A finger that catches a scroll slowing down too
+        if new == .interacting { leaveSought() }
+        if moving.contains(new) && !moving.contains(old) {
+            playerScrolling = true
+            leaveSought()
+            placed = true
+            setFollowing(false)
+        } else if new == .idle && playerScrolling {
+            playerScrolling = false
+            stayedPut()
+            // Further than the scroll view last said: it says the last step only after this
+            if !probeIdleStale, let wheelRoom, abs(wheelRoom.offset - laidOut.reported) < 1 {
+                laidOut.reported = geometry.contentOffset.y
+                self.wheelRoom = WheelRoom(geometry)
+            }
+            probeTrace("idle at \(geometry.contentOffset.y)")
+            // A search as the scroll slowed down
+            guard sought == nil else { return }
+            setFollowing(Self.atBottom(geometry))
+            if following { scrollToNewest(proxy) }
+            // Further than a page of VoiceOver's or a keyboard's: a tap on the clock
+            let far = laidOut.animatedFrom - geometry.contentOffset.y > 1.5 * consoleSize.height
+            settle(toStart: old == .animating && far)
+        } else if new == .idle {
+            settle()
+        }
+    }
+
+    private func resized(from old: CGSize, to new: CGSize) {
+        consoleSize = new
+        // Not by a few points that wrap no line elsewhere: a line partly above the view would come down
+        if let was = screen(in: old), probeKeepsAlways || was.columns != screen(in: new)?.columns { keepTop() }
+        drawNear()
+    }
+
+    private func shows(_ ids: [Int]) {
+        // None as the view goes, which leaves the place as it was
+        guard let top = ids.min() else { return }
+        laidOut.shows(top: top, inView: Set(ids))
+        Self.probeTop = top
+        if placed { place.shows(top: top, clears: game.clears) }
     }
 
     /// The text as it is sent to a line: a search's, the newest, or the one that was at the top
