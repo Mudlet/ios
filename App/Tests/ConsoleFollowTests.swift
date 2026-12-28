@@ -475,6 +475,42 @@ struct ConsoleFollowTests {
         #expect(console.following)
     }
 
+    // As by a script that clears the console and gives it other borders at once
+    @Test(arguments: [false, true]) func aGameClearedAsItsWidthChangesIsAtItsNewestLine(asBefore: Bool) async throws {
+        probeKeepsAlways = asBefore
+        defer { probeKeepsAlways = false }
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.unevenLines(6000)
+        _ = try await console.settled()
+        console.find(1500)
+        _ = try #require(try await topSettled(console), "nothing at the top")
+        console.clear()
+        console.leave(beside: 100)
+        try await Task.sleep(for: .milliseconds(20))
+        console.unevenLines(200)
+        #expect(try await console.belowTheView() < 24)
+        #expect(console.following)
+    }
+
+    // A few points that wrap no line elsewhere: the line's top is above the view, and stays there
+    @Test(arguments: [false, true]) func aWidthThatWrapsNothingElsewhereMovesNothing(asBefore: Bool) async throws {
+        probeKeepsAlways = asBefore
+        defer { probeKeepsAlways = false }
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.unevenLines(3000)
+        let view = try await console.settled()
+        console.find(1500)
+        _ = try #require(try await topSettled(console), "nothing at the top")
+        view.contentOffset.y += 7
+        _ = try await topSettled(console)
+        let offset = view.contentOffset.y
+        console.leave(beside: 1)
+        _ = try await topSettled(console)
+        #expect(abs(view.contentOffset.y - offset) < 1, "moved by \(view.contentOffset.y - offset)")
+    }
+
     @Test func aGameLeftAsASearchScrollsIsAtTheLineFound() async throws {
         let console = try await HostedConsole()
         defer { console.close() }

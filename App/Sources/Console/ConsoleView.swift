@@ -5,6 +5,7 @@ import SwiftUI
 @MainActor var probeKeepsNoRoom = false
 @MainActor var probeTopAfter = false
 @MainActor var probeIdleStale = false
+@MainActor var probeKeepsAlways = false
 
 /// The main console: the game's lines, then the line still being written, in their colours on the console's own
 /// background (`ConsoleColors.of` status `consoleColors`), each a `ConsoleLineView`. It follows the newest line until
@@ -267,7 +268,7 @@ struct ConsoleView: View {
             } action: { old, new in
                 consoleSize = new
                 // Not by a few points that wrap no line elsewhere: a line partly above the view would come down
-                if let was = screen(in: old), was.columns != screen(in: new)?.columns { keepTop() }
+                if let was = screen(in: old), probeKeepsAlways || was.columns != screen(in: new)?.columns { keepTop() }
                 drawNear()
             }
             .task(id: screen) {
@@ -753,7 +754,7 @@ struct ConsoleView: View {
         guard !following, !playerScrolling else { return }
         // One already on its way there goes on to it for as long as a window's divider is dragged
         let kept = placed && sought == nil ? (probeTopAfter ? nil : laidOut.topBefore) ?? laidOut.top : sought?.anchor == .top ? sought?.line : nil
-        guard let top = kept else { return }
+        guard let top = kept, let first = game.lines.first?.id, probeKeepsAlways || first <= top else { return }
         probeTrace("keepTop \(top) before \(laidOut.topBefore ?? -1) now \(laidOut.top ?? -1)")
         seek(top, anchor: .top)
         // Where to come back to, should the game be left before the view gets there
