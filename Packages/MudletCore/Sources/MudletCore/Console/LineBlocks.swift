@@ -126,12 +126,18 @@ public struct LineBlocks {
         return first + (start ?? blocks.count - 1)..<ids.upperBound
     }
 
+    /// Puts a line this far down, for heights all taken anew, as with another size of the text
+    public mutating func put(line: Int, at height: Double) {
+        guard let top = top(ofLine: line) else { return }
+        space += height - top
+    }
+
     /// Takes `space` away where what shows is within `near` of the first line, or above it, or once there is more than
-    /// that of it, which a quick scroll would come to: where to scroll to, which leaves the text where it is; nil where
+    /// that of it, which a quick scroll would come to, or as much is missing, which one would end before: where to scroll to, which leaves the text where it is; nil where
     /// there is nothing to do. The view is `height` high. A scroll that ended at
     /// the top is one to the first line, though some of it is above by less than half a view.
     public mutating func settle(offset: Double, height: Double, near: Double) -> Double? {
-        guard space != 0, offset - space < near || space > near else { return nil }
+        guard space != 0, offset - space < near || abs(space) > near else { return nil }
         let there = offset <= 0 && -space < height / 2 ? 0 : max(offset - space, 0)
         space = 0
         return there

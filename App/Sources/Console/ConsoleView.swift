@@ -76,6 +76,8 @@ struct ConsoleView: View {
     private struct Sought: Equatable {
         let line: Int
         let anchor: UnitPoint?
+        /// Whether the view showed the text's end already, which then does not have it follow the newest line
+        let fromEnd: Bool
     }
 
     private static let sidePadding: CGFloat = 16
@@ -280,16 +282,16 @@ struct ConsoleView: View {
             .onChange(of: searchSteps) {
                 guard let searchFound else { return }
                 setFollowing(false)
+                seek(searchFound, anchor: .center)
                 // Where to come back to, should the game be left before the view gets there
                 placed = false
                 place.shows(top: searchFound, clears: game.clears)
-                seek(searchFound, anchor: .center)
             }
-            // Other text sizes, or a turn of the phone, give all the lines above other heights
+            // Another size of the text, or a turn of the phone, leaves the line at the top there only to within its block
             .onChange(of: wrap) {
                 guard !following, placed, !playerScrolling, sought == nil, let top = laidOut.top else { return }
-                placed = false
                 seek(top, anchor: .top)
+                placed = false
             }
             .task(id: seeks) { await goToSought(proxy) }
     }
@@ -300,16 +302,18 @@ struct ConsoleView: View {
     private func text(_ rows: ConsoleRows) -> some View {
         let _ = moves
         let drawn = laidOut.blocks(
-            of: game.lines, near: near, newest: following ? (screen?.rows ?? 0) + 1 : 1, wrap: wrap,
+            of: game.lines, near: near, newest: following ? (screen?.rows ?? 0) + 1 : 1, read: readLine, wrap: wrap,
             following: following)
+        let wraps = laidOut.wraps
         return VStack(alignment: .leading, spacing: 0) {
             ForEach(drawn) { block in
                 ConsoleBlock(lines: block.lines, rewrites: game.rewrites, rows: rows)
                     .equatable()
-                    .onGeometryChange(for: CGFloat.self) {
-                        $0.size.height
-                    } action: { height in
-                        if laidOut.drew(block.id, height: height, following: following) { moves += 1 }
+                    // With wraps, as a height once more the same is not what the block was taken to have since
+                    .onGeometryChange(for: BlockHeight.self) {
+                        BlockHeight(height: $0.size.height, wraps: wraps)
+                    } action: {
+                        if laidOut.drew(block.id, height: $0.height, following: following) { moves += 1 }
                     }
                     // Drawn above what shows, a block stands on its bottom edge until its height is known
                     .frame(height: block.held, alignment: .bottom)
@@ -444,6 +448,7 @@ struct ConsoleView: View {
         laidOut.drawn = [:]
         dragging = false
         if laidOut.atBottom { setFollowing(true) }
+        settle()
     }
 
     /// The caret's line's text
@@ -645,14 +650,13 @@ struct ConsoleView: View {
     private func draws(_ line: Int) -> Bool { line == game.tailLine?.id || laidOut.draws(line) }
 
     private func seek(_ line: Int, anchor: UnitPoint?) {
-        sought = Sought(line: line, anchor: anchor)
+        sought = Sought(line: line, anchor: anchor, fromEnd: placed && laidOut.atBottom)
         seeks += 1
     }
 
     /// Scrolls to the line sought: first to where its block is, which then draws it, and then to the line itself
     private func goToSought(_ proxy: ScrollViewProxy) async {
         guard let sought else { return }
-        let wasAtBottom = placed && laidOut.atBottom
         var inView: Set<Int> = []
         // Until the text keeps still, as a line just drawn may be higher than it was taken to be
         for _ in 0..<20 {
@@ -671,7 +675,7 @@ struct ConsoleView: View {
         // Not before, as VoiceOver finds no line that is not drawn
         if caret, caretLine == sought.line { readLine = sought.line }
         // As a player's scroll to the end. A line found in what already showed is not scrolled away by new text
-        if laidOut.atBottom, !wasAtBottom, !caret || caretAt == nil { setFollowing(true) }
+        if laidOut.atBottom, !sought.fromEnd, !caret || caretAt == nil { setFollowing(true) }
         settle()
     }
 
@@ -751,6 +755,8 @@ private final class LaidOut {
     /// As the view's state these would be one layout late, which would show as the oldest lines go
     var blocks = LineBlocks()
     private var wrap: Wrap?
+    /// How often the lines' heights have been taken anew
+    private(set) var wraps = 0
     /// The blocks drawn, and those of them held to the height they were taken to have
     private var drawnBlocks: Set<Int> = []
     private var held: Set<Int> = []
@@ -767,10 +773,16 @@ private final class LaidOut {
     /// Where the lines are while the mouse is dragged, by their numbers
     var drawn: [Int64: DrawnLine] = [:]
 
-    /// The blocks to draw: those near what shows, and those of the newest lines
-    func blocks(of lines: [ConsoleLine], near: Range<Int>?, newest: Int, wrap: Wrap, following: Bool) -> [Block] {
+    /// The blocks to draw: those near what shows, those of the newest lines, and those around the line VoiceOver is on,
+    /// read, which would leave it otherwise
+    func blocks(
+        of lines: [ConsoleLine], near: Range<Int>?, newest: Int, read: Int?, wrap: Wrap, following: Bool
+    ) -> [Block] {
+        var topAt: Double?
         if self.wrap != wrap {
+            topAt = following ? nil : top.flatMap { blocks.top(ofLine: $0) }
             self.wrap = wrap
+            wraps += 1
             blocks = LineBlocks()
             (drawnBlocks, held) = ([], [])
         }
@@ -778,13 +790,17 @@ private final class LaidOut {
         blocks.update(lines, keepingPlace: !following) { line in
             CGFloat(LineWrap.rows(line.text, columns: wrap.columns, stamp: line.time > 0 ? stamp : 0)) * wrap.rowHeight
         }
+        if let topAt, let top { blocks.put(line: top, at: topAt) }
         guard let last = lines.last else {
             (drawnBlocks, held) = ([], [])
             return []
         }
         // Of the lines, not by their ids, as a script may have deleted many
         let newest = LineBlocks.block(of: lines[max(lines.count - newest, 0)].id)...LineBlocks.block(of: last.id)
-        let ids = Set((near ?? newest.lowerBound..<newest.lowerBound).clamped(to: blocks.ids)).union(newest)
+        var ids = Set((near ?? newest.lowerBound..<newest.lowerBound).clamped(to: blocks.ids)).union(newest)
+        if let read = read.map(LineBlocks.block) {
+            ids.formUnion((read - 1..<read + 2).clamped(to: blocks.ids))
+        }
         for id in ids.subtracting(drawnBlocks) where !following && blocks.top(of: id + 1) <= offset { held.insert(id) }
         held.formIntersection(ids)
         drawnBlocks = ids
@@ -808,6 +824,12 @@ private final class LaidOut {
     }
 
     func draws(_ line: Int) -> Bool { drawnBlocks.contains(LineBlocks.block(of: line)) }
+}
+
+/// A block's height as drawn, with how often the heights had been taken anew by then
+private struct BlockHeight: Equatable {
+    let height: CGFloat
+    let wraps: Int
 }
 
 /// Whether a console's view shows its text's end, how tall its text is and how far down it shows
