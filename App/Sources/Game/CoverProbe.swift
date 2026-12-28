@@ -42,6 +42,9 @@ final class CoverProbe {
 
     var inWindow: Bool { view?.window != nil }
 
+    /// Whether the probe's screen is still there, in a window or under what covers the whole one
+    var exists: Bool { view != nil }
+
     /// Whether the probe's screen is being pushed over, or comes back
     var moving: Bool {
         var responder: UIResponder? = view
@@ -79,6 +82,11 @@ extension View {
     /// Puts the probe in this view's background, for it to find the controller that presents over it
     func coverProbe(_ probe: CoverProbe) -> some View {
         background(CoverProbeView(probe: probe).accessibilityHidden(true))
+    }
+
+    /// Put on what a presentation shows: `tell` is called with true as it comes up and with false as it has gone
+    func tellsWhetherUp(_ tell: @escaping (Bool) -> Void) -> some View {
+        onAppear { tell(true) }.onDisappear { tell(false) }
     }
 }
 

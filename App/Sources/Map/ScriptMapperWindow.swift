@@ -9,6 +9,8 @@ extension EnvironmentValues {
     /// (the search bar's close, the app's map in front sending it back), which a map's panel and its exit's Cancel
     /// (ExitLinkBanner) then leave to it. For the app's own map, the search bar alone.
     @Entry var escapeTaken = false
+    /// Something over the game has a hardware keyboard, which the map under it is not to take
+    @Entry var mapYieldsKeys = false
     /// Whether the app's map is in front of the script windows, which are then only hidden, so a mapper's page of the
     /// dock still under them would share the map's key commands (zoom, search, centre) with it
     @Entry var appMapInFront = false

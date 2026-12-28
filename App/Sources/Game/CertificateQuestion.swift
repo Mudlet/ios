@@ -53,6 +53,12 @@ struct CertificateQuestion: View {
     @State private var answered = false
     /// Shown on the sheet, which stays to be answered again
     @State private var refusal: String?
+    /// It comes unasked and takes a hardware keyboard from the game: an up arrow and Return, or an Escape, that the
+    /// player meant for the line there would else answer what they had not read
+    @State private var mayAnswer = !PadConditions.shared.typedWithKeyboard
+    /// With VoiceOver the line keeps the keys but for Escape, and VoiceOver's own are how the buttons are reached
+    private var buttonsAnswer: Bool { mayAnswer || voiceOver }
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
     var body: some View {
         NavigationStack {
@@ -78,6 +84,7 @@ struct CertificateQuestion: View {
                             } label: {
                                 Text(.certificateOpenSettings)
                             }
+                            .disabled(!buttonsAnswer)
                         }
                     } else {
                         if certificate.expired { Text(.certificateTurnsOnExpired) }
@@ -92,6 +99,12 @@ struct CertificateQuestion: View {
                         } label: {
                             Text(.certificateAccept)
                         }
+                        .disabled(!buttonsAnswer)
+                    }
+                } footer: {
+                    // Under the button, for it not to move as this goes
+                    if !buttonsAnswer, !certificate.switches.isEmpty || certificate.settingsRow != nil {
+                        Text(.certificateWaits)
                     }
                 }
             }
@@ -105,9 +118,27 @@ struct CertificateQuestion: View {
                     } label: {
                         Text(.cancel)
                     }
+                    .keyboardShortcut(mayAnswer ? KeyboardShortcut.cancelAction : nil)
                 }
             }
         }
+        .task {
+            var quiet = 0
+            var keys = 0
+            var heldFor = 0
+            // Until the player has typed nothing for a second and a half, as the sheet asks. A key let go of in another
+            // app is told as held still, so one held is counted for five seconds at most.
+            while !mayAnswer {
+                let pressed = PadConditions.shared.keysPressed != keys
+                keys = PadConditions.shared.keysPressed
+                heldFor = PadConditions.shared.keyHeld && !pressed ? heldFor + 1 : 0
+                quiet = pressed || (1..<50).contains(heldFor) ? 0 : quiet + 1
+                if quiet > 15 { mayAnswer = true }
+                guard (try? await Task.sleep(for: .milliseconds(100))) != nil else { return }
+            }
+        }
+        // iPadOS closes a sheet by Escape itself
+        .interactiveDismissDisabled(!mayAnswer)
         .refusalAlert($refusal)
         // A swipe down puts it away, as Cancel does
         .onDisappear {

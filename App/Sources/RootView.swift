@@ -19,6 +19,8 @@ struct RootView: View {
     @State private var arrival: GameArrival?
     @State private var showingGames = false
     @State private var switcherKeyboard = SwitcherKeyboard()
+    /// The same, while an iPad's list is over the game
+    @State private var listKeyboard = SwitcherKeyboard()
     @State private var closeRefusal: String?
     @State private var explainNotifications = false
     /// Whether the notifications are still to be explained, which the tour waits for; nil until iOS has said
@@ -90,6 +92,8 @@ struct RootView: View {
                 bringToFront: { if show($0, fromRight: nil) { FeatureCallouts.shared.dismiss(.gameSwitching) } },
                 close: { close($0) },
                 openAnother: {
+                    // To the field typed in once an iPad's list goes
+                    if sizeClass == .regular { listKeyboard.takeOver(switcherKeyboard) }
                     switcherKeyboard.forget()
                     showProfiles()
                 },
@@ -128,7 +132,8 @@ struct RootView: View {
                     if !showingGames { switcherKeyboard.lend(from: cover, listShown: listShown) }
                     showingGames = true
                 },
-                gamesShown: showingGames || switcherKeyboard.owed, arrival: arrival,
+                gamesShown: showingGames || switcherKeyboard.owed, listOver: listOver, listHasKeys: listKeyboard.owed,
+                arrival: arrival,
                 arrived: { arrival = nil },
                 window: window)
         )
@@ -146,6 +151,7 @@ struct RootView: View {
         .onChange(of: columns) { _, shown in
             if shown == .detailOnly, sizeClass == .regular, front != nil { compactColumn = .detail }
         }
+        .onChange(of: listOver) { _, over in listMoved(over: over) }
         // A window as narrow as an iPhone, widened while the player is at the list, with a game still open
         .onChange(of: sizeClass) { _, width in
             if width == .regular, compactColumn == .sidebar { columns = .all }
@@ -153,35 +159,17 @@ struct RootView: View {
         .onChange(of: engine.shown) {
             if let shown = engine.shown, shown.isFor(window: window) {
                 // For no window in particular: the game the engine restored, as on a launch from a tap for another
-                if !holds(shown.name) { showGame(shown.name, byPlayer: shown.window != nil) }
+                if !holds(shown.name) { showGame(shown.name, byPlayer: shown.window != nil, justOpened: true) }
             }
         }
-        .onChange(of: engine.lateRefusals) { told, all in
-            for late in all.dropFirst(told.count) where late.isFor(window: window) {
-                // One reason for each of the games restored, as a locked Keychain, is said once
-                guard late.text != lateRefusal, !refusalsWaiting.contains(late.text) else { continue }
-                refusalsWaiting.append(late.text)
-            }
-        }
+        .onChange(of: engine.lateRefusals) { told, all in refused(all.dropFirst(told.count)) }
         .modifier(
             AsksAsItStarts(
                 noticeUp: noticeUp, offered: engine.settings[AppSetting.screenReaderOffered], refusal: $lateRefusal,
                 explaining: explainNotifications, explained: { explanationDue = false }, answered: pushAgainIfDropped)
         )
         .coverProbe(cover)
-        // Once nothing else is up, or about to be as the app starts: SwiftUI drops an alert asked for under another
-        .task(id: refusalsWaiting) {
-            guard !refusalsWaiting.isEmpty else { return }
-            var clear = 0
-            while true {
-                let busy = lateRefusal != nil || noticeUp || explanationDue == nil || cover.covered
-                clear = busy ? 0 : clear + 1
-                // One due comes a moment after the notice before it goes, but never where SwiftUI dropped it
-                if clear > (explanationDue == true ? 2 : 0) { break }
-                guard (try? await Task.sleep(for: .milliseconds(500))) != nil else { return }
-            }
-            lateRefusal = refusalsWaiting.removeFirst()
-        }
+        .task(id: refusalsWaiting) { await sayWaitingRefusal() }
         .onAppear { GameNotifications.shared.opened = { showTapped($0) } }
         .onChange(of: engine.openGames.names) { GameNotifications.shared.gamesChanged() }
         .modifier(
@@ -216,6 +204,28 @@ struct RootView: View {
         }
         .scriptFileRequests(engine.fileRequests)
         .mapFileWindow { [engine] in engine.mapFile }
+    }
+
+    /// Once nothing else is up, or about to be as the app starts: SwiftUI drops an alert asked for under another
+    private func sayWaitingRefusal() async {
+        guard !refusalsWaiting.isEmpty else { return }
+        var clear = 0
+        while true {
+            let busy = lateRefusal != nil || noticeUp || explanationDue == nil || cover.covered
+            clear = busy ? 0 : clear + 1
+            // One due comes a moment after the notice before it goes, but never where SwiftUI dropped it
+            if clear > (explanationDue == true ? 2 : 0) { break }
+            guard (try? await Task.sleep(for: .milliseconds(500))) != nil else { return }
+        }
+        lateRefusal = refusalsWaiting.removeFirst()
+    }
+
+    private func refused(_ refusals: ArraySlice<LateRefusal>) {
+        for late in refusals where late.isFor(window: window) {
+            // One reason for each of the games restored, as a locked Keychain, is said once
+            guard late.text != lateRefusal, !refusalsWaiting.contains(late.text) else { continue }
+            refusalsWaiting.append(late.text)
+        }
     }
 
     private var startSizes: StartSizesPlace? {
@@ -299,7 +309,40 @@ struct RootView: View {
         sizeClass == .regular && (columns == .all || columns == .doubleColumn) ? listWidth + 20 : 0
     }
 
+    private var listOver: Bool { sizeClass == .regular && listShown }
     private var listShown: Bool { sizeClass == .regular ? columns != .detailOnly : compactColumn == .sidebar }
+
+    /// An iPad's list is over the game, whose field typed in would keep a hardware keyboard's arrows from it: lent to the
+    /// list, and given back as it goes. Not with VoiceOver, whose place on the screen the focus moves
+    private func listMoved(over: Bool) {
+        if over {
+            // Come again before the field had them back
+            listKeyboard.hold()
+            if front != nil, !cover.covered, !UIAccessibility.isVoiceOverRunning,
+                !(cover.typingInWindow is UISearchTextField)
+            {
+                listKeyboard.lend(from: cover, listShown: true)
+            }
+        } else if front == nil {
+            listKeyboard.forget()
+        } else if listShown {
+            // The window narrowed with the list in it, and may widen again
+            listKeyboard.hold()
+        } else {
+            // The list's search goes with it, and would seem to be where the player went
+            (cover.typing as? UISearchTextField)?.resignFirstResponder()
+            guard !UIAccessibility.isVoiceOverRunning else { return listKeyboard.forget() }
+            // After the tour too, which the list's Help and about may have asked for: it comes well within that, or waits
+            // for something that may not
+            let tourBy = Date.now + 5
+            let waits = {
+                front.map(engine.closes) == true || GameTourShown(defaults: .standard).due && Date.now < tourBy
+            }
+            listKeyboard.giveBack(over: cover, listShown: false, always: true, closing: waits) {
+                opened(front, toPassword: true)
+            }
+        }
+    }
 
     /// To the field typed in as the switcher opened, or the shown game's line where that has gone
     private func giveKeyboardBack() {
@@ -357,18 +400,31 @@ struct RootView: View {
             _ = GameNotifications.shared.shown(next, byPlayer: false)
             screens.map.placement.inFront = false
             follow(next)
+            opened(next)
         }
     }
 
+    /// The game's input line is to have a hardware keyboard, once nothing is in the way
+    private func opened(_ name: String?, toPassword: Bool = false) {
+        guard let game = name.flatMap(engine.game) else { return }
+        screens.state(for: game).openedByPlayer(from: cover.typing, toPassword: toPassword)
+    }
+
     private func showGame(
-        _ name: String, switching: Bool = false, fromGame: Bool = false, byPlayer: Bool = true
+        _ name: String, switching: Bool = false, fromGame: Bool = false, byPlayer: Bool = true, justOpened: Bool = false
     ) {
         if byPlayer { _ = brought.takeHeld() }
+        // The game under the list: the field typed in there has its keys back as the list goes
+        let again = front == name && listOver && listKeyboard.owed
+        if !again { listKeyboard.forget() }
         if GameNotifications.shared.shown(name, byPlayer: byPlayer) { brought.again(name) }
         // A game come to from elsewhere than another's screen shows its text: from the list, though it is the one that
         // was shown, as Android's list is another screen than the game's
         if !fromGame {
             screens.map.placement.inFront = false
+            // Not the one in view, as a tap on its notification finds it: the player may be typing elsewhere on its
+            // screen. One just opened may be in view by now, by `follow`
+            if byPlayer, !again, justOpened || front != name || listShown { opened(name) }
         } else if front != name, let game = engine.game(name) {
             screens.state(for: game).takesKeyboard = true
         }

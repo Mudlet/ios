@@ -41,6 +41,9 @@ struct MapCanvas: View {
     @GestureState private var moving = false
     // A hardware keyboard's keys reach the map only while it has the focus, which it takes as it shows
     @FocusState private var focused: Bool
+    @Environment(\.mapYieldsKeys) private var yields
+    /// It had the focus as something came over the game
+    @State private var yielded = false
     @State private var cover = CoverProbe()
     /// A drag that began on the room shown of an edited map: where it began, and how many places it has moved the room
     @State private var roomDrag: RoomDrag?
@@ -51,6 +54,11 @@ struct MapCanvas: View {
         var start: MapPoint
         var east = 0
         var north = 0
+    }
+
+    /// At once, or as what is over the game has gone
+    private func takeFocus() {
+        if yields { yielded = true } else { focused = true }
     }
 
     var body: some View {
@@ -109,11 +117,20 @@ struct MapCanvas: View {
             .gesture(MapRightClick { location in rightClick(location, fit) })
             // With a hardware keyboard alone, as a script's labels (`LabelClick`): else iOS puts its on-screen keyboard
             // up for the map as a menu opens
-            .focusable(PadConditions.shared.hardwareKeyboard)
+            // Nor as a field gives its focus up to the open games' list, say: UIKit gives it to the map then, and the
+            // list has no Escape until an arrow has moved into it
+            .focusable(PadConditions.shared.hardwareKeyboard && !yields)
             .focused($focused)
+            .onChange(of: focused) { _, now in
+                if !yields { yielded = now }
+            }
+            .onChange(of: yields) { _, now in
+                guard !now, yielded else { return }
+                Task { if cover.typingInWindow == nil { takeFocus() } }
+            }
             .onAppear {
                 guard takesFocus else { return }
-                focused = true
+                takeFocus()
                 // The map gets the room the on-screen keyboard took, as on Android
                 Task {
                     if !PadConditions.shared.hardwareKeyboard { cover.typing?.resignFirstResponder() }
@@ -123,10 +140,10 @@ struct MapCanvas: View {
             // One connected while the map shows, or back from its sleep: a turn later, once the map can take the focus
             .onChange(of: PadConditions.shared.hardwareKeyboard) { _, attached in
                 guard attached && takesFocus else { return }
-                Task { if cover.typingInWindow == nil { focused = true } }
+                Task { if cover.typingInWindow == nil { takeFocus() } }
             }
             .onChange(of: focusRequests) {
-                Task { if cover.typingInWindow == nil { focused = true } }
+                Task { if cover.typingInWindow == nil { takeFocus() } }
             }
             .onKeyPress(keys: [.upArrow, .downArrow, .leftArrow, .rightArrow]) { press in
                 guard let fit else { return .ignored }
