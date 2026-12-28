@@ -184,7 +184,7 @@ struct ConsoleView: View {
                 leaveSought()
                 // The last line is followed as new ones come; a line above it stays in view
                 setFollowing(caretAt == nil)
-                follow(caretLine, proxy)
+                if caretAt != nil || !held { follow(caretLine, proxy) }
             }
             // The oldest lines went, which may have the space they leave show
             .onChange(of: game.lines.first?.id) { settle() }
@@ -244,7 +244,10 @@ struct ConsoleView: View {
                 if goesOn { scrollToNewest(proxy) }
             }
             .onChange(of: held) {
-                if goesOn { scrollToNewest(proxy) }
+                if goesOn {
+                    if caret, let caretLine { follow(caretLine, proxy) }
+                    scrollToNewest(proxy)
+                }
                 settle()
             }
     }
@@ -758,15 +761,18 @@ struct ConsoleView: View {
     private var goesOn: Bool { following && !held }
 
     private func touched(_ down: Bool) {
-        laidOut.touched = down
-        if down {
+        laidOut.lifted?.cancel()
+        guard !down else {
+            if !held { place.held(at: game.linesAdded) }
             held = true
             return
         }
-        Task {
+        laidOut.lifted = Task {
             // UIKit tells no one that a menu closes, so it is asked
-            repeat { try? await Task.sleep(for: .milliseconds(100)) } while cover.covered && !laidOut.touched
-            if !laidOut.touched { held = false }
+            repeat { try? await Task.sleep(for: .milliseconds(100)) } while cover.covered && !Task.isCancelled
+            guard !Task.isCancelled else { return }
+            place.held(at: nil)
+            held = false
         }
     }
 
@@ -943,8 +949,8 @@ private final class LaidOut {
     var settling: CGFloat = 0
     /// Where the last animated scroll began
     var animatedFrom: CGFloat = 0
-    /// Whether a finger is on the text
-    var touched = false
+    /// Lets the text go on once the finger is up and what it opened has closed
+    var lifted: Task<Void, Never>?
     /// The caret's line, by its id, until the view shows it
     var caretAhead: Int?
     /// The line at the view's top, by its id

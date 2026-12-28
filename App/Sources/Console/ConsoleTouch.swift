@@ -1,20 +1,21 @@
 import SwiftUI
 import UIKit
 
-/// Tells when a finger or a mouse's button goes down on a console and when the last is up again, which the scroll
-/// view's phases do not: a finger that rests on the text changes none. It takes no touch from anything else, as it never
-/// recognises one, and nothing that does ends it.
+/// Tells when a finger or a mouse's button goes down on a console and when it is up again, which the scroll view's phases
+/// do not: a finger that rests on the text changes none. A second finger, a pinch's, ends it too. It takes no touch from
+/// anything else, as it never recognises one, and nothing that does ends it.
 struct ConsoleTouch: UIGestureRecognizerRepresentable {
     let onTouch: (_ down: Bool) -> Void
 
     final class Recognizer: UIGestureRecognizer {
         var onTouch: (_ down: Bool) -> Void = { _ in }
         private var down: Set<UITouch> = []
+        private var told = false
 
         override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
             let first = down.isEmpty
             down.formUnion(touches)
-            if first { onTouch(true) }
+            tell(first && down.count == 1)
         }
 
         override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) { lifted(touches) }
@@ -23,9 +24,8 @@ struct ConsoleTouch: UIGestureRecognizerRepresentable {
 
         override func reset() {
             super.reset()
-            guard !down.isEmpty else { return }
             down = []
-            onTouch(false)
+            tell(false)
         }
 
         override func canPrevent(_ other: UIGestureRecognizer) -> Bool { false }
@@ -37,7 +37,13 @@ struct ConsoleTouch: UIGestureRecognizerRepresentable {
             down.subtract(touches)
             guard down.isEmpty else { return }
             state = .failed
-            onTouch(false)
+            tell(false)
+        }
+
+        private func tell(_ touched: Bool) {
+            guard touched != told else { return }
+            told = touched
+            onTouch(touched)
         }
     }
 
