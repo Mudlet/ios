@@ -233,35 +233,39 @@ extension View {
             if ConsoleLineMenu.offered(for: line) {
                 contextMenu {
                     ConsoleLineMenu.Items(text: line, actions: actions)
+                        .tells(actions.menuShown)
                 }
             } else {
                 self
             }
         } else {
             contextMenu {
-                ForEach(menus) { menu in
-                    Section {
-                        ForEach(Array(menu.items.enumerated()), id: \.offset) { index, item in
-                            if item.separator {
-                                Divider()
-                            } else {
-                                Button {
-                                    follow(menu.link, index)
-                                } label: {
-                                    Text(verbatim: item.label.isEmpty ? menu.title : item.label)
+                Group {
+                    ForEach(menus) { menu in
+                        Section {
+                            ForEach(Array(menu.items.enumerated()), id: \.offset) { index, item in
+                                if item.separator {
+                                    Divider()
+                                } else {
+                                    Button {
+                                        follow(menu.link, index)
+                                    } label: {
+                                        Text(verbatim: item.label.isEmpty ? menu.title : item.label)
+                                    }
+                                    .disabled(!item.enabled)
                                 }
-                                .disabled(!item.enabled)
                             }
+                        } header: {
+                            Text(verbatim: menu.title)
                         }
-                    } header: {
-                        Text(verbatim: menu.title)
+                    }
+                    if ConsoleLineMenu.offered(for: line) {
+                        Section {
+                            ConsoleLineMenu.Items(text: line, actions: actions)
+                        }
                     }
                 }
-                if ConsoleLineMenu.offered(for: line) {
-                    Section {
-                        ConsoleLineMenu.Items(text: line, actions: actions)
-                    }
-                }
+                .tells(actions.menuShown)
             }
         }
     }

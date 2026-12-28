@@ -71,6 +71,8 @@ struct ConsoleView: View {
     @State private var caretMenu = false
     @State private var caretMenuLeaves = false
     @AccessibilityFocusState private var readLine: Int?
+    // A line's menu, a long press's or a right click's
+    @State private var menuOpen = false
 
     /// A line to scroll to, and where in the view it goes; nil for as little a scroll as shows it
     private struct Sought: Equatable {
@@ -236,7 +238,10 @@ struct ConsoleView: View {
             .modifier(ConsoleLinkTaps(place: place, links: game.links, unsentLinks: unsentLinks))
             // By the lines added, not those kept: once the oldest are dropped as new ones come, the count kept stays
             .onChange(of: game.linesAdded) {
-                if following { scrollToNewest(proxy) }
+                if goesOn { scrollToNewest(proxy) }
+            }
+            .onChange(of: menuOpen) {
+                if goesOn { scrollToNewest(proxy) }
             }
     }
 
@@ -283,7 +288,7 @@ struct ConsoleView: View {
             // A drag of the mouse that scrolls up is within the slack at first, and the view on its way to the caret says
             // once more that it is at the end
             if !dragging, laidOut.caretAhead == nil { setFollowing(true) }
-        } else if following {
+        } else if goesOn {
             // New lines, a keyboard or a pinch moved the bottom: still followed
             scrollToNewest(proxy)
         }
@@ -321,6 +326,7 @@ struct ConsoleView: View {
             let far = laidOut.animatedFrom - geometry.contentOffset.y > 1.5 * consoleSize.height
             settle(toStart: old == .animating && far)
         } else if new == .idle {
+            if goesOn { scrollToNewest(proxy) }
             settle()
         }
     }
@@ -371,7 +377,7 @@ struct ConsoleView: View {
         let _ = moves
         let drawn = laidOut.blocks(
             of: game.lines, near: near, newest: following ? (screen?.rows ?? 0) + 1 : 1,
-            kept: [readLine, rows.look.caret], wrap: wrap, following: following)
+            kept: [readLine, rows.look.caret], wrap: wrap, following: goesOn)
         let wraps = laidOut.wraps
         return VStack(alignment: .leading, spacing: 0) {
             ForEach(drawn) { block in
@@ -382,7 +388,7 @@ struct ConsoleView: View {
                         [last = block.lines.last?.id, count = block.lines.count] in
                         BlockHeight(height: $0.size.height, wraps: wraps, last: last, count: count)
                     } action: {
-                        if laidOut.drew(block.id, height: $0.height, following: following) {
+                        if laidOut.drew(block.id, height: $0.height, following: goesOn) {
                             moves += 1
                             settle()
                         }
@@ -495,14 +501,16 @@ struct ConsoleView: View {
             caretMenu = false
             if leaving { onCaretLeft(nil) }
         }
-        return ConsoleRows(look: look) { [laidOut, lineActions, readLine = $readLine] line in
+        var actions = lineActions
+        actions.menuShown = { menuOpen = $0 }
+        return ConsoleRows(look: look) { [laidOut, actions, readLine = $readLine] line in
             // The line still being written has the number it takes once ended
             let number = Int64(line.id == tail ? linesAdded : line.id)
             return ConsoleRow(
                 line: line, number: number, colors: look.colors, links: links, timeStamps: look.timeStamps,
                 blinkText: look.blinkText, searchQuery: look.searchQuery,
                 selected: look.selection?.contains(number) == true, tellsPlace: look.tellsPlaces,
-                caret: line.id == look.caret ? atCaret : nil, actions: lineActions, readLine: readLine,
+                caret: line.id == look.caret ? atCaret : nil, actions: actions, readLine: readLine,
                 isRead: line.id == look.read
             ) {
                 laidOut.drawn[number] = $0
@@ -745,6 +753,9 @@ struct ConsoleView: View {
     }
 
     private var following: Bool { place.following }
+    /// Whether the view goes on with each new line. Not under a finger, nor a line's menu, though the newest is followed:
+    /// in a fight the line pressed would be gone from under the finger before iOS opens its menu, and the menu go with it
+    private var goesOn: Bool { following && !laidOut.touched && !menuOpen }
 
     /// The lines that came since the player scrolled back
     private var unseen: Int { place.unseen(linesAdded: game.linesAdded) }

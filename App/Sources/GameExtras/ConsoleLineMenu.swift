@@ -8,6 +8,8 @@ struct ConsoleLineActions {
     var search: (() -> Void)?
     /// Opens the page that makes a trigger from the line's text (Android's onMakeTrigger)
     var makeTrigger: ((String) -> Void)?
+    /// Told as a line's context menu opens and closes
+    var menuShown: (_ shown: Bool) -> Void = { _ in }
 }
 
 /// The menu of a line of the main console: Copy line, Share, Make a trigger from this line and Search the text. A right
@@ -33,6 +35,7 @@ struct ConsoleLineMenu: ViewModifier {
                 .contentShape(Rectangle())
                 .contextMenu {
                     Items(text: text, actions: actions)
+                        .tells(actions.menuShown)
                 }
                 .accessibilityAction(named: Text(.consoleCopyLine)) { Self.copy(text) }
                 .accessibilityActions {
@@ -104,5 +107,11 @@ extension View {
     /// The line's menu (ConsoleLineMenu) for a line of the main console that reads text
     func consoleLineMenu(_ text: String, actions: ConsoleLineActions) -> some View {
         modifier(ConsoleLineMenu(text: text, actions: actions))
+    }
+
+    /// What a context menu holds, telling as the menu opens and closes
+    func tells(_ shown: @escaping (Bool) -> Void) -> some View {
+        onAppear { shown(true) }
+            .onDisappear { shown(false) }
     }
 }
