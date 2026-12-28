@@ -105,6 +105,7 @@
                     .environment(context.engine)
                     .task {
                         guard let fake = context.game.engine as? FakeEngine else { return }
+                        fake.configValues["sslIgnoreSelfSigned"] = .bool(false)
                         while fake.sent.isEmpty {
                             guard (try? await Task.sleep(for: .milliseconds(200))) != nil else { return }
                         }

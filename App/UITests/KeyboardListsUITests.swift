@@ -451,13 +451,20 @@ final class KeyboardListsUITests: UITestCase {
         XCTAssertTrue(app.textFields["Find a room"].waitForExistence(timeout: 10))
         let line = app.textFields["Command"]
         line.tap()
-        for (open, up) in [
-            ({ app.pressKey("c", modifierFlags: [.command, .option]) }, app.buttons["Open another game"].firstMatch),
-            ({ app.pressHelpKey() }, app.navigationBars["Help and about"]),
+        let games = { app.pressKey("c", modifierFlags: [.command, .option]) }
+        let (gamesUp, helpUp) = (app.buttons["Open another game"].firstMatch, app.navigationBars["Help and about"])
+        for (open, up, row) in [
+            (games, gamesUp, nil), ({ app.pressHelpKey() }, helpUp, nil), (games, gamesUp, "Open another game"),
+            ({ app.pressHelpKey() }, helpUp, "Report a problem"),
         ] {
             open()
             XCTAssertTrue(up.waitForExistence(timeout: 10))
             Thread.sleep(forTimeInterval: 1)
+            if let row {
+                let cell = app.cells.containing(NSPredicate(format: "label BEGINSWITH %@", row)).firstMatch
+                for _ in 0..<12 where !cell.hasFocus { app.pressKey(.downArrow) }
+                XCTAssertTrue(cell.hasFocus, "the arrows reach \(row)")
+            }
             app.pressKey(.escape)
             XCTAssertTrue(up.waitForNonExistence(timeout: 5), "Escape closes \(up)")
             let has = expectation(for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: line)
@@ -469,8 +476,9 @@ final class KeyboardListsUITests: UITestCase {
     @MainActor
     func testARefusedCertificateIsAnsweredWithTheKeyboardAlone() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's keyboard focus")
-        for accepts in [true, false] {
-            let app = launch(["-uiTestScreen", "gameRefusedCertificateAsTyped"] + Self.lastingKeyboard)
+        let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        for (accepts, text) in [(true, []), (true, largestText), (false, [])] {
+            let app = launch(["-uiTestScreen", "gameRefusedCertificateAsTyped"] + text + Self.lastingKeyboard)
             let line = app.textFields["Command"]
             XCTAssertTrue(line.waitForExistence(timeout: 30))
             line.tap()
@@ -480,10 +488,12 @@ final class KeyboardListsUITests: UITestCase {
             let question = app.navigationBars["Certificate"]
             XCTAssertTrue(question.waitForExistence(timeout: 10))
             if accepts {
-                for _ in 0..<6 where question.exists {
+                // Not in its first moment. Accept is below the rows in view
+                Thread.sleep(forTimeInterval: 2.5)
+                for _ in 0..<40 where question.exists {
                     app.pressKey(.downArrow)
                     app.pressKey(.return)
-                    _ = question.waitForNonExistence(timeout: 2)
+                    _ = question.waitForNonExistence(timeout: 0.5)
                 }
                 XCTAssertFalse(question.exists, "the arrows and Return reach its Accept")
             } else {
