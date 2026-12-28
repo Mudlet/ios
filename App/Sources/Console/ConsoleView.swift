@@ -164,6 +164,7 @@ struct ConsoleView: View {
                 dragged = nil
                 // Not leaveSought: the line at the top is gone
                 if sought != nil { (sought, placed) = (nil, true) }
+                if !playerScrolling, !probeKeepsAlways { setFollowing(true) }
             }
             // A script deleted the line being written: the next line takes its number, not its place in the selection
             .onChange(of: lastNumber) { _, last in cutSelection(to: last) }
@@ -754,7 +755,8 @@ struct ConsoleView: View {
         guard !following, !playerScrolling else { return }
         // One already on its way there goes on to it for as long as a window's divider is dragged
         let kept = placed && sought == nil ? (probeTopAfter ? nil : laidOut.topBefore) ?? laidOut.top : sought?.anchor == .top ? sought?.line : nil
-        guard let top = kept, let first = game.lines.first?.id, probeKeepsAlways || first <= top else { return }
+        guard let kept, let first = game.lines.first?.id, true else { return }
+        let top = probeKeepsAlways ? kept : max(kept, first)
         probeTrace("keepTop \(top) before \(laidOut.topBefore ?? -1) now \(laidOut.top ?? -1)")
         seek(top, anchor: .top)
         // Where to come back to, should the game be left before the view gets there
