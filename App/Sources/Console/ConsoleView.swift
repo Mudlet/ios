@@ -153,7 +153,6 @@ struct ConsoleView: View {
                     if state == .began {
                         laidOut.drag = MouseSelection(from: from, to: to, pressedAt: laidOut.pressedAt)
                         dragging = true
-                        held = nil
                         drags += 1
                     } else {
                         laidOut.drag?.to = to
@@ -192,7 +191,8 @@ struct ConsoleView: View {
             .onChange(of: caretLine) {
                 caretMenu = false
                 laidOut.caretAhead = nil
-                guard caret, let caretLine else { return }
+                // The lines that came under a finger show as its scroll begins, which they leave alone
+                guard caret, let caretLine, caretAt != nil || !playerScrolling else { return }
                 leaveSought()
                 // The last line is followed as new ones come; a line above it stays in view
                 setFollowing(caretAt == nil)
@@ -313,6 +313,8 @@ struct ConsoleView: View {
     ) {
         // A touch's, VoiceOver's or a keyboard's scroll, which animate, as the app's own scrolls do not
         let moving: [ScrollPhase] = [.interacting, .decelerating, .animating]
+        // After the following ends, which counts the lines that came meanwhile as new
+        defer { if moving.contains(new) { held = nil } }
         if new == .animating { laidOut.animatedFrom = geometry.contentOffset.y }
         // A finger that catches a scroll slowing down too
         if new == .interacting { leaveSought() }
@@ -322,7 +324,6 @@ struct ConsoleView: View {
             leaveSought()
             placed = true
             setFollowing(false)
-            held = nil
         } else if new == .idle && playerScrolling {
             playerScrolling = false
             stayedPut()
@@ -562,6 +563,8 @@ struct ConsoleView: View {
         while let drag = laidOut.drag {
             if let anchor = drag.anchor ?? lineNumber(at: drag.began(at: scrolledTo)) {
                 laidOut.drag?.anchor = anchor
+                // Not before: the line pressed is looked for where the press had it
+                if held != nil { held = nil }
                 let scrolled = LineSelection.edgeScroll(
                     y: Float(drag.to), height: Float(consoleSize.height), edge: Self.edgeScrollZone,
                     most: Self.edgeScrollMost)
