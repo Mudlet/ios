@@ -103,7 +103,7 @@ struct ConsoleView: View {
                     }
                 }
                 .consoleFace(ConsoleFace(font, points: points))
-                .textSelection(.enabled)
+                .modifier(ProbeSelection())
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, Self.sidePadding / 2)
             }
@@ -686,5 +686,16 @@ private struct WheelRoom: Equatable {
         let top = -geometry.contentInsets.top
         let bottom = geometry.contentSize.height - geometry.containerSize.height + geometry.contentInsets.bottom
         ends = top...max(top, bottom)
+    }
+}
+
+/// Probe: the system's text selection, or none with -noSelection
+private struct ProbeSelection: ViewModifier {
+    func body(content: Content) -> some View {
+        if ProcessInfo.processInfo.arguments.contains("-noSelection") {
+            content
+        } else {
+            content.textSelection(.enabled)
+        }
     }
 }
