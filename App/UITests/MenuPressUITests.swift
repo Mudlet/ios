@@ -1,7 +1,7 @@
 import XCTest
 
 /// Probe, never to merge: which menu a long press on a line brings up, of ten presses
-final class MenuPressUITests: XCTestCase {
+final class MenuPressUITests: UITestCase {
     @MainActor func testFightWithSelection() throws { try presses(["-uiTestScreen", "gameCaretTabFight"]) }
     @MainActor func testFightWithoutSelection() throws {
         try presses(["-uiTestScreen", "gameCaretTabFight", "-noSelection"])
