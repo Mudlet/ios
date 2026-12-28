@@ -105,7 +105,8 @@ struct ConsoleView: View {
             .onScrollGeometryChange(for: WheelRoom.self) {
                 WheelRoom($0)
             } action: { _, room in
-                if let wheelRoom, laidOut.settledFrom.map({ abs(room.offset - $0) < 1 }) == true {
+                laidOut.reported = room.offset
+                if let wheelRoom, laidOut.leaving.contains(where: { abs(room.offset - $0) < 1 }) {
                     // Laid out, and not scrolled yet to where settle has it
                     self.wheelRoom = room.movedTo(wheelRoom.offset)
                 } else {
@@ -378,7 +379,8 @@ struct ConsoleView: View {
         wheelRoom = room.movedTo(there)
         laidOut.moved(by: there - room.offset)
         if abs(there - room.offset) >= 1 {
-            laidOut.settledFrom = laidOut.settledFrom ?? room.offset
+            // Where the view is, and where another scroll may be about to take it first
+            laidOut.leaving = (laidOut.leaving + [laidOut.reported, room.offset]).filter { abs($0 - there) >= 1 }
             // The text is laid out before it is scrolled: shorter by the space above, it may end above the view's foot,
             // which takes the view to the text's end, and that is following it again
             laidOut.settling += max(space, 0)
@@ -392,7 +394,7 @@ struct ConsoleView: View {
 
     /// The view has been scrolled, by settle or since: the text ends at its last line again
     private func endSettling() {
-        laidOut.settledFrom = nil
+        laidOut.leaving = []
         guard laidOut.settling > 0 else { return }
         laidOut.settling = 0
         Self.still { moves += 1 }
@@ -811,8 +813,10 @@ private final class LaidOut {
     private var held: Set<Int> = []
     /// How far down the text is scrolled
     var offset: CGFloat = 0
-    /// Where the view was as settle last scrolled it, until it, or any scroll since, has moved it
-    var settledFrom: CGFloat?
+    /// The same as the scroll view last said it, which a scroll just asked for has not reached
+    var reported: CGFloat = 0
+    /// Where the view may still say it is after settle has scrolled it, until it is there or another scroll has moved it
+    var leaving: [CGFloat] = []
     /// The empty space below the text until then, as much as was taken away above it
     var settling: CGFloat = 0
     /// Where the last animated scroll began
@@ -843,7 +847,7 @@ private final class LaidOut {
             blocks = LineBlocks()
             (drawnBlocks, held) = ([], [])
         }
-        if following { (settling, settledFrom) = (0, nil) }
+        if following { (settling, leaving) = (0, []) }
         let stamp = wrap.stamps ? timeStamp(0).count : 0
         blocks.update(lines, keepingPlace: !following) { line in
             CGFloat(LineWrap.rows(line.text, columns: wrap.columns, stamp: line.time > 0 ? stamp : 0)) * wrap.rowHeight
