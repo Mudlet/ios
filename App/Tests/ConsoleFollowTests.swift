@@ -596,6 +596,19 @@ struct ConsoleFollowTests {
         #expect(abs(below) < 1, "\(below) pt from the end")
     }
 
+    @Test func theLinesThatComeAsAFingerLandsAreNotShownUnderIt() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<1000)
+        let top = try #require(try await topSettled(console))
+        // Before the view has drawn them
+        console.fight(1000..<1040)
+        try await console.touch(true)
+        #expect(try await topSettled(console) == top)
+        try await console.touch(false)
+        try await until("the newest line is not gone to") { (console.top ?? 0) > top + 30 }
+    }
+
     @Test(arguments: [false, true]) func theLinesThatCameUnderAFingerAreNewOnceItScrolls(caret: Bool) async throws {
         let console = try await HostedConsole()
         defer { console.close() }
