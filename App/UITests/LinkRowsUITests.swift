@@ -80,6 +80,9 @@ final class LinkRowsUITests: UITestCase {
     }
 
     @MainActor
+    func testThePackageRepository() throws { try check("packagesExplore", row: "Enable accessibility") }
+
+    @MainActor
     func testHelpAndAbout() throws { try check("about", row: "Report a problem") }
 
     @MainActor

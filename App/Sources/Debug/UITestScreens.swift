@@ -376,6 +376,22 @@
                         ) {}
                     })
             },
+            "repositoryPackage": { _ in
+                AnyView(
+                    NavigationStack {
+                        RepositoryPackageView(
+                            entry: RepositoryPackage(
+                                name: "enable-accessibility", title: "Enable accessibility", author: "Mudlet",
+                                version: "1.0", description: "Reads the game aloud.\n\n- To start: `mudlet access on`")
+                        ) {
+                            Button {
+                            } label: {
+                                Text(.packagesInstall)
+                            }
+                            .buttonStyle(.bordered)
+                        }
+                    })
+            },
             "packagesExplore": { context in packages(context, tab: .explore) },
             "packagesUpdates": { context in packages(context, tab: .updates) },
             "history": { context in
@@ -504,6 +520,13 @@
                     fake.packageStore.put(
                         PackageInfo(name: "generic_mapper", title: "Generic Mapper", author: "Mudlet", version: "1.0"))
                     fake.packageStore.put(PackageInfo(name: "deleteOldProfiles", title: "Delete old profiles"))
+                    fake.packageStore.files = [
+                        "generic_mapper.mpackage": PackageInfo(
+                            name: "generic_mapper", title: "Generic Mapper", author: "Mudlet", version: "2.0"),
+                        "enable-accessibility.mpackage": PackageInfo(
+                            name: "enable-accessibility", title: "Enable accessibility", author: "Mudlet",
+                            version: "1.0"),
+                    ]
                 }
                 // The game's own, which the engine's answers reach
                 let manager = context.game.packages

@@ -1404,7 +1404,8 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   focus themselves (`ReachedByKeys`). So do the rows of the scripts' lists that are no links, the fonts, the command
   history, Select text and the rooms found on the map, each before its own style: the list's style would make the whole
   cell the tap's, and a tap on a row's small button could go to the row. And so do the buttons of a row that has several:
-  the colour dialog's quick picks, a room's colours and the words of a trigger made from a line. Select text's sheet
+  the colour dialog's quick picks, a room's colours, the words of a trigger made from a line, and Install or Update
+  on the page of a package of the repository. Select text's sheet
   takes the keys from the field under it while it shows (`SelectLinesPresenter`), and a search for rooms gives the first
   it shows the focus (`MapScreen`). A row that is a link to a page opens as the arrows come to it, as iPadOS has the list
   select what has the focus: `opensOnReturn` leaves that to Return. The settings' sidebar changes its page so, but not

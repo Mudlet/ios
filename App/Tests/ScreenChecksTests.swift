@@ -515,6 +515,7 @@ struct ScreenChecksTests {
             ("scriptsRecipesThen", "Part 2 of 3", nil), ("scriptsOnePageMoves", "Triggers", nil),
             ("variables", "Variables", nil), ("errorConsole", "Error Console", nil),
             ("triggerFromLine", "Make a Trigger", nil),
+            ("repositoryPackage", "Reads the game aloud", "Enable accessibility"),
             ("packages", "Delete old profiles", "Packages"), ("packagesExplore", "Enable accessibility", "Packages"),
             ("packagesUpdates", "Generic Mapper", "Packages"), ("packageDetail", "Commands", nil),
             ("history", "Command history", nil), ("map", "Find a room", nil), ("mapAutoDownload", "No map yet", nil),

@@ -4,8 +4,8 @@ import UIKit
 import UniformTypeIdentifiers
 
 /// The profile's packages, as desktop's Package Manager shows them (Android's PackagesScreen): Installed, Explore and
-/// Updates, a search over the view shown, install from a file or from a web address, and each package's details,
-/// with Remove asked first. What the engine refuses shows with its reason, in English as Mudlet gives it. An
+/// Updates, a search over the view shown, install from a file or from a web address, and each package's details, one
+/// not installed yet too, with Remove asked first. What the engine refuses shows with its reason, in English as Mudlet gives it. An
 /// installed package whose interface is made for larger screens has a switch that shows it on a phone anyway.
 struct PackagesView: View {
     /// The game whose packages these are, by its profile's name
@@ -23,11 +23,16 @@ struct PackagesView: View {
     @State private var url = ""
     @State private var removing: PackageInfo?
     /// The details pages open, which a package's removal closes
-    @State private var path: [PackageInfo] = []
+    @State private var path: [Page] = []
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
 
     enum PackagesTab: Hashable { case installed, explore, updates }
+
+    private enum Page: Hashable {
+        case installed(PackageInfo)
+        case repository(RepositoryPackage)
+    }
 
     /// tab is the view it opens on
     init(
@@ -140,8 +145,16 @@ struct PackagesView: View {
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
             }
-            .navigationDestination(for: PackageInfo.self) { package in
-                PackageDetailView(package: package) { removing = package }
+            .navigationDestination(for: Page.self) { page in
+                switch page {
+                case .installed(let package): PackageDetailView(package: package) { removing = package }
+                case .repository(let shown):
+                    // The index may be read again while the page is open
+                    let entry = repository.entry(shown.name) ?? shown
+                    RepositoryPackageView(entry: entry) {
+                        RepositoryButton(entry: entry, repository: repository, manager: manager, byKeys: true)
+                    }
+                }
             }
         }
         .fileImporter(isPresented: $picking, allowedContentTypes: [.item]) { result in
@@ -172,7 +185,7 @@ struct PackagesView: View {
             titleVisibility: .visible, presenting: removing
         ) { package in
             Button(role: .destructive) {
-                if manager.uninstall(package.name) { path.removeAll { $0 == package } }
+                if manager.uninstall(package.name) { path.removeAll { $0 == .installed(package) } }
             } label: {
                 Text(.packagesRemove)
             }
@@ -217,7 +230,7 @@ struct PackagesView: View {
         Section {
             installingRows
             ForEach(packages.filter { found([$0.name, $0.title, $0.description, $0.author]) }, id: \.self) { package in
-                NavigationLink(value: package) {
+                NavigationLink(value: Page.installed(package)) {
                     PackageRow(
                         title: title(package), name: package.name, version: package.version, author: package.author,
                         description: package.description, icon: nil)
@@ -302,41 +315,17 @@ struct PackagesView: View {
 
     private func repositoryRow(_ entry: RepositoryPackage) -> some View {
         HStack(alignment: .top) {
-            PackageRow(
-                title: entry.title.isEmpty ? entry.name : entry.title, name: entry.name, version: entry.version,
-                author: entry.author, description: entry.description, icon: repository.icons[entry.name])
-            Spacer()
-            repositoryButton(entry)
+            // Not around the button too, which VoiceOver would then read as part of the link
+            NavigationLink(value: Page.repository(entry)) {
+                PackageRow(
+                    title: entry.title.isEmpty ? entry.name : entry.title, name: entry.name, version: entry.version,
+                    author: entry.author, description: entry.description, icon: repository.icons[entry.name])
+            }
+            .opensOnReturn()
+            // Not by the arrows, which would come to it before the link: the package's page has it too
+            RepositoryButton(entry: entry, repository: repository, manager: manager, byKeys: false)
         }
         .task { await repository.iconShown(entry.name) }
-    }
-
-    @ViewBuilder
-    private func repositoryButton(_ entry: RepositoryPackage) -> some View {
-        if repository.busy(entry.name) {
-            ProgressView().accessibilityLabel(Text(.packagesInstalling(entry.name)))
-        } else {
-            switch repository.standing(entry, installed: manager.packages) {
-            case .available:
-                Button {
-                    Task { await repository.install(entry.name) }
-                } label: {
-                    Text(.packagesInstall)
-                }
-                .buttonStyle(.bordered)
-                .accessibilityLabel(Text(.packagesInstallNamed(entry.name)))
-            case .update:
-                Button {
-                    Task { await repository.install(entry.name) }
-                } label: {
-                    Text(.packagesUpdate)
-                }
-                .buttonStyle(.borderedProminent)
-                .accessibilityLabel(Text(.packagesUpdateNamed(entry.name)))
-            case .installed:
-                Text(.packagesInstalledState).font(.footnote).foregroundStyle(.secondary)
-            }
-        }
     }
 
     // The picker's file is the app's only while it is open, and the engine cannot read it where it is
@@ -351,6 +340,44 @@ struct PackagesView: View {
             return
         }
         manager.install(copy.path)
+    }
+}
+
+/// What can be done with a package of the repository: Install, Update, or that it is installed
+private struct RepositoryButton: View {
+    let entry: RepositoryPackage
+    let repository: PackageRepositoryBrowser<UIImage>
+    let manager: PackageManager
+    /// Whether a hardware keyboard's arrows come to it
+    let byKeys: Bool
+
+    var body: some View {
+        if repository.busy(entry.name) {
+            ProgressView().accessibilityLabel(Text(.packagesInstalling(entry.name)))
+        } else {
+            switch repository.standing(entry, installed: manager.packages) {
+            case .available:
+                button(.packagesInstall)
+                    .buttonStyle(.bordered)
+                    .accessibilityLabel(Text(.packagesInstallNamed(entry.name)))
+            case .update:
+                button(.packagesUpdate)
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityLabel(Text(.packagesUpdateNamed(entry.name)))
+            case .installed:
+                Text(.packagesInstalledState).font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func button(_ title: LocalizedStringResource) -> some View {
+        let button = Button {
+            Task { await repository.install(entry.name) }
+        } label: {
+            Text(title)
+        }
+        if byKeys { button.buttonStyle(ReachedByKeys()) } else { button }
     }
 }
 
@@ -414,28 +441,7 @@ struct PackageDetailView: View {
 
     var body: some View {
         List {
-            Section {
-                LabeledContent {
-                    // LabeledContent's secondary value falls short of the contrast the audit asks
-                    Text(verbatim: package.name).foregroundStyle(.primary)
-                } label: {
-                    Text(.packagesName)
-                }
-                if !package.version.isEmpty {
-                    LabeledContent {
-                        Text(verbatim: package.version).foregroundStyle(.primary)
-                    } label: {
-                        Text(.packagesVersion)
-                    }
-                }
-                if !package.author.isEmpty {
-                    LabeledContent {
-                        Text(verbatim: package.author).foregroundStyle(.primary)
-                    } label: {
-                        Text(.packagesAuthor)
-                    }
-                }
-            }
+            PackageFacts(name: package.name, version: package.version, author: package.author)
             if !package.description.isEmpty {
                 Section {
                     PackageDescriptionView(markdown: package.description)
@@ -449,6 +455,60 @@ struct PackageDetailView: View {
         }
         .readableWidth()
         .navigationTitle(Text(verbatim: package.title.isEmpty ? package.name : package.title))
+    }
+}
+
+/// The page of a package of the repository: the same before it is installed, with Install, Update or that it is
+/// installed (`action`) over its description, which may be many screens long
+struct RepositoryPackageView<Action: View>: View {
+    let entry: RepositoryPackage
+    @ViewBuilder let action: Action
+
+    var body: some View {
+        List {
+            PackageFacts(name: entry.name, version: entry.version, author: entry.author)
+            Section {
+                action
+            }
+            if !entry.description.isEmpty {
+                Section {
+                    PackageDescriptionView(markdown: entry.description)
+                }
+            }
+        }
+        .readableWidth()
+        .navigationTitle(Text(verbatim: entry.title.isEmpty ? entry.name : entry.title))
+    }
+}
+
+private struct PackageFacts: View {
+    let name: String
+    let version: String
+    let author: String
+
+    var body: some View {
+        Section {
+            LabeledContent {
+                // LabeledContent's secondary value falls short of the contrast the audit asks
+                Text(verbatim: name).foregroundStyle(.primary)
+            } label: {
+                Text(.packagesName)
+            }
+            if !version.isEmpty {
+                LabeledContent {
+                    Text(verbatim: version).foregroundStyle(.primary)
+                } label: {
+                    Text(.packagesVersion)
+                }
+            }
+            if !author.isEmpty {
+                LabeledContent {
+                    Text(verbatim: author).foregroundStyle(.primary)
+                } label: {
+                    Text(.packagesAuthor)
+                }
+            }
+        }
     }
 }
 
