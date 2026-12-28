@@ -428,7 +428,10 @@ struct ConsoleFollowTests {
     }
 
     // A low view, so that the lines that go at once are more than it draws above what shows
-    @Test func theOldestLinesGoAsTheNextComeWithoutMovingSomeoneNearTheEnd() async throws {
+    @Test(arguments: [false, true])
+    func theOldestLinesGoAsTheNextComeWithoutMovingSomeoneNearTheEnd(asBefore: Bool) async throws {
+        LineBlocks.asBefore = asBefore
+        defer { LineBlocks.asBefore = false }
         let console = try await HostedConsole(height: 500)
         defer { console.close() }
         console.fight(0..<10_040)

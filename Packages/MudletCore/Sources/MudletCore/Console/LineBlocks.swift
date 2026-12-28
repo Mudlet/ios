@@ -26,6 +26,7 @@ public struct LineBlocks {
     public private(set) var space = 0.0
 
     public init() {}
+    nonisolated(unsafe) public static var asBefore = false
 
     /// The blocks there are
     public var ids: Range<Int> { first..<first + blocks.count }
@@ -142,7 +143,7 @@ public struct LineBlocks {
     ) -> Double? {
         // Far from the first line, not while the text that is left would end above the view's foot, or near it: the
         // text is laid out before it is scrolled, so the view would be moved to its end
-        guard space != 0, offset - space < near || abs(space) > near && offset + 2 * height <= bottom - max(space, 0)
+        guard space != 0, offset - space < near || abs(space) > near && (Self.asBefore || offset + 2 * height <= bottom - max(space, 0))
         else { return nil }
         let there = offset <= start && (toStart || -space < height / 2) ? start : max(offset - space, start)
         space = 0
