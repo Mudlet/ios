@@ -232,6 +232,52 @@ final class AppMapModel {
         }
     }
 
+    /// The windows that show the map to be read, as an iPad's can show one game
+    @ObservationIgnored private var readers: Set<UUID> = []
+    /// Where each window last had it to be read, until the player closed it there
+    @ObservationIgnored private var lastRead: [UUID: MapPlace] = [:]
+    /// It was closed in one window while another showed it
+    @ObservationIgnored private var closed = false
+
+    /// Where that window has the map to be read. Once no window has it, closed by the player, it shows no room and
+    /// follows them again, as on Android: behind the text or in its corner it is not there to be moved or picked in.
+    /// One that was beside the text and is not kept from there (besideOff) is only on too narrow a screen, as an iPad
+    /// turned upright, and stays as it was for when that is wide again.
+    func shows(_ place: MapPlace, in window: UUID, besideOff: Bool) {
+        guard place == .none else {
+            readers.insert(window)
+            lastRead[window] = place
+            closed = false
+            return
+        }
+        readers.remove(window)
+        if lastRead[window] == .inFront || lastRead[window] == .beside && besideOff {
+            lastRead[window] = nil
+            closed = true
+        }
+        putAway()
+    }
+
+    /// That window shows the game no more, which closes nothing itself
+    func gone(_ window: UUID) {
+        readers.remove(window)
+        putAway()
+    }
+
+    private func putAway() {
+        guard closed, readers.isEmpty else { return }
+        closed = false
+        rooms.close()
+        // Ends a glide, whose next step would leave the player again
+        requests += 1
+        engine.whenFree("follow of \(target)") { [weak self] in
+            // Opened again meanwhile, it may have been moved. Though it seems to follow already: a level or an area
+            // just picked shows only once its frame is decoded. No refusal is told, as nobody asked
+            guard let self, readers.isEmpty else { return }
+            try? mover.followPlayer()
+        }
+    }
+
     /// A tap the map moved under before it was shown: its room, nil for none, and why the engine refused it
     struct Press {
         let room: Int?
