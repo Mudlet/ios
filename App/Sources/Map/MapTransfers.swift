@@ -43,9 +43,12 @@ struct MapDownloadButton: View {
 }
 
 /// Under the search: the map's download and its map file, each while it runs with Mudlet's progress and Cancel while
-/// it can be stopped, then how it ended until dismissed, a failure in the error colour
+/// it can be stopped, then how it ended until dismissed, a failure in the error colour; a map loaded or a file done goes
+/// by itself
 struct MapTransfers: View {
     let model: AppMapModel
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.accessibilitySwitchControlEnabled) private var switchControl
 
     var body: some View {
         let download = model.download
@@ -82,6 +85,13 @@ struct MapTransfers: View {
                 }
             } else if let ended = files.ended {
                 MapEndedBar(text: Self.text(ended), failed: Self.failed(ended), dismiss: Text(.mapFileDismiss)) {
+                    files.dismiss(ended)
+                }
+                .task(id: voiceOver || switchControl ? nil : ended.seq) {
+                    // The player asked for it a moment ago. It stays where it takes longer to reach
+                    guard !Self.failed(ended), !voiceOver, !switchControl,
+                        (try? await Task.sleep(for: .seconds(5))) != nil
+                    else { return }
                     files.dismiss(ended)
                 }
             }

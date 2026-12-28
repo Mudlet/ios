@@ -5,8 +5,8 @@ import Observation
 /// engine reads and writes only a whole path in the app's own folders, so a picked file is staged in first
 /// (MapFileStaging) and a saved map is written there, then moved out where the player chooses or offered to other apps.
 /// One runs at a time, and the menu waits while it
-/// does (busy). Its progress shows as IFrontend.mapFile says it, and how it ended stays until dismissed or the next,
-/// read out once as it comes. The engine loads or saves it on its own thread, so the call returns at once and the app goes
+/// does (busy). Its progress shows as IFrontend.mapFile says it, and how it ended stays until dismissed or the next
+/// (the app dismisses all but a failure itself, a few seconds on), read out once as it comes. The engine loads or saves it on its own thread, so the call returns at once and the app goes
 /// on; but the engine answers nothing else until it is over (engineBusy). The profile's session holds one, on the main
 /// thread.
 @MainActor

@@ -343,3 +343,38 @@ struct ScriptMapperSessionTests {
         while !done() && clock.now < until { try await Task.sleep(for: .milliseconds(20)) }
     }
 }
+
+/// How a map file ended, over the map
+@MainActor
+struct MapTransferNoticeTests {
+    @Test func aLoadsLineGoesByItselfAndAFailuresStays() async throws {
+        let engine = FakeEngine()
+        let game = GameSession(name: "Fake", engine: engine, app: AppSettings(store: MemorySettingsStore()))
+        engine.frontend = game
+        engine.map = FakeMapSession(map: .demo)
+        let model = game.mapModel
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIHostingController(rootView: MapTransfers(model: model))
+        window.isHidden = false
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+        func load(_ contents: String) async throws {
+            let file = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).json")
+            try Data(contents.utf8).write(to: file)
+            try #require(model.files.beginLoad())
+            model.files.staged(.success(file))
+            for _ in 0..<100 where model.files.ended == nil { try await Task.sleep(for: .milliseconds(20)) }
+        }
+        try await load("{}")
+        #expect(model.files.ended?.outcome == .done)
+        for _ in 0..<150 where model.files.ended != nil { try await Task.sleep(for: .milliseconds(100)) }
+        #expect(model.files.ended == nil, "the map shows it was loaded")
+
+        try await load("")
+        try await Task.sleep(for: .seconds(7))
+        #expect(model.files.ended?.outcome == .failed(.engine("the file is empty")))
+    }
+}
