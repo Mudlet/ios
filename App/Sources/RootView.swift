@@ -56,6 +56,7 @@ struct RootView: View {
                 open: { showGame($0) }, close: { try closeShowing($0) }
             )
             .coverProbe(list)
+            .toolbar(removing: listButtonRemoved)
             .onGeometryChange(for: CGFloat.self) {
                 $0.size.width
             } action: {
@@ -309,6 +310,9 @@ struct RootView: View {
             screens.state(for: game).takesKeyboard = true
         }
     }
+
+    /// The bar's button that puts the list away, which with no game shown would only bring it back (`listWentAway`)
+    private var listButtonRemoved: ToolbarDefaultItemKind? { front == nil ? .sidebarToggle : nil }
 
     private func listWentAway() {
         if front == nil {

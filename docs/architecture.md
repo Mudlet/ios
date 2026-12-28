@@ -1366,7 +1366,7 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   it: compact (an iPhone, or an iPad window as narrow), the game is pushed over the start screen; regular, the list
   is over the place of a game (`.prominentDetail`), beside "Pick a game to play it, or add one.", until a game is
   picked, which then has the room to itself: the button in its corner and Open another game bring the list back.
-  With no game shown the list stays, though iPadOS puts it away for a tap beside it.
+  With no game shown the list stays, without its button that puts it away, though iPadOS does for a tap beside it.
   The list marks the game in front as selected, for VoiceOver too.
   An iPad's window has its game's name (`WindowTitle`), which its menu bar's Window menu and the app switcher list it by;
   the menu bar has no View menu, as the app has nothing for it (`AppDelegate.buildMenu`).
