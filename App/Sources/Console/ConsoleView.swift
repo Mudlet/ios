@@ -105,8 +105,13 @@ struct ConsoleView: View {
             .onScrollGeometryChange(for: WheelRoom.self) {
                 WheelRoom($0)
             } action: { _, room in
-                wheelRoom = room
-                if laidOut.settled(room.offset, end: room.ends.upperBound - Self.bottomSlack) { endSettling() }
+                if let wheelRoom, laidOut.settledFrom.map({ abs(room.offset - $0) < 1 }) == true {
+                    // Laid out, and not scrolled yet to where settle has it
+                    self.wheelRoom = room.movedTo(wheelRoom.offset)
+                } else {
+                    wheelRoom = room
+                    endSettling()
+                }
                 drawNear()
                 settle()
             }
@@ -372,11 +377,11 @@ struct ConsoleView: View {
         else { return }
         wheelRoom = room.movedTo(there)
         laidOut.moved(by: there - room.offset)
-        // The text is laid out before it is scrolled: shorter by the space above, it may end above the view's foot,
-        // which takes the view to the text's end, and that is following it again
-        if space > 0, there < room.offset - 1 {
-            laidOut.settling += space
+        if abs(there - room.offset) >= 1 {
             laidOut.settledFrom = laidOut.settledFrom ?? room.offset
+            // The text is laid out before it is scrolled: shorter by the space above, it may end above the view's foot,
+            // which takes the view to the text's end, and that is following it again
+            laidOut.settling += max(space, 0)
         }
         Self.still {
             moves += 1
@@ -387,9 +392,9 @@ struct ConsoleView: View {
 
     /// The view has been scrolled, by settle or since: the text ends at its last line again
     private func endSettling() {
+        laidOut.settledFrom = nil
         guard laidOut.settling > 0 else { return }
         laidOut.settling = 0
-        laidOut.settledFrom = nil
         Self.still { moves += 1 }
     }
 
@@ -806,10 +811,10 @@ private final class LaidOut {
     private var held: Set<Int> = []
     /// How far down the text is scrolled
     var offset: CGFloat = 0
-    /// The empty space below the text until the view has been scrolled from settledFrom, as much as was taken away
-    /// above it
-    var settling: CGFloat = 0
+    /// Where the view was as settle last scrolled it, until it, or any scroll since, has moved it
     var settledFrom: CGFloat?
+    /// The empty space below the text until then, as much as was taken away above it
+    var settling: CGFloat = 0
     /// Where the last animated scroll began
     var animatedFrom: CGFloat = 0
     /// Whether a finger is on the text that has not scrolled it yet
@@ -882,12 +887,6 @@ private final class LaidOut {
     func moved(by distance: Double) {
         pressedAt?.offset += distance
         drag?.pressedAt?.offset += distance
-    }
-
-    /// Whether the view, scrolled this far of what it can be, has left where it was settled from, by any scroll, as
-    /// another may have taken settle's place, or is well within the text there too
-    func settled(_ offset: CGFloat, end: CGFloat) -> Bool {
-        settledFrom.map { abs(offset - $0) >= 1 || offset < end - settling } ?? false
     }
 
     func draws(_ line: Int) -> Bool { drawnBlocks.contains(LineBlocks.block(of: line)) }
