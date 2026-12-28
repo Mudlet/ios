@@ -4,11 +4,11 @@ import XCTest
 final class MenuPressUITests: UITestCase {
     @MainActor func testFightWithSelection() throws { try presses(["-uiTestScreen", "gameCaretTabFight"]) }
     @MainActor func testFightWithoutSelection() throws {
-        try presses(["-uiTestScreen", "gameCaretTabFight", "-noSelection"])
+        try presses(["-uiTestScreen", "gameCaretTabFight", "-noSelection", "YES"])
     }
     @MainActor func testQuietWithSelection() throws { try presses(["-uiTestScreen", "gameCaretTabLong"]) }
     @MainActor func testQuietWithoutSelection() throws {
-        try presses(["-uiTestScreen", "gameCaretTabLong", "-noSelection"])
+        try presses(["-uiTestScreen", "gameCaretTabLong", "-noSelection", "YES"])
     }
 
     @MainActor
