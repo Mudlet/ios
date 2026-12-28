@@ -69,7 +69,7 @@ struct GameSwitcherTitle: View {
     private var rightToLeft: Bool { layoutDirection == .rightToLeft }
 
     var body: some View {
-        if let front = games.frontGame {
+        if let front = games.frontUncounted {
             let connection = stateOf(front)
             let state = connection.words
             let sides = GameSides.around(front.name, in: games.names, skipping: loading)
@@ -97,8 +97,8 @@ struct GameSwitcherTitle: View {
                     } action: {
                         nameRoom = $0
                     }
-                    if games.games.count > 1 {
-                        GameCountChip(count: games.games.count, othersWaiting: games.othersWaiting)
+                    if games.names.count > 1 {
+                        GameCountChip(count: games.names.count, othersWaiting: games.othersWaiting)
                     }
                 }
                 .frame(minWidth: 44, minHeight: 44)
@@ -137,18 +137,7 @@ struct GameSwitcherTitle: View {
                     }
                 }
             }
-            .accessibilityLabel(
-                Text(
-                    verbatim: GameSwitcherText.titleDescription(
-                        name: front.name,
-                        state: state,
-                        position: games.frontPosition,
-                        scriptsStopped: scriptsStopped,
-                        othersUnread: games.othersUnread,
-                        othersAttention: games.games.contains { $0.name != games.front && $0.attention }
-                    )
-                )
-            )
+            .modifier(TitleLabel(games: games, name: front.name, state: state, scriptsStopped: scriptsStopped))
             .accessibilityHint(Text(.gameTitleShow))
             .accessibilityAddTraits(.isHeader)
             .accessibilityActions {
@@ -261,6 +250,30 @@ struct GameSwitcherTitle: View {
 
     private func settle() {
         withAnimation(.spring(duration: 0.35)) { slide = 0 }
+    }
+}
+
+/// What VoiceOver reads of the title. By itself, as it counts the other games' lines: the title would be made again for
+/// each, and the bar's menus with it, which loses a tap in one open (`OpenGames.gamesUncounted`)
+private struct TitleLabel: ViewModifier {
+    let games: OpenGames
+    let name: String
+    let state: String
+    let scriptsStopped: Bool
+
+    func body(content: Content) -> some View {
+        content.accessibilityLabel(
+            Text(
+                verbatim: GameSwitcherText.titleDescription(
+                    name: name,
+                    state: state,
+                    position: games.frontPosition,
+                    scriptsStopped: scriptsStopped,
+                    othersUnread: games.othersUnread,
+                    othersAttention: games.games.contains { $0.name != games.front && $0.attention }
+                )
+            )
+        )
     }
 }
 

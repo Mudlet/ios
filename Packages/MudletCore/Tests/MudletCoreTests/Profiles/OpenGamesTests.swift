@@ -1,4 +1,5 @@
 @testable import MudletCore
+import Observation
 import Testing
 
 // The games open at once: which is in front as they open and close, moving between them, and what each showed while
@@ -51,28 +52,28 @@ import Testing
         open.line("Achaea", text: "Bob tells you, \"hi\"", isPrompt: false)
         open.line("Achaea", text: "<100hp>", isPrompt: true)
         open.line("Achaea", text: "  ", isPrompt: false)
-        #expect(open.game("Achaea")?.latestText == "Bob tells you, \"hi\"")
+        #expect(open.latestText(of: "Achaea") == "Bob tells you, \"hi\"")
         #expect(open.game("Achaea")?.unread == 3)
     }
 
     @Test func aLineAScriptDeletedOrChangedIsNotTheNewestTextAsItWas() {
         open.line("Achaea", text: "Bob tells you, \"hi\"", isPrompt: false, lineId: 7)
         open.lineUpdated("Achaea", lineId: 7, text: "Bob tells you, \"hello\"", isPrompt: false, deleted: false)
-        #expect(open.game("Achaea")?.latestText == "Bob tells you, \"hello\"")
+        #expect(open.latestText(of: "Achaea") == "Bob tells you, \"hello\"")
         // Another line's change leaves it
         open.lineUpdated("Achaea", lineId: 6, text: "Older", isPrompt: false, deleted: false)
-        #expect(open.game("Achaea")?.latestText == "Bob tells you, \"hello\"")
+        #expect(open.latestText(of: "Achaea") == "Bob tells you, \"hello\"")
         // A gag: what the game sent is not to show in a notification, the newest line left is
         open.line("Achaea", text: "Your password is hunter2", isPrompt: false, lineId: 8)
         open.line("Achaea", text: "<100hp>", isPrompt: true, lineId: 9)
         open.lineUpdated("Achaea", lineId: 8, text: "", isPrompt: false, deleted: true)
-        #expect(open.game("Achaea")?.latestText == "Bob tells you, \"hello\"")
+        #expect(open.latestText(of: "Achaea") == "Bob tells you, \"hello\"")
         // As one turned into a prompt or a blank line
         open.lineUpdated("Achaea", lineId: 7, text: " ", isPrompt: false, deleted: false)
-        #expect(open.game("Achaea")?.latestText == "")
+        #expect(open.latestText(of: "Achaea") == "")
         open.line("Aardwolf", text: "Spam", isPrompt: false, lineId: 3)
         open.cleared("Aardwolf")
-        #expect(open.game("Aardwolf")?.latestText == "")
+        #expect(open.latestText(of: "Aardwolf") == "")
         #expect(open.game("Aardwolf")?.unread == 1)
     }
 
@@ -82,7 +83,50 @@ import Testing
         // The new instance's line 8 is another line
         open.lineUpdated("Achaea", lineId: 8, text: "", isPrompt: false, deleted: true)
         open.lineUpdated("Achaea", lineId: 8, text: "Something else", isPrompt: false, deleted: false)
-        #expect(open.game("Achaea")?.latestText == "Bob tells you, \"hi\"")
+        #expect(open.latestText(of: "Achaea") == "Bob tells you, \"hi\"")
+    }
+
+    // The title bar shows the games, and would be drawn again for each line
+    @Test func aLineThePlayerSeesTellsNoneThatShowTheGames() {
+        #expect(!told(open.games) {
+            open.line("Discworld", text: "In front", isPrompt: false, lineId: 7)
+            open.lineUpdated("Discworld", lineId: 7, text: "Changed", isPrompt: false, deleted: false)
+            open.attention("Discworld")
+            open.setFront("Discworld")
+            open.connectionChanged("Discworld", connection: "")
+            open.cleared("Discworld")
+        })
+        #expect(told(open.games) { open.line("Achaea", text: "Behind it", isPrompt: false) })
+        #expect(told(open.games) { open.connectionChanged("Discworld", connection: "connected") })
+    }
+
+    // Nor is it for each line of a game behind the front one, but at once for the first and for a call for attention
+    @Test func eachLineOfAGameBehindTellsOnlyThoseThatShowTheCount() {
+        func title() -> [AnyHashable] { [open.gamesUncounted, open.frontUncounted, open.names, open.othersWaiting] }
+        #expect(told(title()) { open.line("Achaea", text: "The first", isPrompt: false) })
+        #expect(open.othersWaiting)
+        #expect(!told(title()) { open.line("Achaea", text: "The second", isPrompt: false) })
+        #expect(told(open.othersUnread) { open.line("Achaea", text: "The third", isPrompt: false) })
+        #expect(open.othersUnread == 3)
+        #expect(told(title()) { open.attention("Achaea") })
+        #expect(open.gamesUncounted.map(\.attention) == [true, false, false])
+        #expect(told(title()) { open.setFront("Achaea") })
+        #expect(open.frontUncounted?.name == "Achaea")
+        #expect(!open.othersWaiting)
+        #expect(told(title()) { open.closed("Aardwolf") })
+        #expect(open.gamesUncounted.map(\.name) == ["Achaea", "Discworld"])
+    }
+
+    /// Whether those that read what `reads` does are told as `of` runs
+    private func told(_ reads: @autoclosure () -> Any, _ of: () -> Void) -> Bool {
+        let told = Told()
+        withObservationTracking {
+            _ = reads()
+        } onChange: {
+            told.told = true
+        }
+        of()
+        return told.told
     }
 
     @Test func atTheMostNoOtherOpens() {
@@ -125,7 +169,7 @@ import Testing
         open.line("Achaea", text: "Another", isPrompt: false)
         open.line("Discworld", text: "In front", isPrompt: false)
         #expect(open.game("Achaea")?.unread == 2)
-        #expect(open.game("Achaea")?.latestText == "Another")
+        #expect(open.latestText(of: "Achaea") == "Another")
         #expect(open.game("Discworld")?.unread == 0)
         #expect(open.othersUnread == 2)
         #expect(open.othersWaiting)
@@ -178,4 +222,9 @@ import Testing
         open.connectionChanged("Achaea", connection: "error: Connection refused")
         #expect(live() == false)
     }
+}
+
+/// Told on the test's own thread, though observation's callback says it may be another
+private final class Told: @unchecked Sendable {
+    var told = false
 }
