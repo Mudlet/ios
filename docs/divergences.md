@@ -177,7 +177,7 @@ On the desktop the command line has the keyboard after a switch to another game,
 with the on-screen keyboard. Here it does only with a hardware keyboard attached (`GameView`,
 `PadConditions.hardwareKeyboard`). The on-screen one would cover half of the text the player switched to read, and the
 movement pad, which shows only while it is down. One that was up goes down with the game switched from. A tap on the
-line brings it.
+line brings it. A game opened from the list is the same.
 
 ## A test build does not look for a newer one itself, yet
 

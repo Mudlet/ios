@@ -91,6 +91,8 @@ struct GameView: View {
     @Environment(\.gameNavigation) private var navigation
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.scenePhase) private var scenePhase
+    /// Not while the tour shows, which keeps the keys from the screen
+    @Environment(\.isEnabled) private var isEnabled
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.launchNotices) private var launchNotices
     /// Whether the notice of how the last run ended was up over this game, one the engine restored: its questions wait
@@ -438,6 +440,7 @@ struct GameView: View {
             // The on-screen keyboard would cover the text the player came to read, or the map in front
             if !mapInFront && PadConditions.shared.hardwareKeyboard { await giveLineFocus() }
         }
+        .task(id: openedNow) { await giveOpenedKeyboard() }
         // The game's own status rather than `OpenGames`', which would draw the screen again for every line of every game
         .onChange(of: game.connectionState) { _, now in
             if let text = GameSwitcherText.connectionAnnouncement(
@@ -702,6 +705,53 @@ struct GameView: View {
         }
         guard clear == 4, mapInFront, !cover.hasFocus else { return }
         mapFocusRequests += 1
+    }
+
+    private var openedNow: Opened {
+        Opened(
+            times: kept.opened, enabled: isEnabled, hidesInput: game.hidesInput, listOver: navigation.listOver)
+    }
+
+    private struct Opened: Equatable {
+        let times: Int
+        let enabled: Bool
+        let hidesInput: Bool
+        let listOver: Bool
+    }
+
+    /// Gives the input line a hardware keyboard once the player has opened the game, as desktop's command line has it:
+    /// once the tour, an alert, a sheet or an iPad's list over the screen, or the game's question for a password has gone. Not without
+    /// one, whose place the on-screen keyboard would take, over the text; nor with VoiceOver, whose place on the screen
+    /// the focus would move; nor once the player has gone elsewhere: to the caret, a search or another field
+    private func giveOpenedKeyboard() async {
+        guard kept.openedOwed, isEnabled, !game.hidesInput || kept.openedToPassword, !navigation.listOver else {
+            return
+        }
+        let searches = searchFocusRequests
+        var held = 0
+        var asked = 0
+        var elsewhere = 0
+        while held < 2, asked < 20, elsewhere < 3 {
+            if !cover.covered, cover.inWindow {
+                // VoiceOver as it is by now, not as it was when this began to wait
+                guard PadConditions.shared.hardwareKeyboard, !UIAccessibility.isVoiceOverRunning, !caret, !mapInFront,
+                    searchFocusRequests == searches
+                else { break }
+                if lineHasFocus {
+                    held += 1
+                } else if let typing = cover.typing, typing !== kept.openedFrom {
+                    // Or the line itself, of whose focus SwiftUI tells a moment later
+                    elsewhere += 1
+                } else {
+                    held = 0
+                    asked += 1
+                    fromCaret = .focus
+                }
+            }
+            // The tour came, or the game asks for a password: the line has it after that
+            guard (try? await Task.sleep(for: .milliseconds(100))) != nil else { return }
+        }
+        kept.openedDone()
     }
 
     /// Asks for the input line's focus until it stays: a request made while the last game's line, or the switcher, is

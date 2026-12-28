@@ -14,6 +14,8 @@ struct GameNavigation {
     /// Whether the switcher shows, over the game a pick in it brings, or a field is still to have its keys back after it
     /// (`SwitcherKeyboard`)
     var gamesShown = false
+    /// Whether an iPad's list is over the game, and has the hardware keyboard's keys
+    var listOver = false
     /// The game a key last brought, until its title has slid in
     var arrival: GameArrival?
     var arrived: () -> Void = {}
