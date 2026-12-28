@@ -31,6 +31,14 @@
                     }
                     .environment(context.engine))
             },
+            "fight": { context in
+                AnyView(
+                    NavigationStack {
+                        GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
+                    }
+                    .environment(context.engine)
+                    .task { await FightProbe.shared.run(context) })
+            },
             "gameKeepsSentLine": { context in
                 // Logged in, once, as the host makes the screen again on each update. Auto-clear off in the game's
                 // own settings, as a profile copied from the desktop has it, though the app's default is on: read

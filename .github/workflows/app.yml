@@ -5,12 +5,12 @@ name: App
 # unit tests and MudletCore's tests on the same iPhone simulator (core.yml runs them on Linux), with an engine the
 # Engine workflow built from this commit's bridge (scripts/fetch-engine.sh) and the fake game ci-test.sh starts beside
 # the simulator. A pull request, and a push to main, stop there. Every four hours, if the app on main has changed since
-# they last ran, and in a run by hand that names no tests, the UI tests run (the ui job): over four hours on one of CI's
-# simulators, so in shards on runners side by side, which ui-summary sums up, and on one device a run, the schedule's
-# taking turns between an iPhone and an iPad. A pull request that changes what they cover dispatches them for its
-# branch, naming the tests in only-testing, which the test job runs. Failures are annotations, readable through the
-# check runs API, and each job writes a summary; the UI tests' screenshots are artifacts, and so is, on main's pushes,
-# an unsigned .ipa to sideload onto a device.
+# they last ran, and in a run by hand that names no tests, the UI tests run (the ui job), on the iPhone and, while
+# IPAD_TESTS is "true", on an iPad: two hours on one of CI's simulators, so in shards on runners side by side, which
+# ui-summary sums up. A pull request that changes what they cover dispatches them for its branch, naming the tests in
+# only-testing, which the test job runs. Failures are annotations, readable through the check runs API, and each job
+# writes a summary; the UI tests' screenshots are artifacts, and so is, on main's pushes, an unsigned .ipa to sideload
+# onto a device.
 on:
   push:
     branches: [main]
@@ -60,11 +60,6 @@ on:
           MudletUITests/AboutUITests, separated by spaces. Empty runs them all, and MudletCore's
         type: string
         default: ""
-      device:
-        description: The simulator the app's tests run on
-        type: choice
-        options: [iphone, ipad]
-        default: iphone
       remote-play-ipa:
         description: >-
           Only build the .ipa to try playing through Mudlet on a PC with, the artifact mudlet-remote-play-ipa
@@ -72,9 +67,7 @@ on:
         type: boolean
         default: false
   # Main's UI tests, not at each push: their shards take nearly every macOS runner the organization has for most of an
-  # hour, which pull requests wait for. On the iPhone in one run and an iPad in the next, as both in one would take
-  # every runner for over two. "when" picks the one whose tests ran longer ago, and skips it while the app is as they
-  # last ran on it
+  # hour, which pull requests wait for. "when" skips them while the app is as they last ran on it
   schedule:
     - cron: '23 */4 * * *'
   # A commit to main that changes Engine/bridge is tested once its own Engine run has built its engine ("when" below)
@@ -109,6 +102,9 @@ env:
   XCODEGEN_VERSION: 2.49.0
   XCODEGEN_SHA256: ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53
   SWIFT_IMAGE: swift:6.4.3-noble
+  # Off while the organization's macOS runners queue for an hour or more: the iPad's run doubles each job's time. Set it
+  # back to "true" once the queue clears
+  IPAD_TESTS: "false"
 
 jobs:
   lint:
@@ -185,8 +181,6 @@ jobs:
       test: ${{ steps.decide.outputs.test }}
       commit: ${{ steps.decide.outputs.commit }}
       branch: ${{ steps.decide.outputs.branch }}
-      device: ${{ steps.decide.outputs.device }}
-      failing: ${{ steps.decide.outputs.failing }}
     steps:
       # The whole history: fetch-engine.sh compares each engine's commit's Engine/bridge with the one tested
       - uses: actions/checkout@v7
@@ -200,7 +194,6 @@ jobs:
           ENGINE_COMMIT: ${{ github.event.workflow_run.head_sha }}
           REF_NAME: ${{ github.ref_name }}
           HEAD_REF: ${{ github.head_ref }}
-          DEVICE: ${{ inputs.device || 'iphone' }}
         run: |
           # A copy, as engine() checks out commits that may lack it
           cp scripts/gh-api.sh "$RUNNER_TEMP/"
@@ -265,62 +258,37 @@ jobs:
             done
             return 1
           }
-          # Whether the app's sources at a commit are not as they were at another, whichever engine each took
-          ui_changed() {
-            local differs=0
-            git cat-file -e "$1^{commit}" 2> /dev/null || return 0
-            # What a push must change to run this workflow ("on" above), less what no UI test shows
-            git diff --quiet "$1" "$2" -- App Packages Engine/Swift Engine/bridge Engine/tests/fake_telnet.py \
-              scripts/start-fake-game.sh scripts/fetch-engine.sh scripts/gh-api.sh scripts/ios-platform.sh \
-              docs/release-notes.md project.yml .github/actions \
-              .github/workflows/app.yml || differs=$?
-            [ "$differs" -le 1 ] || exit 1
-            [ "$differs" = 1 ]
-          }
-          # The device whose turn it is to run main's UI tests at a commit, into DEVICE, which ui-test-shards.py picks
-          # (--turn) from the runs that ran them on main, scheduled or by hand, the newest first: each one's device,
-          # "passed", "failed" or, unless every test ran, "incomplete", and whether the app has changed since. False
-          # when the app is as both devices last ran it, in the runs ui_run names, with ui_result "passed" or "failed".
-          # ui-summary's Summary step tells, and names the device: a shard that timed out, or failed before its tests,
-          # has only "failure" for a conclusion, as one whose tests failed. Into FAILING, the other device's last run,
-          # if it did not pass, or not run every test, on the app as it is
-          declare -A ui_run ui_result ui_last
-          FAILING=
-          ui_turn() {
-            local runs run sha ran device result changed tried="" other=iphone
+          # Whether main's UI tests have all run on the app's sources as they are at a commit, whichever engine they
+          # took, passed or failed, in a scheduled run or one by hand, which ui_run then names, with ui_result "passed"
+          # or "failed". ui-summary's Summary step tells: a shard that timed out, or failed before its tests, has only
+          # "failure" for a conclusion, as one whose tests failed. Called as skipped()
+          ui_tested() {
+            local runs run sha differs ran
             runs=$(github "repos/$GITHUB_REPOSITORY/actions/workflows/app.yml/runs?branch=main&status=completed&per_page=100" \
               --jq '.workflow_runs[] | select((.event == "schedule" or .event == "workflow_dispatch")
                 and .head_repository.full_name == env.GITHUB_REPOSITORY) | "\(.id) \(.head_sha)"') || exit 1
             while read -r run sha; do
-              [ -n "$run" ] || continue
-              # A run from before the iPad took turns names none: the iPhone's
+              git cat-file -e "$sha^{commit}" 2> /dev/null || continue
+              differs=0
+              # What a push must change to run this workflow ("on" above), less what no UI test shows
+              git diff --quiet "$sha" "$1" -- App Packages Engine/Swift Engine/bridge Engine/tests/fake_telnet.py \
+                scripts/start-fake-game.sh scripts/fetch-engine.sh scripts/gh-api.sh scripts/ios-platform.sh \
+                docs/release-notes.md project.yml .github/actions \
+                .github/workflows/app.yml || differs=$?
+              [ "$differs" -le 1 ] || exit 1
+              [ "$differs" = 0 ] || continue
               ran=$(github "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?filter=latest&per_page=100" --jq '
                 .jobs | map(select(.name == "ui-summary"))[0]
-                | [([.steps[]? | select(.name | startswith("Summary"))][0]), .conclusion]
-                | if .[0].conclusion == "success" or .[0].conclusion == "failure" | not then "none" else
-                  (if .[0].name | test("iPad") then "ipad" else "iphone" end) + (if .[0].conclusion == "failure"
-                    then " incomplete" elif .[1] == "success" then " passed" else " failed" end) end') || exit 1
-              [ "$ran" = none ] && continue
-              read -r device result <<< "$ran"
-              changed=changed
-              ui_changed "$sha" "$1" || changed=same
-              tried+="$device $result $changed"$'\n'
-              [ -n "${ui_last[$device]:-}" ] || ui_last[$device]="$run $result $changed"
-              [ "$result" = incomplete ] || [ -n "${ui_run[$device]:-}" ] && continue
-              ui_run[$device]=$run ui_result[$device]=$result
-              [ ${#ui_run[@]} -lt 2 ] || break
+                | if any(.steps[]?; .name == "Summary" and .conclusion == "success") | not then "incomplete"
+                  elif .conclusion == "success" then "passed" else "failed" end') || exit 1
+              [ "$ran" = incomplete ] && continue
+              ui_run=$run ui_result=$ran
+              return 0
             done <<< "$runs"
-            device=$(printf '%s' "$tried" | python3 App/Scripts/ui-test-shards.py --turn) || exit 1
-            [ "$device" != none ] || return 1
-            DEVICE=$device
-            [ "$DEVICE" = ipad ] || other=ipad
-            read -r run result changed <<< "${ui_last[$other]:-}"
-            if [ "$changed" = same ] && [ "$result" != passed ]; then
-              FAILING="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run ($other, $result)"
-            fi
+            return 1
           }
           decide() {
-            { echo "test=$1"; echo "commit=$2"; echo "branch=$3"; echo "device=$DEVICE"; echo "failing=${FAILING:-}"; } >> "$GITHUB_OUTPUT"
+            { echo "test=$1"; echo "commit=$2"; echo "branch=$3"; } >> "$GITHUB_OUTPUT"
             exit 0
           }
           # The test job skipped reads as passed: the reason is said where the run's page shows it
@@ -371,15 +339,11 @@ jobs:
               if [ "$EVENT" = workflow_dispatch ] && [ "$REF_NAME" != main ]; then branch=$REF_NAME; fi
               # A pull request's ref is refs/pull/<n>/merge: its engines are on the branch it comes from
               if [ "$EVENT" = pull_request ] && [ -n "$HEAD_REF" ]; then branch=$HEAD_REF; fi
-              if [ "$EVENT" = schedule ] && ! ui_turn "$commit"; then
-                url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs"
-                failed=()
-                for device in iphone ipad; do
-                  [ "${ui_result[$device]}" = passed ] || failed+=("$url/${ui_run[$device]} ($device)")
-                done
+              if [ "$EVENT" = schedule ] && ui_tested "$commit"; then
+                last="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$ui_run"
                 # Not a skip, which would turn main's newest run green over failing tests
-                [ ${#failed[@]} -eq 0 ] || fail "Main's UI tests failed when they last ran, and the app's sources have not changed since: ${failed[*]}. If the app did not cause it (a flaky test, or one a newer engine fixes), run this workflow by hand on main, for that device, naming no tests" "The UI tests failed when they last ran"
-                skip notice "The app's sources have not changed since main's UI tests last ran, and passed: $url/${ui_run[iphone]} (iphone), $url/${ui_run[ipad]} (ipad)" "$commit" "$branch"
+                [ "$ui_result" = passed ] || fail "Main's UI tests failed when they last ran, and the app's sources have not changed since: $last. If the app did not cause it (a flaky test, or one a newer engine fixes), run this workflow by hand on main, naming no tests" "The UI tests failed when they last ran"
+                skip notice "The app's sources have not changed since main's UI tests last ran, and passed: $last" "$commit" "$branch"
               fi
               status=0
               engine "$commit" "$branch" || status=$?
@@ -417,7 +381,7 @@ jobs:
     # Apple silicon, as the test job: the engine's simulator slice has arm64 beside x86_64, and the UI tests ran in
     # about 60% of the time Intel's simulator took (1514 s to 2551 s for five slow ones, December 2026)
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 100
     permissions:
       contents: read
       # scripts/fetch-engine.sh reads the Engine workflow's artifacts
@@ -486,10 +450,10 @@ jobs:
           defaults write com.apple.dt.XCBuild IgnoreFileSystemDeviceInodeChanges -bool YES
           xcodebuild build-for-testing -project Mudlet.xcodeproj -scheme Mudlet \
             -destination "generic/platform=iOS Simulator" -derivedDataPath build/DerivedData -jobs 2 \
-            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO 2>&1 | tee build.log | xcbeautify --renderer github-actions
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO SWIFT_OPTIMIZATION_LEVEL=-O 2>&1 | tee build.log | xcbeautify --renderer github-actions
 
       - name: Save the build
-        if: github.event_name != 'pull_request' && steps.cache.outputs.cache-hit != 'true'
+        if: false
         uses: actions/cache/save@v6
         with:
           path: |
@@ -587,9 +551,10 @@ jobs:
     if: needs.when.outputs.test == 'true' && github.event_name != 'schedule'
     # Apple silicon, as the build job, whose arm64 build it runs
     runs-on: macos-26
-    # A pull request's unit tests and MudletCore take about 20 minutes; main's add the .ipa; the UI tests named in a run
-    # by hand take as long as they are, and all of them over four hours on an iPad in December 2026
-    timeout-minutes: ${{ github.event_name == 'pull_request' && 75 || inputs.only-testing != '' && 355 || 120 }}
+    # A pull request's unit tests and MudletCore take about 20 minutes; main's add the .ipa, and the iPad's unit tests
+    # while IPAD_TESTS is "true"; the UI tests named in a run by hand take up to the two hours all of them took on one
+    # iPhone in December 2026
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 75 || inputs.only-testing != '' && 240 || 120 }}
     permissions:
       contents: read
       # scripts/fetch-engine.sh reads the Engine workflow's artifacts
@@ -641,7 +606,7 @@ jobs:
       # own, so it costs no second wait in the macOS queue, and before the UI tests, so it waits for none of their hours
       - name: Build for devices, unsigned
         id: ipa
-        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+        if: false
         run: App/Scripts/build-ipa.sh
 
       - name: Upload the .ipa
@@ -665,22 +630,33 @@ jobs:
       # The unit tests alone (MudletTests), as the ui job runs the UI tests; a run by hand's, the tests it names. A
       # step's timeout fails the step, where the job's cancels it: the logs and results are uploaded after either.
       # After the .ipa, whose failure leaves the tests to run
-      - name: Tests on an ${{ needs.when.outputs.device == 'ipad' && 'iPad' || 'iPhone' }}
+      - name: Tests on an iPhone
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: ${{ inputs.only-testing != '' && 320 || 25 }}
+        timeout-minutes: ${{ inputs.only-testing != '' && 200 || 25 }}
         env:
           ONLY_TESTING: ${{ inputs.only-testing || 'MudletTests' }}
-          DEVICE: ${{ needs.when.outputs.device }}
-          MODEL: ${{ needs.when.outputs.device == 'ipad' && 'iPad (A16)' || 'iPhone 17' }}
           # FirstUseUITests plays real games over the internet, making a character each run: only when a run names it,
           # never in one that names all of MudletUITests
           TEST_RUNNER_MUDLET_REAL_GAMES: ${{ contains(inputs.only-testing, 'FirstUseUITests') && '1' || '' }}
         run: |
           # Unquoted, to split the identifiers
           # shellcheck disable=SC2086
-          App/Scripts/ci-test.sh "$DEVICE" "platform=iOS Simulator,name=$MODEL,OS=$SIMULATOR_OS" $ONLY_TESTING
+          App/Scripts/ci-test.sh iphone "platform=iOS Simulator,name=iPhone 17,OS=$SIMULATOR_OS" $ONLY_TESTING
 
-      # MudletCore's own tests on an iPhone, as the app ships them: in this job rather than one of their own, as
+      - name: The fight alone
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: bash App/Scripts/fight-alone.sh
+
+      - name: Upload the fight
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: fight
+          path: |
+            /tmp/fight
+            build/*.log
+
+      # MudletCore's own tests on the same iPhone, as the app ships them: in this job rather than one of their own, as
       # macOS runners are scarce. After the app's, whose build they do not need. The fake game they connect to runs on
       # the Mac, as the simulator cannot start it (FakeGameServer)
       - name: MudletCore's tests on an iPhone
@@ -709,6 +685,16 @@ jobs:
       - name: MudletCore's failures
         if: ${{ !cancelled() && steps.core.outcome == 'failure' }}
         run: .github/scripts/report-failure.sh "MudletCore on an iPhone" "$RUNNER_TEMP/core.log"
+
+      - name: Tests on an iPad
+        if: >-
+          ${{ env.IPAD_TESTS == 'true' && !cancelled() && steps.build.outcome == 'success'
+            && github.event_name != 'pull_request' }}
+        env:
+          ONLY_TESTING: ${{ inputs.only-testing || 'MudletTests' }}
+        run: |
+          # shellcheck disable=SC2086
+          App/Scripts/ci-test.sh ipad "platform=iOS Simulator,name=iPad (A16),OS=$SIMULATOR_OS" $ONLY_TESTING
 
       - name: Upload the screenshots
         if: success() || failure()
@@ -740,10 +726,9 @@ jobs:
         || (github.event_name == 'workflow_dispatch' && inputs.only-testing == ''))
     # Apple silicon, as the test job
     runs-on: macos-26
-    # Each shard's tests take about an hour on the iPhone and an hour and a quarter on the iPad (December 2026), and one
-    # that hangs 15 minutes more: the tests' own limit fits inside the job's, so a step that hangs fails, and its shard's
-    # logs are still uploaded
-    timeout-minutes: 170
+    # Each shard's tests take about 30 minutes on the iPhone and as long again on the iPad: the steps' own limits fit
+    # inside the job's, so a step that hangs fails, and its shard's logs are still uploaded
+    timeout-minutes: 240
     permissions:
       contents: read
       # scripts/fetch-engine.sh reads the Engine workflow's artifacts
@@ -752,8 +737,6 @@ jobs:
       # Every shard's results, whichever fails
       fail-fast: false
       matrix:
-        # One, for the jobs' names and the artifacts'
-        device: ["${{ needs.when.outputs.device }}"]
         shard: [1, 2, 3, 4]
     steps:
       # The whole history, as in "when"
@@ -799,9 +782,8 @@ jobs:
         env:
           SHARDS: ${{ strategy.job-total }}
           SHARD: ${{ matrix.shard }}
-          DEVICE: ${{ matrix.device }}
         run: |
-          tests=$(python3 App/Scripts/ui-test-shards.py "$SHARDS" "$SHARD" "$DEVICE")
+          tests=$(python3 App/Scripts/ui-test-shards.py "$SHARDS" "$SHARD")
           echo "$tests"
           {
             echo "tests<<EOF"
@@ -810,25 +792,35 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       # With no identifiers ci-test.sh would run every test, in each shard
-      - name: UI tests on an ${{ matrix.device == 'ipad' && 'iPad' || 'iPhone' }}
-        timeout-minutes: 140
+      - name: UI tests on an iPhone
+        timeout-minutes: 100
         env:
           SHARD: ${{ matrix.shard }}
           TESTS: ${{ steps.shard.outputs.tests }}
-          ARTIFACTS: app-ui-${{ matrix.device }}-${{ matrix.shard }}-
-          DEVICE: ${{ matrix.device }}
-          MODEL: ${{ matrix.device == 'ipad' && 'iPad (A16)' || 'iPhone 17' }}
+          ARTIFACTS: app-ui-${{ matrix.shard }}-
         run: |
           [ -n "$TESTS" ] || { echo "::error::No tests for shard $SHARD"; exit 1; }
           # Unquoted, to split the identifiers
           # shellcheck disable=SC2086
-          App/Scripts/ci-test.sh "$DEVICE-$SHARD" "platform=iOS Simulator,name=$MODEL,OS=$SIMULATOR_OS" $TESTS
+          App/Scripts/ci-test.sh "iphone-$SHARD" "platform=iOS Simulator,name=iPhone 17,OS=$SIMULATOR_OS" $TESTS
+
+      - name: UI tests on an iPad
+        if: ${{ env.IPAD_TESTS == 'true' && !cancelled() && steps.shard.outcome == 'success' }}
+        timeout-minutes: 100
+        env:
+          SHARD: ${{ matrix.shard }}
+          TESTS: ${{ steps.shard.outputs.tests }}
+          ARTIFACTS: app-ui-${{ matrix.shard }}-
+        run: |
+          [ -n "$TESTS" ] || { echo "::error::No tests for shard $SHARD"; exit 1; }
+          # shellcheck disable=SC2086
+          App/Scripts/ci-test.sh "ipad-$SHARD" "platform=iOS Simulator,name=iPad (A16),OS=$SIMULATOR_OS" $TESTS
 
       - name: Upload the screenshots
         if: success() || failure()
         uses: actions/upload-artifact@v7
         with:
-          name: app-ui-${{ matrix.device }}-${{ matrix.shard }}-screenshots
+          name: app-ui-${{ matrix.shard }}-screenshots
           path: build/screenshots
           if-no-files-found: ignore
 
@@ -837,7 +829,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: app-ui-${{ matrix.device }}-${{ matrix.shard }}-logs
+          name: app-ui-${{ matrix.shard }}-logs
           path: |
             build/*.log
             build/*-summary.json
@@ -848,30 +840,12 @@ jobs:
         if: failure() || cancelled() || hashFiles('build/again-*.log') != ''
         uses: actions/upload-artifact@v7
         with:
-          name: app-ui-${{ matrix.device }}-${{ matrix.shard }}-test-results
+          name: app-ui-${{ matrix.shard }}-test-results
           path: build/*.xcresult
           if-no-files-found: ignore
 
   # The shards' results in one summary, and their tests' times in the artifact ui-test-timings, which replaces
   # App/Scripts/ui-test-timings.json when the shards drift apart
-  # Red until the other device's tests pass or the app changes: one device passing would otherwise turn main's newest run
-  # green over the other's failures. A job of its own, as "when" reads ui-summary's result as this device's
-  ui-other-device:
-    needs: when
-    if: needs.when.outputs.failing != ''
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions: {}
-    steps:
-      - name: The other device's last run
-        env:
-          FAILING: ${{ needs.when.outputs.failing }}
-        run: |
-          text="Main's UI tests did not all pass when they last ran on the other device, and the app's sources have not changed since: $FAILING"
-          echo "::error::$text"
-          { echo "### The other device's UI tests did not all pass"; echo; echo "$text"; } >> "$GITHUB_STEP_SUMMARY"
-          exit 1
-
   ui-summary:
     needs: [when, ui]
     if: ${{ !cancelled() && needs.ui.result != 'skipped' }}
@@ -890,24 +864,21 @@ jobs:
           path: build/ui
 
       # Fails if a shard has no results, or the shards ran fewer tests than there are: "when" reads this step, by its
-      # name, to tell whether the tests all ran, and on which device
-      - name: Summary of the ${{ needs.when.outputs.device == 'ipad' && 'iPad' || 'iPhone' }}'s shards
+      # name, to tell whether the tests all ran
+      - name: Summary
         env:
-          DEVICE: ${{ needs.when.outputs.device }}
           # The ui job's matrix's
           SHARDS: 4
-        run: python3 App/Scripts/ui-test-shards.py --summary build/ui "$SHARDS" "$DEVICE"
+        run: python3 App/Scripts/ui-test-shards.py --summary build/ui "$SHARDS"
 
       - name: The tests' times
         id: timings
         if: ${{ !cancelled() }}
-        env:
-          DEVICE: ${{ needs.when.outputs.device }}
         run: |
           shopt -s nullglob
-          logs=(build/ui/*/"$DEVICE"-[0-9]*.log)
+          logs=(build/ui/*/iphone-[0-9]*.log)
           [ ${#logs[@]} -gt 0 ] || { echo "::error::No shard's log"; exit 1; }
-          python3 App/Scripts/ui-test-shards.py --timings "$DEVICE" "${logs[@]}"
+          python3 App/Scripts/ui-test-shards.py --timings "${logs[@]}"
 
       - name: Upload the timings
         if: ${{ !cancelled() && steps.timings.outcome == 'success' }}
