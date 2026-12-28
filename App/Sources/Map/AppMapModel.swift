@@ -61,6 +61,12 @@ final class AppMapModel {
     /// Counts the walks the engine took, for the confirming tick
     private(set) var walks = 0
 
+    /// Counts the rooms picked of those the search found, and shown
+    private(set) var found = 0
+    /// Whether the card up came up for one of those, though a room tapped since may have taken its place in it
+    var cardIsOfFound: Bool { ofFound && rooms.room != nil }
+    private var ofFound = false
+
     @ObservationIgnored private var asked: (size: Size, scale: Double)?
     @ObservationIgnored private var decoded = 0
     @ObservationIgnored private var latest: MapFrame?
@@ -218,6 +224,7 @@ final class AppMapModel {
     }
 
     private func showRoom(_ room: Int?) {
+        if rooms.room == nil { ofFound = false }
         if let room {
             run { () throws(EngineRefusal) in try rooms.ask(room) }
         } else {
@@ -260,7 +267,10 @@ final class AppMapModel {
     func showFound(_ room: Int) {
         let centred = run { () throws(EngineRefusal) in try rooms.showRoom(room) }
         let kept = centred ? nil : refusal
-        run { () throws(EngineRefusal) in try rooms.ask(room) }
+        if run({ () throws(EngineRefusal) in try rooms.ask(room) }) {
+            found += 1
+            ofFound = true
+        }
         if let kept, refusal == nil { refusal = kept }
     }
 
