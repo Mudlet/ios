@@ -108,6 +108,7 @@ struct AboutView: View {
                 }
             }
         }
+        .modifier(CoverTries())
         .navigationTitle(Text(.aboutTitle))
     }
 

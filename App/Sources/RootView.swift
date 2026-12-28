@@ -129,7 +129,16 @@ struct RootView: View {
                 // From the title, the game menu or the menu bar alike: the switcher is what the callout points out
                 showGames: {
                     FeatureCallouts.shared.dismiss(.gameSwitching)
-                    if !showingGames { switcherKeyboard.lend(from: cover, listShown: listShown) }
+                    if !showingGames {
+                        if CoverTry.number == 1 {
+                            Task {
+                                try? await Task.sleep(for: .milliseconds(500))
+                                switcherKeyboard.lend(from: cover, listShown: listShown)
+                            }
+                        } else {
+                            switcherKeyboard.lend(from: cover, listShown: listShown)
+                        }
+                    }
                     showingGames = true
                 },
                 gamesShown: showingGames || switcherKeyboard.owed, listOver: listOver, listHasKeys: listKeyboard.owed,

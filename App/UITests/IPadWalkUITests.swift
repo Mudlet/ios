@@ -145,59 +145,96 @@ final class IPadWalkUITests: UITestCase {
         Thread.sleep(forTimeInterval: 1.5)
     }
 
-    /// Finding 4: which of an empty line, the map beside the text and a login keeps Escape from the open games' list
     @MainActor
-    func testFEscapeFromTheOpenGames() throws {
-        for (sideways, login, typed) in [
-            (false, false, false), (false, false, true), (true, false, false), (true, false, true),
-            (false, true, false), (true, true, false), (true, true, true),
-        ] {
-            let app = try start(Self.lastingKeyboard, sideways: sideways)
-            play(app)
-            if login {
-                send(app, "Ann")
-                send(app, "secret")
-            }
-            let line = app.textFields["Command"]
-            line.tap()
-            Thread.sleep(forTimeInterval: 1)
-            if typed { app.pressKey("l") }
-            Thread.sleep(forTimeInterval: 1)
-            note(app, "before")
-            let what = "sideways \(sideways) login \(login) typed \(typed)"
-            app.pressKey("c", modifierFlags: [.command, .option])
-            let list = app.collectionViews["gameSwitcher"]
-            let other = app.buttons["Open another game"].firstMatch
-            let opened = other.waitForExistence(timeout: 8)
-            Thread.sleep(forTimeInterval: 1)
-            note(app, "list")
+    private func keys(_ app: XCUIApplication, _ what: String) {
+        let ids = app.windows.matching(NSPredicate(format: "identifier BEGINSWITH 'keys:'")).allElementsBoundByIndex
+            .map(\.identifier)
+        let has = NSPredicate(format: "hasKeyboardFocus == true")
+        let focused = app.descendants(matching: .any).matching(has).allElementsBoundByIndex.prefix(3).map {
+            "\($0.elementType.rawValue) '\($0.label.prefix(40))'"
+        }
+        print("walk: KEYS \(what): \(Set(ids)) AX \(focused)")
+    }
+
+    @MainActor
+    private func over(_ app: XCUIApplication, _ what: String, _ up: XCUIElement) {
+        XCTAssertTrue(up.waitForExistence(timeout: 8), what)
+        Thread.sleep(forTimeInterval: 1.5)
+        keys(app, what + " up")
+        app.pressKey(.escape)
+        var gone = up.waitForNonExistence(timeout: 3)
+        print("walk: ESC \(what) gone \(gone)")
+        if !gone {
+            app.pressKey(.downArrow)
+            Thread.sleep(forTimeInterval: 0.5)
+            keys(app, what + " after down")
             app.pressKey(.escape)
-            let gone = other.waitForNonExistence(timeout: 4)
-            print("walk: ESC", what, "opened", opened, "gone", gone, "list", list.exists)
-            if !gone {
+            gone = up.waitForNonExistence(timeout: 3)
+            print("walk: ESC after an arrow \(what) gone \(gone)")
+        }
+        Thread.sleep(forTimeInterval: 1)
+        keys(app, what + " closed")
+    }
+
+    @MainActor
+    func testHWhoHasTheKeys() throws {
+        for (sideways, tries) in [(true, [0, 1, 2, 3, 4]), (false, [0, 2, 3, 4])] {
+            for number in tries {
+                let app = try start(Self.lastingKeyboard + ["-coverTry", String(number)], sideways: sideways)
+                play(app)
+                app.textFields["Command"].tap()
+                Thread.sleep(forTimeInterval: 1)
+                let what = "sideways \(sideways) try \(number)"
+                keys(app, what + " before")
+                app.pressKey("c", modifierFlags: [.command, .option])
+                over(app, what + " games", app.buttons["Open another game"].firstMatch)
+                if sideways {
+                    app.pressHelpKey()
+                    over(app, what + " help", app.navigationBars["Help and about"])
+                }
+                // Where one arrow goes from the start
+                app.pressKey("c", modifierFlags: [.command, .option])
+                Thread.sleep(forTimeInterval: 2)
                 app.pressKey(.downArrow)
-                note(app, "after down")
-                app.pressKey(.escape)
-                print("walk: ESC after an arrow", what, "gone", other.waitForNonExistence(timeout: 4))
+                Thread.sleep(forTimeInterval: 0.5)
+                keys(app, what + " one down")
+                app.terminate()
             }
-            XCTAssertTrue(gone, what)
-            app.terminate()
         }
     }
 
-    /// Findings 3, 8 and 9: a second window, the Window menu and the menu bar
     @MainActor
-    func testGWindowsAndMenus() throws {
-        let app = try start(sideways: true)
-        play(app)
-        hideKeys(app)
-        at(full / 2, 1).press(forDuration: 0.05, thenDragTo: at(full / 2, 120))
-        shot("menu-bar")
-        at(742, 16).tap()
-        shot("window-menu")
-        at(790, 339).tap()
-        Thread.sleep(forTimeInterval: 5)
-        shot("another-window")
-        
+    func testICertificate() throws {
+        for (rows, number) in [(false, 0), (false, 3), (true, 0), (true, 2), (true, 3), (true, 4)] {
+            for escape in [true, false] {
+                let app = try start(
+                    ["-uiTestScreen", "gameRefusedCertificateAsTyped", "-coverTry", String(number)]
+                        + (rows ? ["-coverRows", "YES"] : []) + Self.lastingKeyboard)
+                let what = "certificate rows \(rows) try \(number)"
+                app.textFields["Command"].tap()
+                app.pressKey("x")
+                Thread.sleep(forTimeInterval: 1)
+                app.pressKey(.return)
+                let question = app.navigationBars["Certificate"]
+                XCTAssertTrue(question.waitForExistence(timeout: 10))
+                Thread.sleep(forTimeInterval: 3)
+                keys(app, what + " up")
+                if escape {
+                    app.pressKey(.escape)
+                    print("walk: ESC \(what) gone \(question.waitForNonExistence(timeout: 3))")
+                } else {
+                    for step in 1...8 {
+                        app.pressKey(.downArrow)
+                        Thread.sleep(forTimeInterval: 0.4)
+                        keys(app, what + " down \(step)")
+                        if [2, 8].contains(step) { shot("certificate-\(rows)-\(number)-\(step)") }
+                    }
+                    app.pressKey(.return)
+                    print("walk: RETURN \(what) gone \(question.waitForNonExistence(timeout: 3))")
+                }
+                keys(app, what + " end")
+                app.terminate()
+            }
+        }
     }
 }

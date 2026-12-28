@@ -51,6 +51,7 @@ struct GameSwitcherSheet: View {
             }
             .closesFocusedGameOnDelete(cover)
             .coverProbe(cover)
+            .modifier(CoverTries())
             .accessibilityIdentifier(AccessibilityIDs.gameSwitcher)
             .navigationTitle(Text(.gamesTitle))
             .navigationBarTitleDisplayMode(.inline)

@@ -73,6 +73,7 @@ struct CertificateQuestion: View {
                 }
                 Section {
                     CertificateFacts(certificate: certificate)
+                        .focusable(UserDefaults.standard.bool(forKey: "coverRows"))
                 }
                 Section {
                     if certificate.switches.isEmpty {
@@ -90,6 +91,7 @@ struct CertificateQuestion: View {
                         if certificate.expired { Text(.certificateTurnsOnExpired) }
                         if certificate.selfSigned { Text(.certificateTurnsOnSelfSigned) }
                         Text(.certificateRisk)
+                            .focusable(UserDefaults.standard.bool(forKey: "coverRows"))
                         Button {
                             refusal = accept()
                             if refusal == nil {
@@ -108,6 +110,7 @@ struct CertificateQuestion: View {
                     }
                 }
             }
+            .modifier(CoverTries())
             .barTitle(Text(.certificateBarTitle), short: true)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
