@@ -169,6 +169,18 @@ struct LineBlocksTests {
         #expect(blocks.space == 0)
     }
 
+    @Test mutating func aLineStaysWhereItIsAsAllTheHeightsAreTakenAnew() {
+        update(0..<1000)
+        let at = blocks.top(ofLine: 503)
+        blocks = LineBlocks()
+        blocks.update((0..<1000).map { Line(id: $0) }, keepingPlace: true) { _ in 50 }
+        blocks.put(line: 503, at: at ?? 0)
+        #expect(blocks.top(ofLine: 503) == at)
+        let there = blocks.settle(offset: at ?? 0, height: 600, near: 2400)
+        #expect(there == 25_150.0)
+        #expect(blocks.top(ofLine: 503) == there)
+    }
+
     @Test mutating func aScrollPastTheFirstLineEndsAtIt() {
         update(0..<1000)
         update(50..<1050)

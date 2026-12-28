@@ -338,6 +338,34 @@ struct ConsoleFollowTests {
         #expect(!console.following)
     }
 
+    @Test func aMatchAtTheEndIsNotScrolledAwayByNewLines() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.unevenLines(600)
+        let top = try await topSettled(console)
+        console.find(598)
+        #expect(try await topSettled(console) == top)
+        #expect(!console.following)
+        console.unevenLines(20)
+        #expect(try await topSettled(console) == top)
+    }
+
+    // As another size of the text and a turn of the phone do, it gives all the lines above other heights
+    @Test func aFontPickedLeavesTheLineBeingReadAtTheTop() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<3000)
+        _ = try await console.settled()
+        console.find(1500)
+        let top = try #require(try await topSettled(console))
+        let height = try await console.settled().contentSize.height
+        console.choose(.ubuntuMono)
+        #expect(try await topSettled(console) == top)
+        #expect(try await console.settled().contentSize.height != height, "the lines are as high as before")
+        console.choose(.device)
+        #expect(try await topSettled(console) == top)
+    }
+
     @Test func aGameClearedAsASearchScrollsIsAtItsNewestLine() async throws {
         let console = try await HostedConsole()
         defer { console.close() }
