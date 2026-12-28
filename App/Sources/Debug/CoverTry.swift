@@ -93,3 +93,32 @@ struct CoverTries: ViewModifier {
             }
     }
 }
+
+/// 11 a list with a selection, 12 a view in the first row that has the keys, 13 a page's sheet, 14 rows as buttons
+struct CertRow: ViewModifier {
+    let tag: String
+    var first = false
+    @State private var box = KeyViewView.Box()
+    func body(content: Content) -> some View {
+        switch CoverTry.number {
+        case 11: content.tag(tag)
+        case 12 where first:
+            content.background(KeyViewView(box: box)).task {
+                try? await Task.sleep(for: .milliseconds(900))
+                box.view?.becomeFirstResponder()
+            }
+        case 14:
+            Button {
+            } label: {
+                content
+            }.buttonStyle(.plain)
+        default: content
+        }
+    }
+}
+
+struct CertPage: ViewModifier {
+    func body(content: Content) -> some View {
+        if CoverTry.number == 13 { content.pageSheet() } else { content }
+    }
+}

@@ -178,7 +178,7 @@ final class IPadWalkUITests: UITestCase {
 
     @MainActor
     func testHWhoHasTheKeys() throws {
-        for (sideways, tries) in [(true, [0, 1, 2, 3, 4]), (false, [0, 2, 3, 4])] {
+        for (sideways, tries) in [(true, [0, 0]), (false, [0])] {
             for number in tries {
                 let app = try start(Self.lastingKeyboard + ["-coverTry", String(number)], sideways: sideways)
                 play(app)
@@ -205,12 +205,14 @@ final class IPadWalkUITests: UITestCase {
 
     @MainActor
     func testICertificate() throws {
-        for (rows, number) in [(false, 0), (false, 3), (true, 0), (true, 2), (true, 3), (true, 4)] {
-            for escape in [true, false] {
+        for large in [false, true] {
+            for number in [10, 11, 12, 13, 14] {
                 let app = try start(
                     ["-uiTestScreen", "gameRefusedCertificateAsTyped", "-coverTry", String(number)]
-                        + (rows ? ["-coverRows", "YES"] : []) + Self.lastingKeyboard)
-                let what = "certificate rows \(rows) try \(number)"
+                        + (large
+                            ? ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] : [])
+                        + Self.lastingKeyboard)
+                let what = "certificate large \(large) try \(number)"
                 app.textFields["Command"].tap()
                 app.pressKey("x")
                 Thread.sleep(forTimeInterval: 1)
@@ -219,20 +221,17 @@ final class IPadWalkUITests: UITestCase {
                 XCTAssertTrue(question.waitForExistence(timeout: 10))
                 Thread.sleep(forTimeInterval: 3)
                 keys(app, what + " up")
-                if escape {
-                    app.pressKey(.escape)
-                    print("walk: ESC \(what) gone \(question.waitForNonExistence(timeout: 3))")
-                } else {
-                    for step in 1...8 {
-                        app.pressKey(.downArrow)
-                        Thread.sleep(forTimeInterval: 0.4)
-                        keys(app, what + " down \(step)")
-                        if [2, 8].contains(step) { shot("certificate-\(rows)-\(number)-\(step)") }
-                    }
+                var step = 0
+                while step < 16, question.exists {
+                    step += 1
+                    app.pressKey(.downArrow)
+                    Thread.sleep(forTimeInterval: 0.5)
+                    if [1, 2, 4, 8, 16].contains(step) { keys(app, what + " down \(step)") }
+                    if [2, 6, 16].contains(step) { shot("certificate-\(large)-\(number)-\(step)") }
                     app.pressKey(.return)
-                    print("walk: RETURN \(what) gone \(question.waitForNonExistence(timeout: 3))")
+                    Thread.sleep(forTimeInterval: 0.5)
                 }
-                keys(app, what + " end")
+                print("walk: RETURN \(what) gone \(!question.exists) after \(step)")
                 app.terminate()
             }
         }

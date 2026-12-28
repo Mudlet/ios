@@ -14,10 +14,23 @@ final class SwitcherKeyboard {
         let inList: Bool
         /// VoiceOver ran as the keys were taken: turned on only since, its place on the screen stays where it is
         let voiceOver: Bool
+
+        @MainActor
+        init(from field: UIView & UITextInput, inList: Bool) {
+            self.field = field
+            text = SwitcherKeyboard.text(of: field)
+            selected = field.selectedTextRange.map { range in
+                let start = field.offset(from: field.beginningOfDocument, to: range.start)
+                return start..<start + field.offset(from: range.start, to: range.end)
+            }
+            self.inList = inList
+            voiceOver = UIAccessibility.isVoiceOverRunning
+        }
     }
 
     private var loan: Loan?
     @ObservationIgnored private var givingBack: Task<Void, Never>?
+    @ObservationIgnored private var lending: Task<Void, Never>?
 
     /// Whether a field is still to have its keys back
     var owed: Bool { loan != nil }
@@ -25,6 +38,7 @@ final class SwitcherKeyboard {
     func lend(from cover: CoverProbe, listShown: Bool) {
         givingBack?.cancel()
         givingBack = nil
+        lending?.cancel()
         // With the on-screen keyboard alone, the field and it stay as they were under the switcher
         guard PadConditions.shared.hardwareKeyboard else {
             loan = nil
@@ -32,15 +46,16 @@ final class SwitcherKeyboard {
         }
         // None yet where the switcher opens again before the field had the keys back: they are still owed to it
         guard let field = cover.typingInWindow as? UIView & UITextInput else { return }
-        let selected = field.selectedTextRange.map { range in
-            let start = field.offset(from: field.beginningOfDocument, to: range.start)
-            return start..<start + field.offset(from: range.start, to: range.end)
+        let inList = listShown && field is UISearchTextField
+        loan = Loan(from: field, inList: inList)
+        // Once the map beside the text no longer takes the focus (`mapYieldsKeys`), which SwiftUI tells it a moment
+        // later: UIKit would give the keys to the game's screen for it, which keeps them from the list
+        lending = Task {
+            guard (try? await Task.sleep(for: .milliseconds(150))) != nil, field.isFirstResponder else { return }
+            // As typed in by now
+            loan = Loan(from: field, inList: inList)
+            field.resignFirstResponder()
         }
-        loan = Loan(
-            field: field, text: Self.text(of: field), selected: selected,
-            inList: listShown && field is UISearchTextField,
-            voiceOver: UIAccessibility.isVoiceOverRunning)
-        field.resignFirstResponder()
     }
 
     /// The field of the game that `other` took the keys from has them back from this instead, unless one waits here
@@ -48,6 +63,8 @@ final class SwitcherKeyboard {
         guard let loan = other.loan, !loan.inList, self.loan?.field == nil else { return }
         forget()
         self.loan = loan
+        // It may not have had the time to take them
+        if other.lending != nil, let field = loan.field, field.isFirstResponder { field.resignFirstResponder() }
     }
 
     /// Another screen comes up before the field had the keys back: they are owed to it until that has gone
@@ -58,6 +75,8 @@ final class SwitcherKeyboard {
 
     /// The player goes elsewhere from the switcher
     func forget() {
+        lending?.cancel()
+        lending = nil
         givingBack?.cancel()
         givingBack = nil
         loan = nil
@@ -74,6 +93,8 @@ final class SwitcherKeyboard {
         gone: @escaping () -> Void
     ) {
         guard let loan else { return }
+        lending?.cancel()
+        lending = nil
         givingBack?.cancel()
         givingBack = Task {
             var held = 0

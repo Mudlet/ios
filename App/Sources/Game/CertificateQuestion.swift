@@ -62,18 +62,21 @@ struct CertificateQuestion: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            List(selection: CoverTry.number == 11 ? Binding<String?>.constant(nil) : nil) {
                 Section {
                     // Here, where it wraps: the bar holds its title to one line, which a long language's words outrun
                     Text(.certificateRefusedTitle)
                         .font(.headline)
                         .accessibilityAddTraits(.isHeader)
+                        .modifier(CertRow(tag: "title", first: true))
                     Text(.certificateRefusedText)
+                        .modifier(CertRow(tag: "text"))
                     CertificateErrors(certificate: certificate)
+                        .modifier(CertRow(tag: "errors"))
                 }
                 Section {
                     CertificateFacts(certificate: certificate)
-                        .focusable(UserDefaults.standard.bool(forKey: "coverRows"))
+                        .modifier(CertRow(tag: "facts"))
                 }
                 Section {
                     if certificate.switches.isEmpty {
@@ -88,10 +91,12 @@ struct CertificateQuestion: View {
                             .disabled(!buttonsAnswer)
                         }
                     } else {
-                        if certificate.expired { Text(.certificateTurnsOnExpired) }
-                        if certificate.selfSigned { Text(.certificateTurnsOnSelfSigned) }
+                        if certificate.expired { Text(.certificateTurnsOnExpired).modifier(CertRow(tag: "OnExpired")) }
+                        if certificate.selfSigned {
+                            Text(.certificateTurnsOnSelfSigned).modifier(CertRow(tag: "OnSelfSigned"))
+                        }
                         Text(.certificateRisk)
-                            .focusable(UserDefaults.standard.bool(forKey: "coverRows"))
+                            .modifier(CertRow(tag: "facts"))
                         Button {
                             refusal = accept()
                             if refusal == nil {
@@ -110,7 +115,6 @@ struct CertificateQuestion: View {
                     }
                 }
             }
-            .modifier(CoverTries())
             .barTitle(Text(.certificateBarTitle), short: true)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -140,6 +144,7 @@ struct CertificateQuestion: View {
                 guard (try? await Task.sleep(for: .milliseconds(100))) != nil else { return }
             }
         }
+        .modifier(CertPage())
         // iPadOS closes a sheet by Escape itself
         .interactiveDismissDisabled(!mayAnswer)
         .refusalAlert($refusal)
