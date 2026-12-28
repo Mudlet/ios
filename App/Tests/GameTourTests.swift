@@ -86,9 +86,38 @@ extension ScreenChecksTests {
                 try? FileManager.default.createDirectory(atPath: "/tmp/fight", withIntermediateDirectories: true)
                 try? picture.pngData()?.write(to: URL(filePath: "/tmp/fight/tour-\(variant)-\(asOnMain)-\(lit).png"))
                 let bright = try buttons.map { try Self.brightness(of: window, in: $0) }
+                if lit == 0, !asOnMain { Self.probe(window) }
                 print("TOUR main \(asOnMain) \(variant) \(buttons) bright \(bright)")
                 #expect(bright[lit] > bright[dimmed] + 0.2, "the buttons at \(buttons) are this bright: \(bright)")
             }
+        }
+    }
+
+    private static func probe(_ window: UIWindow) {
+        for (name, view) in ProbeMark.all {
+            guard let view = view() else { print("TOURMARK \(name) gone"); continue }
+            var chain: [String] = []
+            var at: UIView? = view
+            while let up = at { chain.append("\(type(of: up))"); at = up.superview }
+            print("TOURMARK \(name) window \(view.window != nil) \(view.convert(view.bounds, to: nil)) \(chain.prefix(14))")
+        }
+        var bars: [UINavigationBar] = []
+        func look(_ view: UIView) {
+            if let bar = view as? UINavigationBar { bars.append(bar) }
+            view.subviews.forEach(look)
+        }
+        look(window)
+        for bar in bars {
+            print("TOURBAR \(bar.frame) hidden \(bar.isHidden) items \(bar.items?.count ?? -1)")
+            for group in (bar.topItem?.trailingItemGroups ?? []) + (bar.topItem?.leadingItemGroups ?? []) {
+                for item in group.barButtonItems {
+                    print(
+                        "TOURBAR item title \(item.title ?? "-") label \(item.accessibilityLabel ?? "-") id \(item.accessibilityIdentifier ?? "-") custom \(item.customView.map { "\(type(of: $0))" } ?? "-") frame \(item.frame(in: window).map { "\($0)" } ?? "nil") \(type(of: item))"
+                    )
+                }
+            }
+            let tree = bar.perform(Selector(("recursiveDescription")))?.takeUnretainedValue() as? String ?? ""
+            for line in tree.split(separator: "\n").prefix(90) { print("TOURTREE \(line.prefix(230))") }
         }
     }
 

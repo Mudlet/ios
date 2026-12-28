@@ -499,7 +499,6 @@ struct ConsoleFollowTests {
         _ = try #require(try await topSettled(console), "nothing at the top")
         console.clear()
         console.leave(beside: 100)
-        try await Task.sleep(for: .milliseconds(20))
         console.unevenLines(200)
         #expect(try await console.belowTheView() < 24)
         #expect(console.following)

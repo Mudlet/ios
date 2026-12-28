@@ -281,10 +281,12 @@ struct GameView: View {
                     Label {
                         Text(.scriptsOpen(game.name))
                     } icon: {
-                        Image(systemName: "wand.and.stars")
+                        Image(systemName: "wand.and.stars").modifier(ProbeFrames(name: "scripts icon"))
                     }
                 }
                 .tourTarget(.scripts)
+                .overlay { ProbeMark(name: "scripts overlay") }
+                .accessibilityIdentifier("probeScripts")
             }
             ToolbarItem(placement: .primaryAction) {
                 MapToggleButton(placement: $map.placement, fits: map.fits)
@@ -406,7 +408,7 @@ struct GameView: View {
                     Label {
                         Text(.gameMenu)
                     } icon: {
-                        Image(systemName: "ellipsis.circle")
+                        Image(systemName: "ellipsis.circle").modifier(ProbeFrames(name: "menu icon"))
                     }
                 }
                 // Where the settings are, as Android's menu

@@ -295,8 +295,9 @@ struct ConsoleView: View {
         // A drag from the bottom is still within its slack at first: the player's scroll decides once it ends
         guard !playerScrolling, sought == nil, placed || following else { return }
         if end.atBottom {
-            // A drag of the mouse that scrolls up is within the slack at first
-            if !dragging { setFollowing(true) }
+            // A drag of the mouse that scrolls up is within the slack at first, and the view on its way to the caret says
+            // once more that it is at the end
+            if !dragging, !caretAbove { setFollowing(true) }
         } else if following {
             // New lines, a keyboard or a pinch moved the bottom: still followed
             scrollToNewest(proxy)
@@ -607,6 +608,9 @@ struct ConsoleView: View {
         return caretAt.flatMap { at in lines.first { $0 >= at } } ?? lines.last
     }
 
+    /// Whether the caret is on a line above the last, which stays in view as new ones come
+    private var caretAbove: Bool { caret && caretAt != nil }
+
     /// Whether the console took the keyboard's focus, or nil once the task is cancelled or the line's menu, which takes
     /// it from the console, shows. Asked again until it does: a request made while a text field, or the menu's popover,
     /// is still giving the focus up is dropped.
@@ -848,7 +852,7 @@ struct ConsoleView: View {
         // Not before, as VoiceOver finds no line that is not drawn
         if caret, caretLine == sought.line { readLine = sought.line }
         // As a player's scroll to the end. A line found in what already showed is not scrolled away by new text
-        if laidOut.atBottom, !sought.fromEnd, !caret || caretAt == nil { setFollowing(true) }
+        if laidOut.atBottom, !sought.fromEnd, !caretAbove { setFollowing(true) }
         settle()
     }
 

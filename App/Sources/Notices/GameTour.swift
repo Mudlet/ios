@@ -119,10 +119,34 @@ private struct TourTargetView: UIViewRepresentable {
         let view = UIView()
         view.isUserInteractionEnabled = false
         targets.mark(target, by: view)
+        ProbeMark.all.append(("rep \(target)", { [weak view] in view }))
         return view
     }
 
     func updateUIView(_ view: UIView, context: Context) {}
+}
+
+struct ProbeMark: UIViewRepresentable {
+    static nonisolated(unsafe) var all: [(String, () -> UIView?)] = []
+    let name: String
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.isUserInteractionEnabled = false
+        Self.all.append((name, { [weak view] in view }))
+        return view
+    }
+    func updateUIView(_ view: UIView, context: Context) {}
+}
+
+struct ProbeFrames: ViewModifier {
+    let name: String
+    @Environment(\.tourTargets) private var targets
+    func body(content: Content) -> some View {
+        content.background { ProbeMark(name: name) }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
+                print("TOURMARK \(name) global \($0) targets \(targets != nil)")
+            }
+    }
 }
 
 /// An empty view the size of the tour, for the controls' places in it
