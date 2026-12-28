@@ -109,7 +109,7 @@ final class ScreensUITests: UITestCase {
     // The first lines of a long game are not drawn while the newest show
     @MainActor
     func testTheCaretGoesToTheFirstLineOfALongGameAndBack() throws {
-        let app = launch(["-uiTestScreen", "gameCaretTabLong"])
+        let app = launch(["-uiTestScreen", "gameCaretTabLong"] + Self.lastingKeyboard)
         let field = app.textFields["Command"]
         XCTAssertTrue(field.waitForExistence(timeout: 30))
         field.tap()
@@ -118,10 +118,10 @@ final class ScreensUITests: UITestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [left], timeout: 5), .completed, "the caret has the keys")
         let first = app.staticTexts["Line 0 of a long game"]
         XCTAssertFalse(first.exists)
-        app.pressKey(.upArrow, modifierFlags: .command)
+        app.pressKeyKeepingFocus(.upArrow, modifierFlags: .command)
         // Drawn before the view gets there
         waitUntilInView(first)
-        app.pressKey(.downArrow, modifierFlags: .command)
+        app.pressKeyKeepingFocus(.downArrow, modifierFlags: .command)
         let last = app.staticTexts["Line 1999 of a long game"]
         waitUntilInView(last)
         XCTAssertTrue(first.waitForNonExistence(timeout: 10))
@@ -184,7 +184,7 @@ final class ScreensUITests: UITestCase {
 
     @MainActor
     func testTheCaretsMenuStaysOpenInAFight() throws {
-        let app = launch(["-uiTestScreen", "gameCaretTabFight"])
+        let app = launch(["-uiTestScreen", "gameCaretTabFight"] + Self.lastingKeyboard)
         let field = app.textFields["Command"]
         XCTAssertTrue(field.waitForExistence(timeout: 30))
         field.tap()
@@ -200,7 +200,7 @@ final class ScreensUITests: UITestCase {
         XCTAssertFalse(copy.waitForNonExistence(timeout: 8), "the menu closed by itself")
         app.pressKey(.escape)
         XCTAssertTrue(copy.waitForNonExistence(timeout: 5))
-        app.pressKey(.downArrow, modifierFlags: .command)
+        app.pressKeyKeepingFocus(.downArrow, modifierFlags: .command)
         XCTAssertGreaterThan(try newestBlow(app), before + 100)
     }
 

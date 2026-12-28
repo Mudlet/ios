@@ -71,6 +71,9 @@ struct ConsoleView: View {
     @State private var caretMenu = false
     @State private var caretMenuLeaves = false
     @AccessibilityFocusState private var readLine: Int?
+    // A finger is on the text, or what its press opened is still open
+    @State private var held = false
+    @State private var cover = CoverProbe()
 
     /// A line to scroll to, and where in the view it goes; nil for as little a scroll as shows it
     private struct Sought: Equatable {
@@ -131,6 +134,8 @@ struct ConsoleView: View {
                 ConsoleWheelScroll { notches, shift, control in turned(notches, shift: shift, control: control) }
             )
             .coordinateSpace(.named(Self.space))
+            .gesture(ConsoleTouch { touched($0) })
+            .coverProbe(cover)
             .gesture(
                 ConsoleMouseDrag(width: consoleSize.width, onPress: { laidOut.pressedAt = scrolledTo }) {
                     from, to, state in
@@ -236,7 +241,11 @@ struct ConsoleView: View {
             .modifier(ConsoleLinkTaps(place: place, links: game.links, unsentLinks: unsentLinks))
             // By the lines added, not those kept: once the oldest are dropped as new ones come, the count kept stays
             .onChange(of: game.linesAdded) {
-                if following { scrollToNewest(proxy) }
+                if goesOn { scrollToNewest(proxy) }
+            }
+            .onChange(of: held) {
+                if goesOn { scrollToNewest(proxy) }
+                settle()
             }
     }
 
@@ -283,7 +292,7 @@ struct ConsoleView: View {
             // A drag of the mouse that scrolls up is within the slack at first, and the view on its way to the caret says
             // once more that it is at the end
             if !dragging, laidOut.caretAhead == nil { setFollowing(true) }
-        } else if following {
+        } else if goesOn {
             // New lines, a keyboard or a pinch moved the bottom: still followed
             scrollToNewest(proxy)
         }
@@ -294,7 +303,6 @@ struct ConsoleView: View {
     ) {
         // A touch's, VoiceOver's or a keyboard's scroll, which animate, as the app's own scrolls do not
         let moving: [ScrollPhase] = [.interacting, .decelerating, .animating]
-        laidOut.touched = new == .tracking
         if new == .animating { laidOut.animatedFrom = geometry.contentOffset.y }
         // A finger that catches a scroll slowing down too
         if new == .interacting { leaveSought() }
@@ -371,7 +379,7 @@ struct ConsoleView: View {
         let _ = moves
         let drawn = laidOut.blocks(
             of: game.lines, near: near, newest: following ? (screen?.rows ?? 0) + 1 : 1,
-            kept: [readLine, rows.look.caret], wrap: wrap, following: following)
+            kept: [readLine, rows.look.caret], wrap: wrap, following: goesOn)
         let wraps = laidOut.wraps
         return VStack(alignment: .leading, spacing: 0) {
             ForEach(drawn) { block in
@@ -382,7 +390,7 @@ struct ConsoleView: View {
                         [last = block.lines.last?.id, count = block.lines.count] in
                         BlockHeight(height: $0.size.height, wraps: wraps, last: last, count: count)
                     } action: {
-                        if laidOut.drew(block.id, height: $0.height, following: following) {
+                        if laidOut.drew(block.id, height: $0.height, following: goesOn) {
                             moves += 1
                             settle()
                         }
@@ -427,7 +435,7 @@ struct ConsoleView: View {
     private func settle(toStart: Bool = false) {
         let space = laidOut.blocks.space
         // No scroll of a search's reaches lines above the text's top
-        guard !following, !playerScrolling, !laidOut.touched, sought == nil || space < 0, laidOut.settledFrom == nil,
+        guard !following, !playerScrolling, !held, sought == nil || space < 0, laidOut.settledFrom == nil,
             let room = wheelRoom, abs(room.offset - laidOut.reported) < 1,
             let there = laidOut.blocks.settle(
                 offset: room.offset, start: room.ends.lowerBound, height: consoleSize.height,
@@ -745,6 +753,22 @@ struct ConsoleView: View {
     }
 
     private var following: Bool { place.following }
+    /// Whether the view goes on with each new line. Not under a finger, nor a line's menu, though the newest is followed:
+    /// in a fight the line pressed would be gone from under the finger before iOS opens its menu, and the menu go with it
+    private var goesOn: Bool { following && !held }
+
+    private func touched(_ down: Bool) {
+        laidOut.touched = down
+        if down {
+            held = true
+            return
+        }
+        Task {
+            // UIKit tells no one that a menu closes, so it is asked
+            repeat { try? await Task.sleep(for: .milliseconds(100)) } while cover.covered && !laidOut.touched
+            if !laidOut.touched { held = false }
+        }
+    }
 
     /// The lines that came since the player scrolled back
     private var unseen: Int { place.unseen(linesAdded: game.linesAdded) }
@@ -919,7 +943,7 @@ private final class LaidOut {
     var settling: CGFloat = 0
     /// Where the last animated scroll began
     var animatedFrom: CGFloat = 0
-    /// Whether a finger is on the text that has not scrolled it yet
+    /// Whether a finger is on the text
     var touched = false
     /// The caret's line, by its id, until the view shows it
     var caretAhead: Int?
