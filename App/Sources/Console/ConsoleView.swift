@@ -84,6 +84,10 @@ struct ConsoleView: View {
         let anchor: UnitPoint?
         /// Whether the view showed the text's end already, which then does not have it follow the newest line
         let fromEnd: Bool
+        /// Whether it is the caret's, whose leaving ends it
+        var caret = false
+        /// Whether VoiceOver goes to it, once it is drawn
+        var reads = false
     }
 
     private static let sidePadding: CGFloat = 16
@@ -626,6 +630,7 @@ struct ConsoleView: View {
         caretMenu = false
         guard caret else {
             readLine = nil
+            if sought?.caret == true { leaveSought() }
             return
         }
         // No line to read: the input line keeps the keys
@@ -639,11 +644,13 @@ struct ConsoleView: View {
 
     private func follow(_ line: Int, _ proxy: ScrollViewProxy) {
         probeTrace("caret goes to \(line), drawn \(draws(line)) at \(laidOut.blocks.top(ofLine: line) ?? -1)")
-        guard draws(line) else { return seek(line, anchor: nil) }
-        proxy.scrollTo(line)
-        readLine = line
+        let drawn = draws(line)
+        if drawn {
+            proxy.scrollTo(line)
+            readLine = line
+        }
         // The view may say once more that it is at the end before it has gone there, which would have it follow again
-        if caretAt != nil { seek(line, anchor: nil) }
+        if !drawn || caretAt != nil { seek(line, anchor: nil, caret: true, reads: !drawn) }
     }
 
     private func caretKey(_ press: KeyPress, _ proxy: ScrollViewProxy) -> KeyPress.Result {
@@ -811,10 +818,10 @@ struct ConsoleView: View {
         place.shows(top: top, clears: game.clears)
     }
 
-    private func seek(_ line: Int, anchor: UnitPoint?) {
+    private func seek(_ line: Int, anchor: UnitPoint?, caret: Bool = false, reads: Bool = false) {
         // Of the first of several searches one right after the other
         let fromEnd = sought?.fromEnd ?? (placed && laidOut.atBottom)
-        sought = Sought(line: line, anchor: anchor, fromEnd: fromEnd)
+        sought = Sought(line: line, anchor: anchor, fromEnd: fromEnd, caret: caret, reads: reads)
         seeks += 1
     }
 
@@ -848,7 +855,7 @@ struct ConsoleView: View {
         )
         leaveSought()
         // Not before, as VoiceOver finds no line that is not drawn
-        if caret, caretLine == sought.line { readLine = sought.line }
+        if sought.reads, caret, caretLine == sought.line { readLine = sought.line }
         // As a player's scroll to the end. A line found in what already showed is not scrolled away by new text
         if laidOut.atBottom, !sought.fromEnd, !caret || caretAt == nil { setFollowing(true) }
         settle()
