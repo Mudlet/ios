@@ -210,6 +210,7 @@ struct GameView: View {
                     }
                     .environment(\.escapeTaken, kept.searching || selectionShown || mapInFront)
                     .environment(\.appMapInFront, mapInFront)
+                    .environment(\.consoleSeen, scenePhase != .background)
                 }
                 // For the app's own map, which is not under itself in front
                 .environment(\.escapeTaken, kept.searching || selectionShown)
