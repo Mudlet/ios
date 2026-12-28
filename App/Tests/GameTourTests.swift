@@ -56,8 +56,10 @@ private struct PushedGame: View {
 // Of that suite, which runs its tests one at a time: ScreenHost reads a screen's elements with a setting of the whole
 // process
 extension ScreenChecksTests {
-    @Test(arguments: [ScreenHost.Variant.plain, .rightToLeft])
-    func theTourLightsTheTitleBarsButtonsOnceTheScreenIsPushed(_ variant: ScreenHost.Variant) async throws {
+    @Test(arguments: [ScreenHost.Variant.plain, .rightToLeft], [false, true])
+    func theTourLightsTheTitleBarsButtonsOnceTheScreenIsPushed(_ variant: ScreenHost.Variant, asOnMain: Bool) async throws {
+        TourTargets.asOnMain = asOnMain
+        defer { TourTargets.asOnMain = false }
         let suite = "GameTourTests.\(variant)"
         let tour = try #require(UserDefaults(suiteName: suite))
         tour.removePersistentDomain(forName: suite)
@@ -82,6 +84,12 @@ extension ScreenChecksTests {
             for (lit, dimmed) in [(0, 1), (1, 0)] {
                 try await Self.nextStep(in: window)
                 let bright = try edges.map { try Self.brightness(of: window, in: $0) }
+                let picture = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+                    window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+                }
+                try? FileManager.default.createDirectory(atPath: "/tmp/fight", withIntermediateDirectories: true)
+                try? picture.pngData()?.write(to: URL(filePath: "/tmp/fight/tour-\(variant)-\(asOnMain)-\(lit).png"))
+                print("TOUR main \(asOnMain) \(variant) \(edges) bright \(bright)")
                 #expect(bright[lit] > bright[dimmed] + 0.2, "at \(edges) it is this bright: \(bright)")
             }
         }

@@ -76,6 +76,8 @@ final class TourTargets {
     }
 
     /// Each one's views, the newest last: a switch of games has two screens up for a moment, and either may go first
+    static var asOnMain = false
+    @ObservationIgnored var probeFrames: [TourTarget: CGRect] = [:]
     @ObservationIgnored private var marks: [TourTarget: [Mark]] = [:]
     /// What the tour is drawn in, while it shows
     @ObservationIgnored fileprivate weak var space: UIView?
@@ -89,13 +91,18 @@ final class TourTargets {
     /// screen. Asked of UIKit each time, as it does not say when it moves one
     func frame(of target: TourTarget) -> CGRect? {
         guard let space, let window = space.window else { return nil }
-        if let barItem = target.barItem { return Self.frame(ofBarItem: barItem, in: space, of: window) }
-        guard let view = marks[target]?.last(where: { $0.view?.window != nil })?.view else { return nil }
-        return view.convert(view.bounds, to: space)
+        if Self.asOnMain, target.barItem != nil {
+            let origin = space.convert(CGPoint.zero, to: nil)
+            return probeFrames[target]?.offsetBy(dx: -origin.x, dy: -origin.y)
+        }
+        if let view = marks[target]?.last(where: { $0.view?.window != nil })?.view {
+            return view.convert(view.bounds, to: space)
+        }
+        return target.barItem.flatMap { Self.frame(ofBarItem: $0, in: space, of: window) }
     }
 
-    /// Asked of the title bar: UIKit draws a toolbar's buttons itself, and what SwiftUI lays out for one, a view marking
-    /// its place included, is in no window
+    /// Asked of the title bar: from iOS 26 it draws a toolbar's buttons itself, and what SwiftUI lays out for one, a view
+    /// marking its place included, is in no window
     private static func frame(ofBarItem identifier: String, in space: UIView, of window: UIWindow) -> CGRect? {
         var controllers = [window.rootViewController].compactMap(\.self)
         while let controller = controllers.popLast() {
@@ -122,12 +129,18 @@ private struct TourTargetMark: ViewModifier {
     @Environment(\.tourTargets) private var targets
 
     func body(content: Content) -> some View {
+        let marked = content.background {
+            if let targets { TourTargetView(target: target, targets: targets) }
+        }
         if let barItem = target.barItem {
-            content.accessibilityIdentifier(barItem)
+            marked.accessibilityIdentifier(barItem)
+                .onGeometryChange(for: CGRect.self) {
+                    $0.frame(in: .global)
+                } action: {
+                    targets?.probeFrames[target] = $0
+                }
         } else {
-            content.background {
-                if let targets { TourTargetView(target: target, targets: targets) }
-            }
+            marked
         }
     }
 }
