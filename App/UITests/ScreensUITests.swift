@@ -106,7 +106,7 @@ final class ScreensUITests: UITestCase {
             XCTWaiter().wait(for: [back], timeout: 5), .completed, "the field holds \(field.value ?? "nothing")")
     }
 
-    // The first lines of a long game are not listed while the newest are followed
+    // The first lines of a long game are not drawn while the newest show
     @MainActor
     func testTheCaretGoesToTheFirstLineOfALongGameAndBack() throws {
         let app = launch(["-uiTestScreen", "gameCaretTabLong"])
@@ -128,7 +128,7 @@ final class ScreensUITests: UITestCase {
         XCTAssertTrue(first.waitForNonExistence(timeout: 10))
     }
 
-    // The older lines come in above as the finger moves, which must not move the text
+    // Older lines are drawn above as the finger moves, which must not move the text
     @MainActor
     func testAFlickBackInALongGameGoesAsFarAsItGoes() throws {
         let app = launch(["-uiTestScreen", "gameCaretTabLong"])

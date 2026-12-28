@@ -71,11 +71,10 @@ struct ConsoleMouseDrag: UIGestureRecognizerRepresentable {
 /// A drag of the mouse selecting lines, down from the console's top, and the line it began on once that is known.
 /// pressedAt is where the text was scrolled to as the button went down, as it may scroll before the line is known.
 struct MouseSelection {
-    /// How far down the text is scrolled, and its first line and the space held above the newest, from which that counts
+    /// How far down the text is scrolled, and its first line, from which that counts
     struct ScrolledTo {
         let offset: Double
         let first: Int?
-        var space: CGFloat?
     }
 
     var from: CGFloat
@@ -86,8 +85,8 @@ struct MouseSelection {
 
     /// Where the place the button went down on is with the text scrolled to now
     func began(at now: ScrolledTo?) -> CGFloat {
-        // With the oldest lines dropped, or other space for them, the offset says nothing of how far the text moved
-        guard let pressedAt, let now, pressedAt.first == now.first, pressedAt.space == now.space else { return from }
+        // With the oldest lines dropped the offset says nothing of how far the text moved
+        guard let pressedAt, let now, pressedAt.first == now.first else { return from }
         return from - (now.offset - pressedAt.offset)
     }
 
