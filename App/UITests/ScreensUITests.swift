@@ -156,16 +156,19 @@ final class ScreensUITests: UITestCase {
     // The line is far above the view by then, and only those near it are drawn
     @MainActor
     func testALinesMenuStaysOpenInAFight() throws {
-        let app = launch(["-uiTestScreen", "gameCaretTabFight"])
+        let app = launch(["-uiTestScreen", "gameFightOnceTouched"])
         let console = app.scrollViews.containing(.staticText, identifier: "consoleLine").firstMatch
         XCTAssertTrue(console.waitForExistence(timeout: 30))
         let before = try newestBlow(app)
         console.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.6)).press(forDuration: 1)
         let copy = app.buttons["Copy line"]
-        XCTAssertTrue(copy.waitForExistence(timeout: 10), "the line's menu")
-        XCTAssertFalse(copy.waitForNonExistence(timeout: 8), "the menu closed by itself")
-        copy.tap()
-        XCTAssertTrue(copy.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(copy.waitForExistence(timeout: 5), "the line's menu")
+        // XCUITest tells no frame of the menu's once the fight is on, though it stays where it is and takes taps
+        let frame = copy.frame
+        XCTAssertTrue(app.frame.contains(frame), "the item is at \(frame)")
+        XCTAssertFalse(copy.waitForNonExistence(timeout: 20), "the menu closed by itself")
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY)).tap()
+        XCTAssertTrue(copy.waitForNonExistence(timeout: 5), "the item took no tap")
         XCTAssertGreaterThan(try newestBlow(app), before + 100)
     }
 
