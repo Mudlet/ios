@@ -390,7 +390,7 @@ struct ConsoleView: View {
         laidOut.moved(by: there - room.offset)
         // The text is laid out before it is scrolled: shorter by the space above, it may end above the view's foot,
         // which takes the view to the text's end, and that is following it again
-        if space > 0, there < room.offset {
+        if space > 0, there < room.offset, !probeAsOnMain {
             laidOut.settling += space
             laidOut.settledAt = there
         }

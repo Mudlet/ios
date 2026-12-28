@@ -431,7 +431,10 @@ struct ConsoleFollowTests {
     }
 
     // A low view, so that the lines that go at once are more than it draws above what shows
-    @Test func theOldestLinesGoAsTheNextComeWithoutMovingSomeoneNearTheEnd() async throws {
+    @Test(arguments: [false, true])
+    func theOldestLinesGoAsTheNextComeWithoutMovingSomeoneNearTheEnd(asBefore: Bool) async throws {
+        probeAsOnMain = asBefore
+        defer { probeAsOnMain = false }
         let console = try await HostedConsole(height: 500)
         defer { console.close() }
         console.fight(0..<10_040)
@@ -449,7 +452,10 @@ struct ConsoleFollowTests {
     }
 
     // The text is then much shorter than how far down it was scrolled
-    @Test func aSmallerTextLeavesSomeoneNearTheEndOfAShortGameThere() async throws {
+    @Test(arguments: [false, true])
+    func aSmallerTextLeavesSomeoneNearTheEndOfAShortGameThere(asBefore: Bool) async throws {
+        probeAsOnMain = asBefore
+        defer { probeAsOnMain = false }
         let console = try await HostedConsole()
         defer { console.close() }
         console.fight(0..<150)
