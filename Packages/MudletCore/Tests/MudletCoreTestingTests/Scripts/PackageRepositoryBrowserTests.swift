@@ -276,7 +276,7 @@ import Testing
         #expect(network.asked == [url], "not downloaded again while it installs")
         deliver()
         #expect(!repository.busy("generic_mapper"))
-        #expect(packages.notices == [.installed(file: "generic_mapper.mpackage", result: .installed, error: "")])
+        #expect(packages.notices == [.installed(name: "generic_mapper", result: .installed, error: "")])
         #expect(try FileManager.default.contentsOfDirectory(atPath: downloads.path).isEmpty, "its folder goes then")
     }
 
@@ -291,7 +291,7 @@ import Testing
         await repository.install("generic_mapper")
         deliver()
         #expect(engine.packageStore.installed == [mine("generic_mapper", "1.3")])
-        #expect(packages.notices == [.installed(file: "generic_mapper.mpackage", result: .installed, error: "")])
+        #expect(packages.notices == [.installed(name: "generic_mapper", result: .installed, error: "")])
         #expect(packages.packages == [mine("generic_mapper", "1.3")])
     }
 

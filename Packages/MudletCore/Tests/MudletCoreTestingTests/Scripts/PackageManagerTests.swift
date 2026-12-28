@@ -70,7 +70,7 @@ import Testing
         deliver()
         #expect(packages.installing.isEmpty)
         #expect(finished.paths == ["/cache/packages/1/generic_mapper.mpackage"])
-        #expect(packages.notices == [.installed(file: "generic_mapper.mpackage", result: .installed, error: "")])
+        #expect(packages.notices == [.installed(name: "generic_mapper", result: .installed, error: "")])
         #expect(packages.packages == [mapper], "listed again on packagesChanged")
         packages.shown(packages.notices[0])
         #expect(packages.notices.isEmpty)
@@ -79,8 +79,59 @@ import Testing
     @Test func aFailedInstallIsToldWithTheEnginesReason() {
         packages.install("/cache/packages/1/notes.txt")
         deliver()
-        #expect(packages.notices == [.installed(file: "notes.txt", result: .failed, error: "notes.txt is not a package")])
+        #expect(packages.notices == [.installed(name: "notes.txt", result: .failed, error: "notes.txt is not a package")])
         #expect(finished.paths == ["/cache/packages/1/notes.txt"])
+    }
+
+    // As the engine words it (libmudlet, for a file that is no archive)
+    @Test func theReasonNamesTheFileOnceAndNoFolderOfTheApps() {
+        let path = "/var/mobile/Containers/Data/Library/Caches/packages/1/broken.mpackage"
+        packages.install(path)
+        packages.packageInstalled(
+            path, result: .failed, error: "The package \"\(path)\" could not be installed: could not unzip package")
+        packages.install(path)
+        packages.packageInstalled(path, result: .installedWithErrors,
+            error: "The package \"\(path)\" was installed, but not all of it works: line 3")
+        #expect(
+            packages.notices == [
+                .installed(name: "broken.mpackage", result: .failed, error: "could not unzip package"),
+                .installed(name: "broken.mpackage", result: .installedWithErrors, error: "line 3"),
+            ])
+    }
+
+    @Test func aFileTriedAgainIsAnsweredAgain() {
+        for folder in 1...2 {
+            packages.install("/cache/packages/\(folder)/notes.txt")
+            deliver()
+        }
+        #expect(packages.notices.count == 2)
+        packages.shown(packages.notices[0])
+        #expect(packages.notices.count == 1)
+    }
+
+    @Test func aFailureIsNotToldByAnothersName() {
+        packages.install("/cache/packages/1/notes.txt")
+        engine.packageStore.put(PackageInfo(name: "other"))
+        deliver()
+        #expect(packages.notices == [.installed(name: "notes.txt", result: .failed, error: "notes.txt is not a package")])
+    }
+
+    @Test func thePackageAlreadyThereIsToldByItsOwnName() throws {
+        engine.packageStore.files["Mapper-1.3.mpackage"] = mapper
+        engine.packageStore.put(mapper)
+        packages.install("/cache/packages/1/Mapper-1.3.mpackage")
+        deliver()
+        guard case .installed("generic_mapper", .alreadyInstalled, _, _) = try #require(packages.notices.first) else {
+            Issue.record("told as \(packages.notices)")
+            return
+        }
+    }
+
+    @Test func anInstallThatBringsOthersWithItIsToldByItsFile() {
+        packages.install("/cache/packages/1/generic_mapper.mpackage")
+        engine.packageStore.put(PackageInfo(name: "library"))
+        deliver()
+        #expect(packages.notices == [.installed(name: "generic_mapper.mpackage", result: .installed, error: "")])
     }
 
     @Test func aRefusedInstallIsToldAndItsFileLetGoAtOnce() {
@@ -112,7 +163,7 @@ import Testing
         #expect(engine.packageStore.installed == [mapper], "not refused as already installed")
         #expect(packages.installing == ["/cache/packages/1/generic_mapper.mpackage"])
         deliver()
-        #expect(packages.notices == [.installed(file: "generic_mapper.mpackage", result: .installed, error: "")])
+        #expect(packages.notices == [.installed(name: "generic_mapper", result: .installed, error: "")])
         #expect(packages.packages == [mapper])
     }
 

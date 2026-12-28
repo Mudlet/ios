@@ -486,8 +486,7 @@ struct PackageNoticeBar: View {
 
     private func message(_ notice: PackageNotice) -> LocalizedStringResource {
         switch notice {
-        case .installed(let file, let result, let error):
-            let name = URL(fileURLWithPath: file).lastPathComponent
+        case .installed(let name, let result, let error, _):
             switch result {
             case .installed: return .packagesNoticeInstalled(name)
             case .installedWithErrors: return .packagesNoticeInstalledWithErrors(name, error)

@@ -6,8 +6,11 @@ public enum PackageRequest: Sendable, Hashable { case list, install, uninstall }
 
 /// What the package manager has to tell the player, one at a time
 public enum PackageNotice: Sendable, Hashable {
-    /// The answer to installing the file named file: error says why, for all but .installed
-    case installed(file: String, result: PackageInstallResult, error: String)
+    /// The answer to installing a package: its name, or the one of that name already there, or the file's
+    /// where it did not install, brought others with it or came as a map loaded.
+    /// error says why, for all but .installed. earlier counts the same answers still to be shown, as a file tried again
+    /// is answered again
+    case installed(name: String, result: PackageInstallResult, error: String, earlier: Int = 0)
     /// The engine refused what was asked, for reason, in English
     case refused(PackageRequest, EngineRefusal)
     /// The repository's index could not be downloaded; cached when the one read before is still shown
@@ -31,6 +34,8 @@ public final class PackageManager {
     public private(set) var packages: [PackageInfo]?
     /// The files sent to be installed whose answer has not come, the oldest first
     public private(set) var installing: [String] = []
+    /// The names of the packages installed as each of those files was sent, for the one it adds to be told by its name
+    private var before: [String: Set<String>] = [:]
     /// What the screen is to tell the player, the oldest first; each is taken off once shown
     public private(set) var notices: [PackageNotice] = []
 
@@ -54,11 +59,13 @@ public final class PackageManager {
     public func install(_ path: String) -> Bool {
         // Before the call, as the engine may answer within it
         installing.append(path)
+        before[path] = names()
         do throws(EngineRefusal) {
             try engine.installPackage(path)
             return true
         } catch {
             if let at = installing.lastIndex(of: path) { installing.remove(at: at) }
+            before[path] = nil
             finished(path)
             tell(.refused(.install, error))
             return false
@@ -126,8 +133,36 @@ public final class PackageManager {
         installing.remove(at: at)
         finished(path)
         let file = path.split(separator: "/", omittingEmptySubsequences: false).last.map(String.init) ?? path
-        tell(.installed(file: file, result: result, error: error))
+        let before = before.removeValue(forKey: path)
+        // Mudlet's words name the file by its whole path, a folder of the app's own that tells the player nothing
+        var reason = error.replacingOccurrences(of: path, with: file)
+        // And open with what the notice says itself
+        for said in ["could not be installed: ", "was installed, but not all of it works: "] {
+            let said = "The package \"\(file)\" \(said)"
+            if reason.hasPrefix(said) { reason.removeFirst(said.count) }
+        }
+        var name = file
+        switch result {
+        case .installed, .installedWithErrors:
+            // Not while a map loads, which the call would wait for on the main thread
+            guard let before, engine.isFree, let added = names()?.subtracting(before), added.count == 1 else { break }
+            name = added.first ?? file
+        case .alreadyInstalled:
+            // The one to remove, which the file may be named unlike
+            let said = "The package \"\(file)\" was not installed, as \""
+            guard reason.hasPrefix(said) else { break }
+            name = String(reason.dropFirst(said.count).prefix { $0 != "\"" })
+        case .failed: break
+        }
+        func notice(_ earlier: Int) -> PackageNotice {
+            .installed(name: name, result: result, error: reason, earlier: earlier)
+        }
+        var earlier = 0
+        while notices.contains(notice(earlier)) { earlier += 1 }
+        tell(notice(earlier))
     }
+
+    private func names() -> Set<String>? { (try? engine.packages()).map { Set($0.map(\.name)) } }
 
     /// text as a Lua long string, its level past any closing bracket it holds
     public static func luaString(_ text: String) -> String {
