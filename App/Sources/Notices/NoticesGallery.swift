@@ -49,15 +49,32 @@
             }
             .tourScreen(ready: true)
             .toolbar {
+                // Buttons, as the game screen's are: UIKit draws a toolbar's buttons itself, and hosts an image
                 ToolbarItem(placement: .topBarTrailing) {
-                    Image(systemName: "curlybraces")
-                        .accessibilityLabel(Text(verbatim: "Scripts"))
-                        .tourTarget(.scripts)
+                    Button {
+                    } label: {
+                        Label {
+                            Text(verbatim: "Scripts")
+                        } icon: {
+                            Image(systemName: "curlybraces")
+                        }
+                    }
+                    .tourTarget(.scripts)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Image(systemName: "ellipsis.circle")
-                        .accessibilityLabel(Text(verbatim: "More"))
-                        .tourTarget(.settings)
+                    Menu {
+                        Button {
+                        } label: {
+                            Text(verbatim: "Settings")
+                        }
+                    } label: {
+                        Label {
+                            Text(verbatim: "More")
+                        } icon: {
+                            Image(systemName: "ellipsis.circle")
+                        }
+                    }
+                    .tourTarget(.settings)
                 }
             }
         }
