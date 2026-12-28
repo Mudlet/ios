@@ -452,7 +452,7 @@ struct GameSessionTests {
 
         #expect(game.packages.install("/elsewhere/generic_mapper.mpackage"))
         #expect(game.packages.installing.isEmpty, "answered")
-        #expect(game.packages.notices == [.installed(file: "generic_mapper.mpackage", result: .installed, error: "")])
+        #expect(game.packages.notices == [.installed(name: "generic_mapper", result: .installed, error: "")])
         #expect(game.packages.packages == [mapper], "listed again on packagesChanged")
     }
 

@@ -33,7 +33,9 @@ public final class FakePackages {
             return
         }
         if installed.contains(where: { $0.name == package.name }) {
-            frontend?.packageInstalled(path, result: .alreadyInstalled, error: "\(package.name) is already installed")
+            frontend?.packageInstalled(
+                path, result: .alreadyInstalled,
+                error: "The package \"\(path)\" was not installed, as \"\(package.name)\" is already installed.")
             return
         }
         installed.append(package)

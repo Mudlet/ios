@@ -10316,13 +10316,13 @@
       }
     },
     "packagesNoticeAlreadyInstalled" : {
-      "comment" : "Shown when a package file installed is one the game has; the file's name",
+      "comment" : "Shown when the game has a package of the name of the one to install; its name. Remove as on the installed package's button of that name",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ is already installed"
+            "value" : "%@ is already installed. Remove it first to install this one."
           }
         }
       }
@@ -10376,7 +10376,7 @@
       }
     },
     "packagesNoticeInstalled" : {
-      "comment" : "Shown once a package file is installed; the file's name",
+      "comment" : "Shown once a package is installed; its name",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -10388,7 +10388,7 @@
       }
     },
     "packagesNoticeInstalledWithErrors" : {
-      "comment" : "Shown once a package file is installed with a part not working; the file's name, then Mudlet's message in English",
+      "comment" : "Shown once a package is installed with a part not working; its name, then Mudlet's message in English",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
