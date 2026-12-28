@@ -289,13 +289,20 @@ protocol NotificationRemoving {
 
 extension UNUserNotificationCenter: NotificationRemoving {}
 
-/// The app's delegate, for what iOS hands it before the first scene: the notifications' delegate.
-final class AppDelegate: NSObject, UIApplicationDelegate {
+/// The app's delegate, for what iOS hands it before the first scene: the notifications' delegate. A responder, for the
+/// menu bar to ask it.
+final class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
         GameNotifications.shared.start()
         return true
+    }
+
+    override func buildMenu(with builder: any UIMenuBuilder) {
+        super.buildMenu(with: builder)
+        // Nothing of the app's is in it, and an iPad's menu bar shows it empty
+        if builder.system == .main { builder.remove(menu: .view) }
     }
 }

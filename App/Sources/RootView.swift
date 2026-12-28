@@ -214,6 +214,7 @@ struct RootView: View {
         .profileTransfers(transfers, games: games) { name in
             _ = show(name, fromRight: nil, fromGame: false)
         }
+        .windowTitle(front)
         .scriptFileRequests(engine.fileRequests)
         .mapFileWindow { [engine] in engine.mapFile }
     }
