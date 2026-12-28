@@ -1,6 +1,9 @@
 import MudletCore
 import SwiftUI
 
+@MainActor var probeSeekAsBefore = false
+@MainActor var probeKeepsNoRoom = false
+
 /// The main console: the game's lines, then the line still being written, in their colours on the console's own
 /// background (`ConsoleColors.of` status `consoleColors`), each a `ConsoleLineView`. It follows the newest line until
 /// the player scrolls back; then a button counts the lines that came since and jumps to the newest (⌘↓), as does each
@@ -389,7 +392,7 @@ struct ConsoleView: View {
     private func settle(toStart: Bool = false) {
         let space = laidOut.blocks.space
         // No scroll of a search's reaches lines above the text's top
-        guard !following, !playerScrolling, !laidOut.touched, sought == nil || space < 0, laidOut.settledFrom == nil,
+        guard !following, !playerScrolling, !laidOut.touched, sought == nil || (space < 0 && !probeSeekAsBefore), laidOut.settledFrom == nil,
             let room = wheelRoom, abs(room.offset - laidOut.reported) < 1,
             let there = laidOut.blocks.settle(
                 offset: room.offset, start: room.ends.lowerBound, height: consoleSize.height,
@@ -402,7 +405,7 @@ struct ConsoleView: View {
             Task { await settledNowhere(from: room.offset) }
             // The text is laid out before it is scrolled: shorter by the space above, it may end above the view's foot,
             // which takes the view to the text's end, and that is following it again
-            laidOut.settling = max(space, 0)
+            laidOut.settling = probeKeepsNoRoom ? 0 : max(space, 0)
         }
         Self.still {
             moves += 1
