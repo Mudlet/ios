@@ -60,7 +60,7 @@
             // As many lines as are kept, and 30 more each second, for which the oldest go
             "gameCaretTabFight": { context in
                 caretOnTab(context)
-                if context.game.linesAdded == 0 {
+                if context.game.linesAdded < context.game.settings.screenLines {
                     let line = { [game = context.game] (number: Int) in
                         game.line("Blow \(number) of a long fight", runs: [], isPrompt: false, time: 0, lineId: 0)
                     }
