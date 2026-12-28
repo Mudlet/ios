@@ -143,6 +143,14 @@ private final class HostedConsole {
         }
     }
 
+    /// Text from the game, every third line of which wraps over several rows
+    func unevenLines(_ count: Int) {
+        for number in 1...count {
+            let text = "Line \(number)" + (number % 3 == 0 ? String(repeating: " and more of it", count: 20) : "")
+            context.game.line(text, runs: [], isPrompt: false, time: 0, lineId: 0)
+        }
+    }
+
     /// A script colours the line, which fight made
     func colour(_ number: Int) {
         guard let line = context.game.lines.last(where: { $0.lineId == Int64(number) }) else { return }
@@ -216,7 +224,8 @@ private final class HostedConsole {
     /// Scrolls up by distance as a keyboard or VoiceOver does, which animate
     func scrollUp(by distance: CGFloat) async throws {
         let scroll = try await settled()
-        scroll.setContentOffset(CGPoint(x: 0, y: scroll.contentOffset.y - distance), animated: true)
+        let start = -scroll.adjustedContentInset.top
+        scroll.setContentOffset(CGPoint(x: 0, y: max(scroll.contentOffset.y - distance, start)), animated: true)
         try await until("the console still follows the newest line") { !following }
     }
 
@@ -317,18 +326,46 @@ struct ConsoleFollowTests {
         #expect(console.following)
     }
 
-    // Older than the lines listed while the newest is followed
-    @Test func aMatchFarBackIsScrolledTo() async throws {
+    @Test(arguments: [2, 1000, 5000])
+    func aSearchScrollsToTheLineFoundInALongGame(_ line: Int) async throws {
         let console = try await HostedConsole()
         defer { console.close() }
-        console.fight(0..<3000)
+        console.unevenLines(6000)
         _ = try await console.settled()
-        console.find(500)
-        let top = try #require(try await topSettled(console))
-        #expect((470...500).contains(top), "line \(top) at the top")
+        console.find(line)
+        let top = try #require(try await topSettled(console), "nothing at the top")
+        #expect(top <= line && line < top + 40, "\(line) was found, and \(top) is at the top")
+        #expect(!console.following)
     }
 
-    // The older lines are listed only once the player scrolls back, above those being read
+    @Test func aGameClearedAsASearchScrollsIsAtItsNewestLine() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.unevenLines(6000)
+        _ = try await console.settled()
+        console.find(2)
+        try await Task.sleep(for: .milliseconds(20))
+        console.clear()
+        try await Task.sleep(for: .milliseconds(20))
+        console.unevenLines(200)
+        #expect(try await console.belowTheView() < 24)
+        #expect(console.following)
+    }
+
+    @Test func aGameLeftAsASearchScrollsIsAtTheLineFound() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.unevenLines(6000)
+        _ = try await console.settled()
+        console.find(2000)
+        try await Task.sleep(for: .milliseconds(20))
+        try await console.show(false)
+        try await console.show(true)
+        let top = try #require(try await topSettled(console), "nothing at the top")
+        #expect(top <= 2000 && 2000 < top + 40, "\(top) is at the top")
+    }
+
+    // The older lines are drawn as the player gets near them, above those being read
     @Test func aPlayerWhoScrollsBackInALongGameStaysWhereTheyScrolledTo() async throws {
         let console = try await HostedConsole()
         defer { console.close() }
@@ -368,7 +405,7 @@ struct ConsoleFollowTests {
             console.fight(start..<start + 200)
             #expect(try await topSettled(console) == top)
         }
-        // Lines the list has never laid out come from below
+        // Lines never drawn come from below
         var last = top
         for _ in 0..<5 {
             try await console.scrollUp(by: -300)
@@ -415,19 +452,20 @@ struct ConsoleFollowTests {
         #expect(scroll.contentOffset.y < above * 80 + 4 * scroll.bounds.height, "\(scroll.contentOffset.y) pt above")
     }
 
-    @Test func voiceOverReadsUpPastTheNewestLines() async throws {
+    // A screen at a time, as VoiceOver's three fingers do
+    @Test func theLinesAreReadUpToTheFirst() async throws {
         let console = try await HostedConsole()
         defer { console.close() }
         console.fight(0..<500)
         var top = try #require(try await topSettled(console))
-        // Three fingers down, a screen at a time, further than the lines laid out whole go
-        for _ in 0..<60 where top != console.firstKept {
-            guard try await console.settled().accessibilityScroll(.down) else { break }
+        for _ in 0..<80 where top != console.firstKept {
+            try await console.scrollUp(by: console.settled().bounds.height * 0.9)
             let next = try #require(try await topSettled(console))
-            #expect((top - 40..<top).contains(next), "from line \(top) to \(next)")
+            #expect((top - 30..<top).contains(next), "from line \(top) to \(next)")
             top = next
         }
         #expect(top == console.firstKept)
+        #expect(try await console.settled().contentOffset.y < 1)
     }
 
     @Test func theStartOfALongGameIsScrolledTo() async throws {
@@ -443,7 +481,7 @@ struct ConsoleFollowTests {
     @Test func pagesUpInQuickSuccessionSkipNoLines() async throws {
         let console = try await HostedConsole()
         defer { console.close() }
-        // Taller lines than the newest, by whose height the space for them is guessed
+        // More rows to a line further up
         console.fight(0..<900)
         try console.linkedLines(900..<1050)
         let last = try #require(try await console.pageUpToStart())
@@ -460,13 +498,14 @@ struct ConsoleFollowTests {
     @Test func changedLinksAreAskedAboutAgainOnlyInView() async throws {
         let console = try await HostedConsole()
         defer { console.close() }
-        try console.linkedLines(1..<181)
+        // Of which about 40 are in view, and those of two screens above are drawn
+        try console.linkedLines(1..<101)
         _ = try await console.settled()
-        #expect((1..<181).allSatisfy { console.told($0) == "first" })
-        try console.nameLinks(1..<181, "second")
+        #expect((1..<101).allSatisfy { console.told($0) == "first" })
+        try console.nameLinks(1..<101, "second")
         _ = try await console.settled()
-        #expect(console.told(180) == "second")
-        #expect((1..<181).count { console.told($0) == "second" } < 90)
+        #expect(console.told(100) == "second")
+        #expect((1..<101).count { console.told($0) == "second" } < 60)
         #expect(console.told(1) == "first")
     }
 }
@@ -532,7 +571,6 @@ struct ConsoleDrawingTests {
             console.status("health", "\(next)")
             next += 1
         }
-        // Itself, and one more that leaves the newest, which are laid out whole
         #expect((1..<10).contains(drawn), "\(drawn) lines drawn for one")
     }
 
@@ -549,8 +587,8 @@ struct ConsoleDrawingTests {
         #expect(drawn == 0)
     }
 
-    // The lists of the older and of the newer lines, which are thousands long, each go through all of theirs
-    @Test func aLineFromTheGameLeavesTheOlderOnesAloneWhileThePlayerIsScrolledBack() async throws {
+    // A block goes through each of its lines when it is drawn
+    @Test func aLineFromTheGameLeavesTheOtherBlocksAlone() async throws {
         let console = try await HostedConsole()
         defer { console.close() }
         console.fight(0..<500)
@@ -559,12 +597,12 @@ struct ConsoleDrawingTests {
         var next = 500
         var least = Int.max
         for _ in 0..<10 {
-            let before = ConsoleLineList.drawings
+            let before = ConsoleBlock.drawings
             console.fight(next..<next + 1)
             console.colour(next)
             next += 1
             try await console.shown()
-            least = min(least, ConsoleLineList.drawings - before)
+            least = min(least, ConsoleBlock.drawings - before)
         }
         #expect(least == 1)
     }
