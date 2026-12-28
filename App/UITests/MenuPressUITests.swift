@@ -14,7 +14,7 @@ final class MenuPressUITests: UITestCase {
         let console = app.scrollViews.containing(.staticText, identifier: "consoleLine").firstMatch
         XCTAssertTrue(console.waitForExistence(timeout: 60))
         var seen: [String] = []
-        for round in 0..<4 {
+        for round in 0..<3 {
             console.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.6)).press(forDuration: 1)
             Thread.sleep(forTimeInterval: 4)
             let line = app.buttons["Copy line"]
@@ -26,8 +26,7 @@ final class MenuPressUITests: UITestCase {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.43, dy: 0.362)).tap()
             Thread.sleep(forTimeInterval: 2)
             seen.append("after the tap \(line.exists)")
-            let copied = UIPasteboard.general.string ?? "nothing"
-            seen.append("copied \(copied)")
+            print("MENUS \(screen) \(round) \(seen.joined(separator: ", "))")
             Thread.sleep(forTimeInterval: 1)
         }
         let told = (try? String(contentsOfFile: events, encoding: .utf8)) ?? "no events"

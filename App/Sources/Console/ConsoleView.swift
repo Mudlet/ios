@@ -805,7 +805,7 @@ struct ConsoleView: View {
                 asked += 1
                 if asked == 30 || asked == 60 { menuTree() }
             } while cover.covered && !Task.isCancelled
-            menuEvent("let go \(!Task.isCancelled) drawn \(menuDrawn)")
+            menuEvent("let go \(!Task.isCancelled) copies \(UIPasteboard.general.changeCount) drawn \(menuDrawn)")
             if !Task.isCancelled { held = nil }
         }
     }
