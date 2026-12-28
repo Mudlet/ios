@@ -45,6 +45,7 @@ private final class HostedConsole {
         /// Whether this game shows, rather than another in its place
         var shown = true
         var searchFound: Int?
+        var caret = false
     }
 
     private struct Screen: View {
@@ -60,7 +61,7 @@ private final class HostedConsole {
                 ConsoleView(
                     game: context.game, place: context.kept.place, atBottom: $atBottom, searchFound: space.searchFound,
                     searchSteps: space.searchFound ?? 0,
-                    lineActions: ConsoleLineActions(search: endSearch)
+                    lineActions: ConsoleLineActions(search: endSearch), caret: space.caret
                 )
                 .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: bar) }
                 .padding(.vertical, 100)
@@ -78,7 +79,7 @@ private final class HostedConsole {
     private let context: UITestScreens.Context
     private let space = Space()
     private let frames = Frames()
-    private let finger = UITouch()
+    private let fingers = [UITouch(), UITouch()]
 
     /// height is the window's, the screen's by default; bar is that of one over the console's top, under which it scrolls
     init(height: CGFloat? = nil, bar: CGFloat = 0) async throws {
@@ -262,15 +263,19 @@ private final class HostedConsole {
         return top
     }
 
-    /// A finger goes down on the text, or up
-    func touch(_ down: Bool) throws {
+    /// A finger goes down on the text, or up; the second is a pinch's
+    func touch(_ down: Bool, second: Bool = false) throws {
         let watch = try #require(Self.touchWatch(in: window), "nothing looks out for a finger")
+        let finger = fingers[second ? 1 : 0]
         if down {
             watch.touchesBegan([finger], with: UIEvent())
         } else {
             watch.touchesEnded([finger], with: UIEvent())
         }
     }
+
+    /// The text's caret has the keys, on the newest line
+    func giveTheTextTheCaret() { space.caret = true }
 
     /// Something opens over the console, as a line's menu does, or closes
     func cover(_ covered: Bool) async throws {
@@ -547,9 +552,10 @@ struct ConsoleFollowTests {
     }
 
     // In a fight the line pressed would otherwise be gone before its menu opens
-    @Test func theTextHoldsStillUnderAFingerAndWhatItOpens() async throws {
+    @Test(arguments: [false, true]) func theTextHoldsStillUnderAFingerAndWhatItOpens(caret: Bool) async throws {
         let console = try await HostedConsole()
         defer { console.close() }
+        if caret { console.giveTheTextTheCaret() }
         console.fight(0..<10_000)
         let top = try #require(try await topSettled(console))
         try console.touch(true)
@@ -562,6 +568,30 @@ struct ConsoleFollowTests {
         #expect(console.following)
         try await console.cover(false)
         try await until("the newest line is not gone to") { (console.top ?? 0) > top + 150 }
+        let below = try await console.belowTheView()
+        #expect(abs(below) < 1, "\(below) pt from the end")
+    }
+
+    @Test func theLinesThatCameUnderAFingerAreNewOnceItScrolls() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<1000)
+        _ = try await console.settled()
+        try console.touch(true)
+        try await console.shown()
+        console.fight(1000..<1040)
+        try await console.scrollUp(by: 400)
+        #expect(console.unseen == 40)
+    }
+
+    @Test func thePinchOfTheTextKeepsTheNewestLineInView() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<1000)
+        _ = try await console.settled()
+        try console.touch(true)
+        try console.touch(true, second: true)
+        console.enlargeText()
         let below = try await console.belowTheView()
         #expect(abs(below) < 1, "\(below) pt from the end")
     }
