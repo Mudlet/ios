@@ -344,7 +344,10 @@ struct ConsoleView: View {
             // A search as the scroll slowed down
             guard sought == nil else { return }
             setFollowing(Self.atBottom(geometry))
-            if following { scrollToNewest(proxy) }
+            if following {
+                scrollToNewest(proxy)
+                if caret && caretAt == nil { readLine = caretLine }
+            }
             // Further than a page of VoiceOver's or a keyboard's: a tap on the clock
             let far = laidOut.animatedFrom - geometry.contentOffset.y > 1.5 * consoleSize.height
             settle(toStart: old == .animating && far)
