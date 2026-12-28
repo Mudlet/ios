@@ -597,6 +597,8 @@ struct ConsoleFollowTests {
     }
 
     @Test func theLinesThatComeAsAFingerLandsAreNotShownUnderIt() async throws {
+        probeHold = 1
+        defer { probeHold = 0 }
         let console = try await HostedConsole()
         defer { console.close() }
         console.fight(0..<1000)

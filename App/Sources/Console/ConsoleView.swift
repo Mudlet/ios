@@ -788,7 +788,7 @@ struct ConsoleView: View {
     /// text that changes, as one does many times in a fight before the menu would come
     private var shown: Shown {
         if let held { return held }
-        guard isTouchNew, let to = laidOut.drawnTo else {
+        guard isTouchNew, probeHold != 1, let to = laidOut.drawnTo else {
             return Shown(lines: game.lines, tail: game.tailLine, added: game.linesAdded, rewrites: game.rewrites)
         }
         let lines = Array(game.lines[..<LineBlocks.place(of: to.added, in: game.lines)])
@@ -797,7 +797,7 @@ struct ConsoleView: View {
 
     /// Whether a finger came down since the text was last drawn: the lines that came with it would change the text under
     /// it. One that catches a scroll slowing down scrolls at once.
-    private var isTouchNew: Bool { place.touched && !laidOut.touched && laidOut.phase != .interacting }
+    private var isTouchNew: Bool { probeHold != 0 && place.touched && !laidOut.touched && laidOut.phase != .interacting }
 
     private func touched(_ down: Bool) {
         laidOut.lifted?.cancel()
@@ -1150,3 +1150,6 @@ private struct WheelRoom: Equatable {
         return room
     }
 }
+
+/// Probe, never to merge: 0 for no hold, 1 for one of the text as it is once the view hears of the finger
+@MainActor var probeHold = 0
