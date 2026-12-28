@@ -1442,6 +1442,15 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   front.
 - Each status of a game is observed by itself (`GameStatuses`), as some change with every prompt: the game screen reads
   the console's colours, and as one dictionary it was made again, toolbar and all, for each change of the lag.
+- The main console keeps lines by the ten thousand, so nothing a line from the game does may cost as many: `ConsoleView`
+  reads the game once and gives each line's `ConsoleRow` what it shows, and a row is equal, and left alone, while that
+  is. A row that reads the game itself observes it by itself, and one more line then updates them all
+  (`ConsoleDrawingTests`). Only the lines within two screens of the view are drawn, in blocks of ten, and the newest;
+  empty space stands in for the others (`LineBlocks`). A lazy stack goes through every line it has for each that comes,
+  and guesses again how high those not drawn are, which moved the text being read. `LineBlocks` keeps those heights
+  itself: guessed from the characters (`LineWrap`) until a block is drawn, then as drawn. What changes above the view, a
+  guess put right or the oldest lines gone, it makes up for with space above the first line, taken away again between
+  scrolls (`ConsoleView.settle`).
 - The game screen (`App/Sources/Game/GameView.swift`) shows the main console (`ConsoleView`) and sends the input
   line, masked while the game hides input (`sendHidden`). The up and down arrows of a hardware keyboard walk the input
   history (MudletCore's `HistoryPosition`), newest first, and back to what was being typed. The title holds the game's

@@ -73,7 +73,7 @@ struct ConsoleMouseDrag: UIGestureRecognizerRepresentable {
 struct MouseSelection {
     /// How far down the text is scrolled, and its first line, from which that counts
     struct ScrolledTo {
-        let offset: Double
+        var offset: Double
         let first: Int?
     }
 
