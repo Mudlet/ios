@@ -14,6 +14,18 @@ private struct MapOverText: View {
         /// Too narrow for a map beside the text, on an iPad too
         var width = 380.0
         var besideText = true
+        var behindText = false
+        /// Whether the console has been told that it is seen, each time it was told
+        @ObservationIgnored var seen: [Bool] = []
+    }
+
+    private struct ToldText: View {
+        let shown: Shown
+        @Environment(\.consoleSeen) private var isSeen
+
+        var body: some View {
+            Text(verbatim: "The game's text").onChange(of: isSeen, initial: true) { shown.seen.append(isSeen) }
+        }
     }
 
     /// Kept with the screen: the fake engine does not keep its game, which gives the map its frames
@@ -23,11 +35,11 @@ private struct MapOverText: View {
 
     var body: some View {
         GameMapLayers(
-            model: context.game.mapModel, foreground: 0xFFFFFF, background: 0, behindText: false, inCorner: true,
-            besideText: shown.besideText,
+            model: context.game.mapModel, foreground: 0xFFFFFF, background: 0, behindText: shown.behindText,
+            inCorner: true, besideText: shown.besideText,
             scriptMapper: false, scriptMapperDrawn: false, placement: $shown.placement, window: window, hideCorner: {}
         ) {
-            Text(verbatim: "The game's text")
+            ToldText(shown: shown)
         }
         .frame(width: shown.width)
     }
@@ -200,6 +212,21 @@ struct MapTests {
             shown.placement = MapPlacement()
             try await until("the closed map does not follow the player") { model.mover.following }
             #expect(model.rooms.room == nil)
+        }
+    }
+
+    @MainActor @Test func theTextIsNotSeenWithAMapInFrontOfItUnlessItShowsThrough() async throws {
+        let context = try contextWithAMap()
+        let shown = MapOverText.Shown()
+        let screen = MapOverText(context: context, shown: shown)
+        _ = try await ScreenHost.show(screen, .plain, ready: "Zoom in on the map") { _ in
+            #expect(shown.seen.last == false)
+            shown.behindText = true
+            try await until("the text behind the map is not seen") { shown.seen.last == true }
+            shown.behindText = false
+            try await until("the text under the map is seen") { shown.seen.last == false }
+            shown.placement = MapPlacement()
+            try await until("the text is not seen once the map is closed") { shown.seen.last == true }
         }
     }
 
@@ -524,5 +551,38 @@ struct MapTransferNoticeTests {
         try await load("")
         try await Task.sleep(for: .seconds(7))
         #expect(model.files.ended?.outcome == .failed(.engine("the file is empty")))
+    }
+}
+
+// Of that suite, as `ScreenHost`'s others
+extension ScreenChecksTests {
+    @Test func theGameScreenLaysOutNoLineUnderAMapInFront() async throws {
+        let context = try ScreenHost.context()
+        for _ in 0..<100 { context.game.line("Before the map", runs: [], isPrompt: false, time: 0, lineId: 0) }
+        context.kept.map.placement.inFront = true
+        let screen = NavigationStack {
+            GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
+        }
+        .environment(context.engine)
+        _ = try await ScreenHost.show(screen, .plain) { _ in
+            let console = try #require(Self.tallestScrollView())
+            let height = console.contentSize.height
+            try #require(height > 1_000, "no hundred lines")
+            for _ in 0..<100 { context.game.line("Under the map", runs: [], isPrompt: false, time: 0, lineId: 0) }
+            try await Task.sleep(for: .milliseconds(500))
+            #expect(console.contentSize.height == height)
+            context.kept.map.placement.inFront = false
+            try await until("the text did not go on") { console.contentSize.height > height * 1.5 }
+        }
+    }
+
+    private static func tallestScrollView() -> UIScrollView? {
+        func scrolls(in view: UIView) -> [UIScrollView] {
+            ((view as? UIScrollView).map { [$0] } ?? []) + view.subviews.flatMap { scrolls(in: $0) }
+        }
+        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+        // The screen's own, as the app's list of games in the window under it is higher
+        guard let window = windows.first(where: \.isKeyWindow) else { return nil }
+        return scrolls(in: window).max { $0.contentSize.height < $1.contentSize.height }
     }
 }
