@@ -397,8 +397,12 @@ struct ConsoleView: View {
 
     /// Another scroll may take the place of settle's and leave the view where it was, which it then does not report
     private func settledNowhere(from offset: Double) async {
-        try? await Task.sleep(for: .milliseconds(100))
-        guard laidOut.settledFrom == offset else { return }
+        // Several waits, not a long one: a busy main thread may come to the end of one before it lays out the text, and
+        // does so between two
+        for _ in 0..<5 {
+            try? await Task.sleep(for: .milliseconds(20))
+            guard laidOut.settledFrom == offset else { return }
+        }
         wheelRoom = wheelRoom?.movedTo(laidOut.reported)
         endSettling()
         drawNear()
