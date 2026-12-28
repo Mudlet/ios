@@ -427,6 +427,24 @@ struct ConsoleFollowTests {
         #expect(try #require(console.firstKept) > first, "none have gone")
     }
 
+    // A low view, so that the lines that go at once are more than it draws above what shows
+    @Test func theOldestLinesGoAsTheNextComeWithoutMovingSomeoneNearTheEnd() async throws {
+        let console = try await HostedConsole(height: 500)
+        defer { console.close() }
+        console.fight(0..<10_040)
+        _ = try await console.settled()
+        try await console.scrollUp(by: 400)
+        let top = try #require(try await topSettled(console))
+        let first = try #require(console.firstKept)
+        for number in 10_040..<10_160 {
+            console.fight(number..<number + 1)
+            if number % 5 == 0 { try await console.shown() }
+        }
+        #expect(try await topSettled(console) == top)
+        #expect(!console.following)
+        #expect(try #require(console.firstKept) >= first + 100, "too few have gone")
+    }
+
     @Test func theOldestLinesGoWithoutMovingAMatch() async throws {
         let console = try await HostedConsole()
         defer { console.close() }
