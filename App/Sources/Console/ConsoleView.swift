@@ -196,6 +196,7 @@ struct ConsoleView: View {
             .onScrollPhaseChange { old, new, context in
                 // A touch's, VoiceOver's or a keyboard's scroll, which animate, as the app's own scrolls do not
                 let moving: [ScrollPhase] = [.interacting, .decelerating, .animating]
+                laidOut.touched = new == .tracking
                 // A finger that catches a scroll slowing down too
                 if new == .interacting { leaveSought() }
                 if moving.contains(new) && !moving.contains(old) {
@@ -209,6 +210,8 @@ struct ConsoleView: View {
                     guard sought == nil else { return }
                     setFollowing(Self.atBottom(context.geometry))
                     if following { scrollToNewest(proxy) }
+                    settle()
+                } else if new == .idle {
                     settle()
                 }
             }
@@ -309,9 +312,10 @@ struct ConsoleView: View {
             ForEach(drawn) { block in
                 ConsoleBlock(lines: block.lines, rewrites: game.rewrites, rows: rows)
                     .equatable()
-                    // With wraps, as a height once more the same is not what the block was taken to have since
+                    // With what it is of, as a height once more the same is not what the block was taken to have since
                     .onGeometryChange(for: BlockHeight.self) {
-                        BlockHeight(height: $0.size.height, wraps: wraps)
+                        [last = block.lines.last?.id, count = block.lines.count] in
+                        BlockHeight(height: $0.size.height, wraps: wraps, last: last, count: count)
                     } action: {
                         if laidOut.drew(block.id, height: $0.height, following: following) { moves += 1 }
                     }
@@ -351,9 +355,10 @@ struct ConsoleView: View {
     /// Takes away the empty space above the first line once the player is near it. Not under a finger or an animated
     /// scroll, which it would end.
     private func settle() {
-        guard !following, !playerScrolling, let room = wheelRoom,
+        guard !following, !playerScrolling, !laidOut.touched, let room = wheelRoom,
             let there = laidOut.blocks.settle(
-                offset: room.offset, height: consoleSize.height, near: 4 * consoleSize.height)
+                offset: room.offset, start: room.ends.lowerBound, height: consoleSize.height,
+                near: 4 * consoleSize.height)
         else { return }
         wheelRoom = room.movedTo(there)
         laidOut.moved(by: there - room.offset)
@@ -669,7 +674,10 @@ struct ConsoleView: View {
             } else if let top = laidOut.blocks.top(ofLine: sought.line) {
                 let above = (sought.anchor?.y ?? 0.5) * consoleSize.height
                 Self.still {
-                    scroll.scrollTo(y: max(min(top - above, laidOut.blocks.bottom - consoleSize.height), 0))
+                    scroll.scrollTo(
+                        y: max(
+                            min(top - above, laidOut.blocks.bottom - consoleSize.height),
+                            wheelRoom?.ends.lowerBound ?? 0))
                 }
             }
             guard (try? await Task.sleep(for: .milliseconds(50))) != nil, self.sought == sought else { return }
@@ -772,6 +780,8 @@ private final class LaidOut {
     private var held: Set<Int> = []
     /// How far down the text is scrolled
     var offset: CGFloat = 0
+    /// Whether a finger is on the text that has not scrolled it yet
+    var touched = false
     /// The line at the view's top, by its id
     var top: Int?
     /// The whole lines in view, by their ids
@@ -843,10 +853,12 @@ private final class LaidOut {
     func draws(_ line: Int) -> Bool { drawnBlocks.contains(LineBlocks.block(of: line)) }
 }
 
-/// A block's height as drawn, with how often the heights had been taken anew by then
+/// A block's height as drawn, with how often the heights had been taken anew by then, its last line and how many it has
 private struct BlockHeight: Equatable {
     let height: CGFloat
     let wraps: Int
+    let last: Int?
+    let count: Int
 }
 
 /// Whether a console's view shows its text's end, how tall its text is and how far down it shows
