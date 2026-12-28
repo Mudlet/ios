@@ -215,6 +215,23 @@
                     }
                     .environment(context.engine))
             },
+            "dockedMapper": { context in
+                // The map openMapWidget() docks, a page to open over the game's text
+                if let fake = context.game.engine as? FakeEngine, context.game.scriptWindows.state.windows.isEmpty {
+                    fake.play(
+                        .windows([
+                            ScriptWindowInfo(
+                                name: "mapper", kind: WindowKind.mapper,
+                                geometry: Rect(x: 0, y: 0, width: 800, height: 600), visible: true, shown: true,
+                                inDock: true)
+                        ]))
+                }
+                return AnyView(
+                    NavigationStack {
+                        GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
+                    }
+                    .environment(context.engine))
+            },
             "scriptLabels": { context in
                 // A script's labels: a small button, a menu of three, one with a link, and two in a scroll box. The
                 // game's text says what each is sent, but for a pointer's moving over it

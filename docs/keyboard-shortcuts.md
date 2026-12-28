@@ -79,7 +79,7 @@ to the app though ⌘H is its own; on a Mac, Simulator.app has it too, for Devic
 | ⌘S | Save | profile editor |
 | ⌘−, ⌘= | Zoom the map out and in | map (map lane) |
 | ⌘F | Find a room, with the map in front of the text | map (map lane) |
-| ⌥⌘F | Find a room, with the map beside the text, whose search has ⌘F there, unless the profile binds ⌥⌘F | map (map lane) |
+| ⌥⌘F | Find a room, with the map beside the text, or a script's on a page of the dock, as the text's search has ⌘F there, unless the profile binds ⌥⌘F | map (map lane) |
 | Return, ↓ | From the search for a room to the first found | map (map lane) |
 | ⌘L | Follow the player again, once the map was moved away | map (map lane) |
 | Return, Esc | A sheet's default and cancel buttons, where it has them, and Esc a map file's Cancel | sheets, a map file's progress |
