@@ -797,7 +797,7 @@ struct ConsoleView: View {
 
     /// Whether a finger came down since the text was last drawn: the lines that came with it would change the text under
     /// it. One that catches a scroll slowing down scrolls at once.
-    private var isTouchNew: Bool { place.touched && !laidOut.touched && laidOut.phase != .interacting }
+    private var isTouchNew: Bool { false }
 
     private func touched(_ down: Bool) {
         laidOut.lifted?.cancel()
