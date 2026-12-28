@@ -650,7 +650,9 @@ struct ConsoleView: View {
     private func draws(_ line: Int) -> Bool { line == game.tailLine?.id || laidOut.draws(line) }
 
     private func seek(_ line: Int, anchor: UnitPoint?) {
-        sought = Sought(line: line, anchor: anchor, fromEnd: placed && laidOut.atBottom)
+        // Of the first of several searches one right after the other
+        let fromEnd = sought?.fromEnd ?? (placed && laidOut.atBottom)
+        sought = Sought(line: line, anchor: anchor, fromEnd: fromEnd)
         seeks += 1
     }
 

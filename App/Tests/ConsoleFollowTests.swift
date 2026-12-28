@@ -344,6 +344,9 @@ struct ConsoleFollowTests {
         console.unevenLines(600)
         let top = try await topSettled(console)
         console.find(598)
+        // Another before the view has come to rest at the first
+        try await Task.sleep(for: .milliseconds(20))
+        console.find(597)
         #expect(try await topSettled(console) == top)
         #expect(!console.following)
         console.unevenLines(20)
