@@ -786,7 +786,12 @@ struct ConsoleView: View {
         }
         laidOut.lifted = Task {
             // UIKit tells no one that a menu closes, so it is asked
-            repeat { try? await Task.sleep(for: .milliseconds(100)) } while cover.covered && !Task.isCancelled
+            var asked = 0
+            repeat {
+                try? await Task.sleep(for: .milliseconds(100))
+                asked += 1
+                if asked == 30 || asked == 60 { menuTree() }
+            } while cover.covered && !Task.isCancelled
             menuEvent("let go \(!Task.isCancelled) drawn \(menuDrawn)")
             if !Task.isCancelled { held = nil }
         }
@@ -1148,4 +1153,24 @@ private struct MenuProbeSelection: ViewModifier {
             content.textSelection(.enabled)
         }
     }
+}
+
+@MainActor private func menuTree() {
+    let root = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
+    var said = "TREE "
+    func tell(_ view: UIView, _ depth: Int) {
+        let t = view.transform
+        let p = view.layer.presentation()?.frame ?? .null
+        let odd = !t.isIdentity || !CATransform3DIsIdentity(view.layer.sublayerTransform)
+        let ax = view.isAccessibilityElement || view is UILabel || view is UICollectionViewCell
+        if odd || ax || depth < 4 {
+            said += "[\(depth) \(type(of: view)) f\(view.frame) p\(p) t\(t.a),\(t.d) ax\(ax ? "\(view.accessibilityFrame)" : "-") "
+            said += "al\(view.alpha) an\(view.layer.animationKeys() ?? [])] "
+        }
+        for part in view.subviews { tell(part, depth + 1) }
+    }
+    for window in root?.windowScene?.windows ?? [] where window !== root { tell(window, 0) }
+    var top = root?.rootViewController?.presentedViewController
+    while let next = top { tell(next.view, 1); top = next.presentedViewController }
+    menuEvent(said)
 }

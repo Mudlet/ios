@@ -1,45 +1,36 @@
 import XCTest
 
-/// Probe, never to merge: which menu a long press on a line brings up, of ten presses
+/// Probe, never to merge: whether a tap where a line's menu shows Copy line lands, and the menu's views
 final class MenuPressUITests: UITestCase {
-    @MainActor func testFight() throws { try presses(["-uiTestScreen", "gameCaretTabFight"]) }
-    @MainActor func testFightUnselectable() throws {
-        try presses(["-probeSelection", "off", "-uiTestScreen", "gameCaretTabFight"])
-    }
-    @MainActor func testQuiet() throws { try presses(["-uiTestScreen", "gameCaretTabLong"]) }
+    @MainActor func testFight() throws { try press("gameCaretTabFight") }
+    @MainActor func testQuiet() throws { try press("gameCaretTabLong") }
 
     @MainActor
-    private func presses(_ arguments: [String]) throws {
+    private func press(_ screen: String) throws {
         continueAfterFailure = true
         let events = "/tmp/menu-events.txt"
         try? FileManager.default.removeItem(atPath: events)
-        let app = launch(arguments)
+        let app = launch(["-uiTestScreen", screen])
         let console = app.scrollViews.containing(.staticText, identifier: "consoleLine").firstMatch
         XCTAssertTrue(console.waitForExistence(timeout: 60))
         var seen: [String] = []
-        for round in 0..<10 {
+        for round in 0..<4 {
             console.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.6)).press(forDuration: 1)
+            Thread.sleep(forTimeInterval: 4)
             let line = app.buttons["Copy line"]
-            let own = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Copy'")).firstMatch
-            var found = "none"
-            for _ in 0..<6 {
-                if line.exists { found = "line" } else if own.exists { found = "selection" }
-                if found != "none" { break }
-                Thread.sleep(forTimeInterval: 0.5)
-            }
-            let before = found == "line" ? line.frame : .zero
+            seen.append("\(round) menu \(line.exists) \(line.exists ? "\(line.frame)" : "")")
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "menu-\(screen)-\(round)"
+            shot.lifetime = .keepAlways
+            add(shot)
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.43, dy: 0.362)).tap()
             Thread.sleep(forTimeInterval: 2)
-            let after = found == "line" && line.exists ? line.frame : .zero
-            seen.append("\(found) \(before.minY)>\(after.minY)")
-            if found == "line", round % 2 == 0, line.isHittable {
-                line.tap()
-            } else {
-                console.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.95)).tap()
-            }
-            _ = line.waitForNonExistence(timeout: 5)
+            seen.append("after the tap \(line.exists)")
+            let copied = UIPasteboard.general.string ?? "nothing"
+            seen.append("copied \(copied)")
             Thread.sleep(forTimeInterval: 1)
         }
         let told = (try? String(contentsOfFile: events, encoding: .utf8)) ?? "no events"
-        XCTFail("MENUS \(arguments.last ?? ""): \(seen.joined(separator: ", ")) EVENTS \(told)")
+        XCTFail("MENUS \(screen): \(seen.joined(separator: ", ")) EVENTS \(told)")
     }
 }
