@@ -40,6 +40,7 @@ private final class HostedConsole {
     @MainActor @Observable
     final class Space {
         var keyboard: CGFloat = 0
+        var banner = false
         /// Whether this game shows, rather than another in its place
         var shown = true
         var searchFound: Int?
@@ -57,6 +58,7 @@ private final class HostedConsole {
                     searchSteps: space.searchFound ?? 0
                 )
                 .padding(.vertical, 100)
+                .padding(.top, space.banner ? 90 : 0)
                 .padding(.bottom, space.keyboard)
                 .environment(context.engine)
             }
@@ -136,6 +138,22 @@ private final class HostedConsole {
     /// The link's tool tip as the engine last told the console; nil for one not asked about
     func told(_ link: Int) -> String? { context.game.links.info(link)?.tooltip }
 
+    func fight(_ numbers: Range<Int>) {
+        for number in numbers {
+            let text =
+                "You hit the city guard with your steel longsword for \(number % 97) damage."
+                + String(repeating: " Blood runs down the guard's armour.", count: number % 3)
+            context.game.line(
+                text,
+                runs: [
+                    ColorRun(start: 0, length: 8, fg: 2), ColorRun(start: 8, length: 14, fg: 11),
+                    ColorRun(start: 22, length: text.utf16.count - 22, fg: 7),
+                ], isPrompt: false, time: 0, lineId: Int64(number))
+        }
+    }
+
+    func showBanner(_ shown: Bool) { space.banner = shown }
+
     /// The keyboard opens, animated as the system's
     func openKeyboard() { withAnimation(.easeOut(duration: 0.25)) { space.keyboard = 290 } }
 
@@ -195,6 +213,24 @@ struct ConsoleFollowTests {
         console.burst()
         let below = try await console.belowTheView()
         #expect(below < 24, "\(below) pt short")
+    }
+
+    // The game's last words come with the banner, or the game is silent
+    @Test(arguments: [0, 3], [false, true])
+    func theConnectionsBannerLeavesTheNewestLineInView(words: Int, keyboard: Bool) async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<3000)
+        if keyboard { console.openKeyboard() }
+        _ = try await console.settled()
+        for (round, shown) in [true, false, true, false].enumerated() {
+            console.showBanner(shown)
+            let from = 3000 + round * words
+            console.fight(from..<from + words)
+            let below = try await console.belowTheView()
+            #expect(abs(below) < 1, "\(below) pt from the end, the banner \(shown ? "there" : "gone")")
+            #expect(console.following)
+        }
     }
 
     @Test func aGameSwitchedBackToIsWhereThePlayerScrolledBackTo() async throws {
