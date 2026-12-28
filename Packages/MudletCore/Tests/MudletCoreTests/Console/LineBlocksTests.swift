@@ -169,33 +169,6 @@ struct LineBlocksTests {
         #expect(blocks.space == 0)
     }
 
-    // Without it the text would end above the view's foot, and the view be moved to its end
-    @Test mutating func theSpaceStaysWhileAsMuchOfTheTextIsNotBelow() {
-        update(0..<1000)
-        update(200..<1200)
-        let there = blocks.settle(offset: 19_300, height: 600, near: 2400)
-        #expect(there == nil)
-        #expect(blocks.space == 4_000)
-        update(200..<1220)
-        let later = blocks.settle(offset: 19_300, height: 600, near: 2400)
-        #expect(later == nil)
-        update(200..<1230)
-        let atLast = blocks.settle(offset: 19_300, height: 600, near: 2400)
-        #expect(atLast == 15_300)
-    }
-
-    // As a block above turns out lower than it was taken to be
-    @Test mutating func theSpaceStaysNearTheEndOfAShortTextUntilItShows() {
-        update(0..<100)
-        _ = blocks.measured(0, height: 140, above: true)
-        #expect(blocks.space == 60)
-        let nearTheEnd = blocks.settle(offset: 1_360, height: 600, near: 2400)
-        #expect(nearTheEnd == nil)
-        let shown = blocks.settle(offset: 20, height: 600, near: 2400)
-        #expect(shown == 0)
-        #expect(blocks.space == 0)
-    }
-
     @Test mutating func aLineStaysWhereItIsAsAllTheHeightsAreTakenAnew() {
         update(0..<1000)
         let at = blocks.top(ofLine: 503)

@@ -111,6 +111,9 @@ private final class HostedConsole {
 
     func choose(_ font: ConsoleFontChoice) { context.engine.fonts.choose(font) }
 
+    /// The player makes the text half as large
+    func halveText() { context.engine.settings[AppSetting.textSize] /= 2 }
+
     /// A search finds the line, which scrolls to it
     func find(_ line: Int) { space.searchFound = line }
 
@@ -443,6 +446,24 @@ struct ConsoleFollowTests {
         #expect(try await topSettled(console) == top)
         #expect(!console.following)
         #expect(try #require(console.firstKept) >= first + 100, "too few have gone")
+    }
+
+    // The text is then much shorter than how far down it was scrolled
+    @Test func aSmallerTextLeavesSomeoneNearTheEndOfAShortGameThere() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<150)
+        _ = try await console.settled()
+        try await console.scrollUp(by: 1_500)
+        let top = try #require(try await topSettled(console))
+        console.halveText()
+        let now = try #require(try await topSettled(console))
+        #expect(abs(now - top) <= 1, "from line \(top) to \(now)")
+        #expect(!console.following)
+        #expect(try await console.belowTheView() > 100)
+        try await console.scrollToStart()
+        #expect(try await topSettled(console) == console.firstKept)
+        #expect(try await console.settled().contentOffset.y < 1)
     }
 
     @Test func theOldestLinesGoWithoutMovingAMatch() async throws {

@@ -140,10 +140,7 @@ public struct LineBlocks {
     public mutating func settle(
         offset: Double, start: Double = 0, height: Double, near: Double, toStart: Bool = false
     ) -> Double? {
-        // Not while the text that is left would end above the view's foot, or near it, unless the space shows: the text
-        // is laid out before it is scrolled, so the view would be moved to its end
-        let enough = space < 0 || offset + 2 * height <= bottom - space
-        guard space != 0, offset < space || enough && (offset - space < near || abs(space) > near) else { return nil }
+        guard space != 0, offset - space < near || abs(space) > near else { return nil }
         let there = offset <= start && (toStart || -space < height / 2) ? start : max(offset - space, start)
         space = 0
         return there
