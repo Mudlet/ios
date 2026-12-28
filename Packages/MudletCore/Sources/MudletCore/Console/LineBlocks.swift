@@ -135,11 +135,13 @@ public struct LineBlocks {
     /// Takes `space` away where what shows is within `near` of the first line, or above it, or once there is more than
     /// that of it, which a quick scroll would come to, or as much is missing, which one would end before: where to scroll to, which leaves the text where it is; nil where
     /// there is nothing to do. The view is `height` high and scrolls up to
-    /// `start`, below 0 under a bar. A scroll that ended there is one to the first line, though some of it is above by
-    /// less than half a view.
-    public mutating func settle(offset: Double, start: Double = 0, height: Double, near: Double) -> Double? {
+    /// `start`, below 0 under a bar. A scroll that ended there is one to the first line if it was made `toStart`,
+    /// or only less than half a view of the text is above.
+    public mutating func settle(
+        offset: Double, start: Double = 0, height: Double, near: Double, toStart: Bool = false
+    ) -> Double? {
         guard space != 0, offset - space < near || abs(space) > near else { return nil }
-        let there = offset <= start && -space < height / 2 ? start : max(offset - space, start)
+        let there = offset <= start && (toStart || -space < height / 2) ? start : max(offset - space, start)
         space = 0
         return there
     }
