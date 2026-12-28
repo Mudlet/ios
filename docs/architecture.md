@@ -1975,21 +1975,21 @@ not the title, as a toolbar item's overlay is cut to the navigation bar. The UI 
 the notices gallery's stand-in (`-noticesGallery callout`, in debug builds) for the popover.
 
 The game screen's tour (`App/Sources/Notices/GameTour.swift`) is desktop Mudlet's, as Android's `GameTourHost`. The
-detail column's `NavigationStack` (`RootView`) takes `.gameTour(held:)`, over the stack rather than inside it, so that it
-dims and holds the navigation bar too; it is held, as Android's, while the notifications' explanation asks first, and
+detail column's `NavigationStack` (`RootView`) takes `.gameTour(held:)`, over the stack rather than inside it, so that
+it dims and holds the navigation bar too; it is held, as Android's, while the notifications' explanation asks first, and
 while a launch notice holds the callouts. The game screen marks the controls the steps point at with `.tourTarget(_:)`:
-the console, the input line, the scripts button and the menu with Settings. The marks give their frames through the
-environment (`TourTargets`), not an anchor preference, as no preference reaches past a toolbar item to the tour. The
-tour waits too for a game screen to be on screen with nothing it presents over it (`tourScreen(ready:)`), so the
-start screen alone, Help and about, or the settings over the game, never have it start under them. A card per step
-sits at the other end of the screen from the control, which is lit through the dimmed screen; the screen under it takes
-neither touches nor keys, and VoiceOver reads the card alone, moving to each step's title. It shows once
-(`GameTourShown`), the first time a game's screen is up, and again after Help and about's Take a UI tour calls
-`GameTourShown.takeAgain()` and closes, as Android's does: the host reads the key through `@AppStorage`, so it starts
-once the game screen is uncovered, or at the next one opened. From the start screen that brings the game in front up,
-or says that the tour waits for a game. The UI tests hold it back with `-gameTourShown YES`
-(`UITestCase.noGameTour`), but for its own; the notices gallery (`-noticesGallery tour`) keeps a stand-in screen for
-the steps' UI tests.
+the console, the input line, the scripts button and the menu with Settings. The tour asks where each is as it draws a
+step (`TourTargets.frame(of:)`): the view the mark puts behind the control, or, from iOS 26, the title bar's own item,
+as that bar draws a toolbar's buttons itself and SwiftUI does not know where. The tour waits too for a game screen to be
+on screen with nothing it presents over it (`tourScreen(ready:)`), so the start screen alone, Help and about, or the
+settings over the game, never have it start under them. A card per step sits at the other end of the screen from the
+control, which is lit through the dimmed screen; the screen under it takes neither touches nor keys, and VoiceOver reads
+the card alone, moving to each step's title. It shows once (`GameTourShown`), the first time a game's screen is up, and
+again after Help and about's Take a UI tour calls `GameTourShown.takeAgain()` and closes, as Android's does: the host
+reads the key through `@AppStorage`, so it starts once the game screen is uncovered, or at the next one opened. From the
+start screen that brings the game in front up, or says that the tour waits for a game. The UI tests hold it back with
+`-gameTourShown YES` (`UITestCase.noGameTour`), but for its own; the notices gallery (`-noticesGallery tour`) keeps a
+stand-in screen for the steps' UI tests.
 
 That a changed setting waits for the next connection (`App/Sources/Notices/ConnectionNotices.swift`), as Android's
 `SettingsNotices`, is shown by the settings (`SettingsView`, over all its pages and the search) with
