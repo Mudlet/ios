@@ -47,6 +47,9 @@ struct GameView: View {
     @State private var windowsOverConsole: [CGRect] = []
     @State private var scriptMapperDrawn = false
     @State private var mapTakesEscape = false
+    /// An iPad's bar has the window's own controls too, and in its narrowest window iOS leaves the title out for them,
+    /// without a word of it
+    private var titleMayBeLeftOut: Bool { UIDevice.current.userInterfaceIdiom == .pad && sizeClass == .compact }
     private var mapInFront: Bool { map.placement.place(fits: map.fits) == .inFront }
     /// Whether lines of the console are selected, and not under the map in front
     private var selectionShown: Bool { kept.place.selection != nil && !mapInFront }
@@ -88,6 +91,7 @@ struct GameView: View {
     @Environment(\.gameNavigation) private var navigation
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.launchNotices) private var launchNotices
     /// Whether the notice of how the last run ended was up over this game, one the engine restored: its questions wait
     @State private var questionsHeld = false
@@ -291,77 +295,81 @@ struct GameView: View {
             }
             ToolbarItem(placement: .primaryAction) {
                 Menu {
-                    // The title bar's map button too, where a hardware keyboard's menu or VoiceOver reaches it here
-                    Button {
-                        map.placement = map.placement.toggled(fits: map.fits)
-                    } label: {
-                        Label {
-                            Text(.appMapShow)
-                        } icon: {
-                            Image(systemName: "map")
-                        }
-                    }
-                    .accessibilityIdentifier(AccessibilityIDs.gameMenuMap)
-                    Button(action: openSearch) {
-                        Label {
-                            Text(.searchOpen)
-                        } icon: {
-                            Image(systemName: "magnifyingglass")
-                        }
-                    }
-                    Button {
-                        selectingLines = true
-                    } label: {
-                        Label {
-                            Text(.selectLinesOpen)
-                        } icon: {
-                            Image(systemName: "selection.pin.in.out")
-                        }
-                    }
-                    Button {
-                        filesPicking = true
-                    } label: {
-                        Label {
-                            Text(.gameDropFiles)
-                        } icon: {
-                            Image(systemName: "doc.badge.plus")
-                        }
-                    }
-                    Button {
-                        extrasShown = true
-                    } label: {
-                        Label {
-                            Text(.gameExtrasOpen)
-                        } icon: {
-                            Image(systemName: "slider.horizontal.3")
-                        }
-                    }
-                    Button {
-                        game.reconnect(to: profile)
-                    } label: {
-                        Label {
-                            // Which game, as Android's menu says: another may be connected behind it
-                            Text(.gameReconnectTo(game.name))
-                        } icon: {
-                            Image(systemName: "arrow.clockwise")
-                        }
-                    }
-                    Button(role: .destructive) {
-                        game.disconnect()
-                    } label: {
-                        Label {
-                            // As Android's game menu: what it stops while a connect is under way
-                            if case .connecting = game.connectionState {
-                                Text(.gameStopTo(game.name))
-                            } else {
-                                Text(.gameDisconnectFrom(game.name))
+                    Section {
+                        // The title bar's map button too, where a hardware keyboard's menu or VoiceOver reaches it here
+                        Button {
+                            map.placement = map.placement.toggled(fits: map.fits)
+                        } label: {
+                            Label {
+                                Text(.appMapShow)
+                            } icon: {
+                                Image(systemName: "map")
                             }
-                        } icon: {
-                            Image(systemName: "xmark.circle")
                         }
+                        .accessibilityIdentifier(AccessibilityIDs.gameMenuMap)
+                        Button(action: openSearch) {
+                            Label {
+                                Text(.searchOpen)
+                            } icon: {
+                                Image(systemName: "magnifyingglass")
+                            }
+                        }
+                        Button {
+                            selectingLines = true
+                        } label: {
+                            Label {
+                                Text(.selectLinesOpen)
+                            } icon: {
+                                Image(systemName: "selection.pin.in.out")
+                            }
+                        }
+                        Button {
+                            filesPicking = true
+                        } label: {
+                            Label {
+                                Text(.gameDropFiles)
+                            } icon: {
+                                Image(systemName: "doc.badge.plus")
+                            }
+                        }
+                        Button {
+                            extrasShown = true
+                        } label: {
+                            Label {
+                                Text(.gameExtrasOpen)
+                            } icon: {
+                                Image(systemName: "slider.horizontal.3")
+                            }
+                        }
+                        Button {
+                            game.reconnect(to: profile)
+                        } label: {
+                            Label {
+                                // Which game, as Android's menu says: another may be connected behind it
+                                Text(.gameReconnectTo(game.name))
+                            } icon: {
+                                Image(systemName: "arrow.clockwise")
+                            }
+                        }
+                        Button(role: .destructive) {
+                            game.disconnect()
+                        } label: {
+                            Label {
+                                // As Android's game menu: what it stops while a connect is under way
+                                if case .connecting = game.connectionState {
+                                    Text(.gameStopTo(game.name))
+                                } else {
+                                    Text(.gameDisconnectFrom(game.name))
+                                }
+                            } icon: {
+                                Image(systemName: "xmark.circle")
+                            }
+                        }
+                        // Mudlet's retries are stopped by it too, between their attempts
+                        .disabled(!game.connectionState.canDisconnect)
+                    } header: {
+                        if titleMayBeLeftOut { Text(verbatim: game.name) }
                     }
-                    // Mudlet's retries are stopped by it too, between their attempts
-                    .disabled(!game.connectionState.canDisconnect)
                     Section {
                         Button(action: navigation.showGames) {
                             Label {
