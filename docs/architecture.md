@@ -1368,6 +1368,8 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   picked, which then has the room to itself: the button in its corner and Open another game bring the list back.
   With no game shown the list stays, though iPadOS puts it away for a tap beside it.
   The list marks the game in front as selected, for VoiceOver too.
+  An iPad's window has its game's name (`WindowTitle`), which its menu bar's Window menu and the app switcher list it by;
+  the menu bar has no View menu, as the app has nothing for it (`AppDelegate.buildMenu`).
 - The start screen (`App/Sources/Profiles/ProfileListView.swift`, its rows in `StartScreenRows.swift`) is Android's, for
   picking up where the player left off. "My games" has the game in front large, or while none is open the one last
   played (`AppEngine.lastPlayed`, as the engine's order puts a profile only added first too), with Play, and Reconnect
