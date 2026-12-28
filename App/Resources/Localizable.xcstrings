@@ -11312,13 +11312,13 @@
       }
     },
     "profileNameTaken" : {
-      "comment" : "Under the name of a copy or an import that a profile has; %@ is that profile's name",
+      "comment" : "Under the name of a copy or an import, or as a new game is saved, where a profile has that name; %@ is that profile's name",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "There is already a profile named %@. Pick another name: a copy or an import never replaces a profile."
+            "value" : "There is already a profile named %@. Pick another name."
           }
         }
       }
@@ -11354,7 +11354,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Close this game first: it is still saving its profile."
+            "value" : "Close this game first: its profile is saved as it closes."
           }
         }
       }
