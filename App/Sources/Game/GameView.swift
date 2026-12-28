@@ -659,7 +659,8 @@ struct GameView: View {
             game: game, place: kept.place, atBottom: $atBottom, jumpRequests: jumpRequests,
             searchFound: kept.searchFound,
             searchSteps: searchSteps, searchQuery: kept.searching ? kept.search.query : "", padOverText: padOverText,
-            lineActions: ConsoleLineActions(search: openSearch, makeTrigger: makeTrigger),
+            lineActions: ConsoleLineActions(
+                search: openSearch, makeTrigger: makeTrigger, copySelection: { copyRequests += 1 }),
             caret: caret, onCaretLeft: leaveCaret)
     }
 
