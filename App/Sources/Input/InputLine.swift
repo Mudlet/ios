@@ -76,6 +76,9 @@ struct InputLine: View {
     var onCopyConsole: (() -> Void)?
     var onSelectAllLines: (() -> Void)?
     var escapeTaken: () -> Bool = { false }
+    /// Whether the field that takes the other's place, as the game starts or stops hiding what is typed, takes the focus
+    /// that one had: not under a screen, which the keyboard would come up over
+    var passesFocusOn: () -> Bool = { true }
     var historyKey = true
     /// One of its fields took the keyboard's focus, or none has it any more
     var onFocused: (Bool) -> Void = { _ in }
@@ -113,7 +116,7 @@ struct InputLine: View {
                 beforeHidden = nil
                 if before.text == text { typed.selection = before.selection }
             }
-            if hadFocus {
+            if hadFocus, passesFocusOn() {
                 if hidden { secretFocused = true } else { takeFocus() }
             }
         }

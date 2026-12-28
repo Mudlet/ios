@@ -419,6 +419,25 @@ final class ScreensUITests: UITestCase {
         try checkScreen(uiTestScreen: "certificateOthers", ready: "Certificate not trusted")
     }
 
+    // The password's field takes the input line's place under them, with the focus the line had
+    @MainActor
+    func testTheKeyboardStaysDownWhileTheSettingsAreOverAGameThatAsksForAPassword() throws {
+        let app = launch(["-uiTestScreen", "gamePasswordUnderSettings"])
+        let line = app.textFields["Command"]
+        XCTAssertTrue(line.waitForExistence(timeout: 30))
+        line.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10))
+        app.buttons["Game"].tap()
+        app.buttons["Settings"].tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 4))
+        XCTAssertFalse(app.keyboards.firstMatch.waitForExistence(timeout: 12), "the keyboard is over the settings")
+        screenshot(app, named: "settings-over-a-password")
+        app.buttons["Close"].firstMatch.tap()
+        XCTAssertTrue(app.secureTextFields.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "the line has the keyboard again")
+    }
+
     @MainActor
     func testGameSettingsOpenTheGamesSecurityPageAtIgnoreAll() throws {
         let app = launch(["-uiTestScreen", "gameRefusedCertificate"])
