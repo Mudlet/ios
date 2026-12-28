@@ -71,9 +71,18 @@ struct ConsoleView: View {
     @State private var caretMenu = false
     @State private var caretMenuLeaves = false
     @AccessibilityFocusState private var readLine: Int?
-    // A finger is on the text, or what its press opened is still open
-    @State private var held = false
+    // The text as a finger came down on it, until that is up again and what it opened has closed
+    @State private var held: Shown?
     @State private var cover = CoverProbe()
+
+    /// The text the view shows
+    private struct Shown {
+        let lines: [ConsoleLine]
+        /// The line still being written
+        let tail: ConsoleLine?
+        /// `GameSession.linesAdded` and `rewrites`
+        let added, rewrites: Int
+    }
 
     /// A line to scroll to, and where in the view it goes; nil for as little a scroll as shows it
     private struct Sought: Equatable {
@@ -134,7 +143,9 @@ struct ConsoleView: View {
                 ConsoleWheelScroll { notches, shift, control in turned(notches, shift: shift, control: control) }
             )
             .coordinateSpace(.named(Self.space))
-            .gesture(ConsoleTouch { touched($0) })
+            .gesture(ConsoleTouch { place.touched = $0 })
+            .onChange(of: place.touched) { touched(place.touched) }
+            .onDisappear { place.touched = false }
             .coverProbe(cover)
             .gesture(
                 ConsoleMouseDrag(width: consoleSize.width, onPress: { laidOut.pressedAt = scrolledTo }) {
@@ -142,6 +153,7 @@ struct ConsoleView: View {
                     if state == .began {
                         laidOut.drag = MouseSelection(from: from, to: to, pressedAt: laidOut.pressedAt)
                         dragging = true
+                        held = nil
                         drags += 1
                     } else {
                         laidOut.drag?.to = to
@@ -184,10 +196,10 @@ struct ConsoleView: View {
                 leaveSought()
                 // The last line is followed as new ones come; a line above it stays in view
                 setFollowing(caretAt == nil)
-                if caretAt != nil || !held { follow(caretLine, proxy) }
+                follow(caretLine, proxy)
             }
             // The oldest lines went, which may have the space they leave show
-            .onChange(of: game.lines.first?.id) { settle() }
+            .onChange(of: shown.lines.first?.id) { settle() }
             .onChange(of: caretFocused) { wasFocused, focused in
                 // The line's menu takes the focus while it shows
                 if caret && wasFocused && !focused && !caretMenu { onCaretLeft(nil) }
@@ -240,16 +252,10 @@ struct ConsoleView: View {
             .simultaneousGesture(pinch)
             .modifier(ConsoleLinkTaps(place: place, links: game.links, unsentLinks: unsentLinks))
             // By the lines added, not those kept: once the oldest are dropped as new ones come, the count kept stays
-            .onChange(of: game.linesAdded) {
-                if goesOn { scrollToNewest(proxy) }
+            .onChange(of: shown.added) {
+                if following { scrollToNewest(proxy) }
             }
-            .onChange(of: held) {
-                if goesOn {
-                    if caret, let caretLine { follow(caretLine, proxy) }
-                    scrollToNewest(proxy)
-                }
-                settle()
-            }
+            .onChange(of: held == nil) { settle() }
     }
 
     @ViewBuilder
@@ -273,6 +279,7 @@ struct ConsoleView: View {
     }
 
     private func cleared() {
+        held = nil
         laidOut.caretAhead = nil
         laidOut.drag = nil
         laidOut.drawn = [:]
@@ -295,7 +302,7 @@ struct ConsoleView: View {
             // A drag of the mouse that scrolls up is within the slack at first, and the view on its way to the caret says
             // once more that it is at the end
             if !dragging, laidOut.caretAhead == nil { setFollowing(true) }
-        } else if goesOn {
+        } else if following {
             // New lines, a keyboard or a pinch moved the bottom: still followed
             scrollToNewest(proxy)
         }
@@ -315,6 +322,7 @@ struct ConsoleView: View {
             leaveSought()
             placed = true
             setFollowing(false)
+            held = nil
         } else if new == .idle && playerScrolling {
             playerScrolling = false
             stayedPut()
@@ -365,6 +373,7 @@ struct ConsoleView: View {
             .onChange(of: jumpRequests) { jumpToNewest(proxy) }
             .onChange(of: searchSteps) {
                 guard let searchFound else { return }
+                held = nil
                 setFollowing(false)
                 seek(searchFound, anchor: .center)
                 // Where to come back to, should the game be left before the view gets there
@@ -381,19 +390,19 @@ struct ConsoleView: View {
     private func text(_ rows: ConsoleRows) -> some View {
         let _ = moves
         let drawn = laidOut.blocks(
-            of: game.lines, near: near, newest: following ? (screen?.rows ?? 0) + 1 : 1,
-            kept: [readLine, rows.look.caret], wrap: wrap, following: goesOn)
+            of: shown.lines, near: near, newest: following ? (screen?.rows ?? 0) + 1 : 1,
+            kept: [readLine, rows.look.caret], wrap: wrap, following: following)
         let wraps = laidOut.wraps
         return VStack(alignment: .leading, spacing: 0) {
             ForEach(drawn) { block in
-                ConsoleBlock(lines: block.lines, rewrites: game.rewrites, rows: rows)
+                ConsoleBlock(lines: block.lines, rewrites: shown.rewrites, rows: rows)
                     .equatable()
                     // With what it is of, as a height once more the same is not what the block was taken to have since
                     .onGeometryChange(for: BlockHeight.self) {
                         [last = block.lines.last?.id, count = block.lines.count] in
                         BlockHeight(height: $0.size.height, wraps: wraps, last: last, count: count)
                     } action: {
-                        if laidOut.drew(block.id, height: $0.height, following: goesOn) {
+                        if laidOut.drew(block.id, height: $0.height, following: following) {
                             moves += 1
                             settle()
                         }
@@ -402,7 +411,7 @@ struct ConsoleView: View {
                     .frame(height: block.held, alignment: .bottom)
                     .padding(.top, block.space)
             }
-            if let tail = game.tailLine {
+            if let tail = shown.tail {
                 rows.row(tail)
                     .equatable()
                     .id(tail.id)
@@ -438,7 +447,7 @@ struct ConsoleView: View {
     private func settle(toStart: Bool = false) {
         let space = laidOut.blocks.space
         // No scroll of a search's reaches lines above the text's top
-        guard !following, !playerScrolling, !held, sought == nil || space < 0, laidOut.settledFrom == nil,
+        guard !following, !playerScrolling, held == nil, sought == nil || space < 0, laidOut.settledFrom == nil,
             let room = wheelRoom, abs(room.offset - laidOut.reported) < 1,
             let there = laidOut.blocks.settle(
                 offset: room.offset, start: room.ends.lowerBound, height: consoleSize.height,
@@ -492,7 +501,7 @@ struct ConsoleView: View {
     /// observe the game by itself, and a change of it would then cost as many updates as there are rows
     private func rows() -> ConsoleRows {
         let links = game.links
-        let (tail, linesAdded) = (game.tailLine?.id, game.linesAdded)
+        let (tail, linesAdded) = (shown.tail?.id, shown.added)
         let look = ConsoleRows.Look(
             colors: colors, links: ObjectIdentifier(links), timeStamps: game.timeStampsShown ? .current : nil,
             blinkText: game.blinkText, searchQuery: searchQuery, selection: dragged ?? place.selection,
@@ -522,13 +531,13 @@ struct ConsoleView: View {
     }
 
     /// The newest line's number, the line still being written counted
-    private var lastNumber: Int64 { Int64(game.tailLine == nil ? game.linesAdded - 1 : game.linesAdded) }
+    private var lastNumber: Int64 { Int64(shown.tail == nil ? shown.added - 1 : shown.added) }
 
     /// The number of the line at y down from the console's top, or of the nearest in view
     private func lineNumber(at y: CGFloat) -> Int64? {
         // A line scrolled away leaves the place it last had
         let drawn = laidOut.drawn.values.filter {
-            laidOut.inView.contains($0.index) || (game.tailLine != nil && $0.index == game.linesAdded)
+            laidOut.inView.contains($0.index) || (shown.tail != nil && $0.index == shown.added)
         }
         return LineSelection.lineUnder(Int(y.rounded()), drawn: drawn.sorted { $0.index < $1.index }).map { Int64($0) }
     }
@@ -541,7 +550,7 @@ struct ConsoleView: View {
     }
 
     private var scrolledTo: MouseSelection.ScrolledTo? {
-        wheelRoom.map { MouseSelection.ScrolledTo(offset: $0.offset, first: game.lines.first?.id) }
+        wheelRoom.map { MouseSelection.ScrolledTo(offset: $0.offset, first: shown.lines.first?.id) }
     }
 
     /// Selects from the line a drag of the mouse began on to the one it is over, each 16 ms until the button is let go,
@@ -580,13 +589,13 @@ struct ConsoleView: View {
     /// The caret's line's text
     private var caretLineText: String? {
         guard let id = caretLine else { return nil }
-        if let tail = game.tailLine, tail.id == id { return tail.text }
-        return game.lines.last { $0.id == id }?.text
+        if let tail = shown.tail, tail.id == id { return tail.text }
+        return shown.lines.last { $0.id == id }?.text
     }
 
     /// The lines the caret moves over, by id, the line still being written last
     private var caretLines: [Int] {
-        game.lines.map(\.id) + (game.tailLine.map { [$0.id] } ?? [])
+        shown.lines.map(\.id) + (shown.tail.map { [$0.id] } ?? [])
     }
 
     /// The caret's line: the last while it has not moved, and once its own is dropped the next one kept after it, the
@@ -628,7 +637,7 @@ struct ConsoleView: View {
     private func follow(_ line: Int, _ proxy: ScrollViewProxy) {
         guard draws(line) else { return seek(line, anchor: nil) }
         // Not for the line still being written, which the view does not name among those it shows
-        if caretAt != nil, line != game.tailLine?.id, !laidOut.inView.contains(line) { laidOut.caretAhead = line }
+        if caretAt != nil, line != shown.tail?.id, !laidOut.inView.contains(line) { laidOut.caretAhead = line }
         proxy.scrollTo(line)
         readLine = line
     }
@@ -749,6 +758,7 @@ struct ConsoleView: View {
     }
 
     private func jumpToNewest(_ proxy: ScrollViewProxy) {
+        held = nil
         placed = true
         sought = nil
         setFollowing(true)
@@ -756,30 +766,30 @@ struct ConsoleView: View {
     }
 
     private var following: Bool { place.following }
-    /// Whether the view goes on with each new line. Not under a finger, nor a line's menu, though the newest is followed:
-    /// in a fight the line pressed would be gone from under the finger before iOS opens its menu, and the menu go with it
-    private var goesOn: Bool { following && !held }
+
+    /// The game's, but for the text under a finger or a line's menu: iOS opens no menu for a line that moves, nor in a
+    /// text that changes, as one does many times in a fight before the menu would come
+    private var shown: Shown {
+        held ?? Shown(lines: game.lines, tail: game.tailLine, added: game.linesAdded, rewrites: game.rewrites)
+    }
 
     private func touched(_ down: Bool) {
         laidOut.lifted?.cancel()
         guard !down else {
-            if !held { place.held(at: game.linesAdded) }
-            held = true
+            held = shown
             return
         }
         laidOut.lifted = Task {
             // UIKit tells no one that a menu closes, so it is asked
             repeat { try? await Task.sleep(for: .milliseconds(100)) } while cover.covered && !Task.isCancelled
-            guard !Task.isCancelled else { return }
-            place.held(at: nil)
-            held = false
+            if !Task.isCancelled { held = nil }
         }
     }
 
     /// The lines that came since the player scrolled back
-    private var unseen: Int { place.unseen(linesAdded: game.linesAdded) }
+    private var unseen: Int { place.unseen(linesAdded: shown.added) }
 
-    private func setFollowing(_ follows: Bool) { place.follow(follows, linesAdded: game.linesAdded) }
+    private func setFollowing(_ follows: Bool) { place.follow(follows, linesAdded: shown.added) }
 
     /// Scrolls a view made for a player scrolled back to the line that was at its top, or the next one kept after it
     private func bringBack(_ proxy: ScrollViewProxy) async {
@@ -788,7 +798,7 @@ struct ConsoleView: View {
             if let top = laidOut.top { place.shows(top: top, clears: game.clears) }
             return
         }
-        guard let top = place.top(clears: game.clears).flatMap({ top in game.lines.first { $0.id >= top } })?.id else {
+        guard let top = place.top(clears: game.clears).flatMap({ top in shown.lines.first { $0.id >= top } })?.id else {
             jumpToNewest(proxy)
             return
         }
@@ -798,7 +808,7 @@ struct ConsoleView: View {
     }
 
     /// The line still being written, which is in no block, always is
-    private func draws(_ line: Int) -> Bool { line == game.tailLine?.id || laidOut.draws(line) }
+    private func draws(_ line: Int) -> Bool { line == shown.tail?.id || laidOut.draws(line) }
 
     /// Another size of the text, or a turn of the phone, leaves the line at the top there only to within its block
     private func keepTop() {
@@ -806,7 +816,7 @@ struct ConsoleView: View {
         // One already on its way there goes on to it for as long as a window's divider is dragged
         var kept = sought?.anchor == .top ? sought?.line : nil
         if placed, sought == nil { kept = laidOut.topBefore ?? laidOut.top }
-        guard let kept, let first = game.lines.first?.id else { return }
+        guard let kept, let first = shown.lines.first?.id else { return }
         // The first of those left once the oldest have been dropped
         let top = max(kept, first)
         seek(top, anchor: .top)
@@ -841,7 +851,7 @@ struct ConsoleView: View {
                 }
             }
             guard (try? await Task.sleep(for: .milliseconds(50))) != nil, self.sought == sought else { return }
-            let shows = laidOut.inView.contains(sought.line) || sought.line == game.tailLine?.id
+            let shows = laidOut.inView.contains(sought.line) || sought.line == shown.tail?.id
             if shows, laidOut.inView == inView { break }
             inView = laidOut.inView
         }
@@ -869,7 +879,7 @@ struct ConsoleView: View {
     }
 
     private func scrollToNewest(_ proxy: ScrollViewProxy) {
-        guard let last = game.tailLine?.id ?? game.lines.last?.id else { return }
+        guard let last = shown.tail?.id ?? shown.lines.last?.id else { return }
         Self.still { proxy.scrollTo(last, anchor: .bottom) }
     }
 
