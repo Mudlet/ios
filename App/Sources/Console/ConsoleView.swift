@@ -151,7 +151,7 @@ struct ConsoleView: View {
             .coordinateSpace(.named(Self.space))
             .gesture(ConsoleTouch { place.touched = $0 })
             .onChange(of: place.touched) { touched(place.touched) }
-            .onDisappear { place.touched = false }
+            .onDisappear { (place.touched, laidOut.touched) = (false, false) }
             .coverProbe(cover)
             .gesture(
                 ConsoleMouseDrag(width: consoleSize.width, onPress: { laidOut.pressedAt = scrolledTo }) {
@@ -287,6 +287,7 @@ struct ConsoleView: View {
 
     private func cleared() {
         held = nil
+        laidOut.drawnTo = nil
         laidOut.caretAhead = nil
         laidOut.drag = nil
         laidOut.drawn = [:]
@@ -401,6 +402,7 @@ struct ConsoleView: View {
     /// drawn are, and again with each change, which moves the text.
     private func text(_ rows: ConsoleRows) -> some View {
         let _ = moves
+        laidOut.drawnTo = LaidOut.DrawnTo(added: shown.added, tail: shown.tail)
         let drawn = laidOut.blocks(
             of: shown.lines, near: near, newest: following ? (screen?.rows ?? 0) + 1 : 1,
             kept: [readLine, rows.look.caret], wrap: wrap, following: following)
@@ -785,16 +787,23 @@ struct ConsoleView: View {
     /// The game's, but for the text under a finger or a line's menu: iOS opens no menu for a line that moves, nor in a
     /// text that changes, as one does many times in a fight before the menu would come
     private var shown: Shown {
-        held ?? Shown(lines: game.lines, tail: game.tailLine, added: game.linesAdded, rewrites: game.rewrites)
+        if let held { return held }
+        guard isTouchNew, let to = laidOut.drawnTo else {
+            return Shown(lines: game.lines, tail: game.tailLine, added: game.linesAdded, rewrites: game.rewrites)
+        }
+        let lines = Array(game.lines[..<LineBlocks.place(of: to.added, in: game.lines)])
+        return Shown(lines: lines, tail: to.tail, added: to.added, rewrites: game.rewrites)
     }
+
+    /// Whether a finger came down since the text was last drawn: the lines that came with it would change the text under
+    /// it. One that catches a scroll slowing down scrolls at once.
+    private var isTouchNew: Bool { place.touched && !laidOut.touched && laidOut.phase != .interacting }
 
     private func touched(_ down: Bool) {
         laidOut.lifted?.cancel()
-        guard !down else {
-            // A finger that catches a scroll slowing down scrolls at once
-            if laidOut.phase != .interacting { held = shown }
-            return
-        }
+        if isTouchNew { held = shown }
+        laidOut.touched = down
+        guard !down else { return }
         laidOut.lifted = Task {
             // UIKit tells no one that a menu closes, so it is asked
             repeat { try? await Task.sleep(for: .milliseconds(100)) } while cover.covered && !Task.isCancelled
@@ -957,6 +966,11 @@ private final class LaidOut {
         let held: CGFloat?
     }
 
+    struct DrawnTo {
+        let added: Int
+        let tail: ConsoleLine?
+    }
+
     /// As the view's state these would be one layout late, which would show as the oldest lines go
     var blocks = LineBlocks()
     private var wrap: Wrap?
@@ -976,6 +990,11 @@ private final class LaidOut {
     /// Where the last animated scroll began
     var animatedFrom: CGFloat = 0
     var phase = ScrollPhase.idle
+    /// The lines added by the time the text was last drawn, and the line still being written then; not the lines, which
+    /// the next one would then copy
+    var drawnTo: DrawnTo?
+    /// Whether the text is held for the finger on it, or let go again
+    var touched = false
     /// Lets the text go on once the finger is up and what it opened has closed
     var lifted: Task<Void, Never>?
     /// The caret's line, by its id, until the view shows it
