@@ -2,6 +2,7 @@ import MudletCore
 import MudletCoreTesting
 import SwiftUI
 import Testing
+import UIKit
 
 @testable import Mudlet
 
@@ -415,6 +416,86 @@ struct ScreenChecksTests {
         #expect(edit.value == (editing ? "1" : "0"))
     }
 
+    // Each field's name stays beside what is in it, and VoiceOver says it once, as the field's own
+    @Test(
+        arguments: [
+            ("mapRoomDetails", ["Name", "Symbol", "Weight"]), ("mapRoomExits", ["Room it leads to"]),
+            ("mapRoomArea", ["Area name"]),
+        ], ScreenHost.Variant.allCases)
+    func aRoomsFieldsKeepTheirNames(_ screen: (name: String, fields: [String]), _ variant: ScreenHost.Variant)
+        async throws
+    {
+        let make = try #require(UITestScreens.screens[screen.name])
+        // Higher than the window, or the largest text's rows below it are not made
+        let sheet = make(try ScreenHost.context()).frame(height: 6000, alignment: .top)
+        let (elements, bounds) = try await ScreenHost.show(sheet, variant, ready: screen.fields[0])
+        for name in screen.fields {
+            let named = elements.filter { $0.label == name }
+            #expect(named.count == 1 && named.allSatisfy(\.textEntry), "\(name): \(elements)")
+            guard variant != .largestText, let field = named.first?.field else { continue }
+            // Its name's room, as a field with none starts at the row's own edge, some 40 points in
+            let before = variant == .plain ? field.minX : bounds.maxX - field.maxX
+            #expect(before > 60, "\(name) beside it: \(field)")
+        }
+    }
+
+    // On a phone as narrow as any: at the largest of the usual sizes a compass's box had no room for "southwest", which
+    // was cut to "southwe…"
+    @Test(arguments: [DynamicTypeSize.large, .xxLarge, .xxxLarge, .accessibility5])
+    func aRoomsWaysAreEachWhole(_ size: DynamicTypeSize) async throws {
+        let make = try #require(UITestScreens.screens["mapRoomExits"])
+        // Higher than the window, or the largest text's rows below it are not made
+        let sheet = make(try ScreenHost.context()).dynamicTypeSize(size).frame(width: 375, height: 3000)
+        let (elements, _) = try await ScreenHost.show(sheet, .plain, ready: "northwest")
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(size))
+        let font = UIFont.preferredFont(forTextStyle: .body, compatibleWith: traits)
+        let none = ", no exit"
+        let ways = elements.filter { $0.label.hasSuffix(none) && $0.traits.contains(.button) }
+        #expect(ways.count == 11, "\(elements)")
+        for way in ways {
+            let word = String(way.label.dropLast(none.count))
+            let width = (word as NSString).size(withAttributes: [.font: font]).width
+            // The box's 4 points on each side, and one for what SwiftUI rounds
+            #expect(way.frame.width >= width + 8 - 1, "\(word), \(width) wide, in \(way.frame)")
+        }
+    }
+
+    // A prompt alone names a field only while it is empty: with text in it, VoiceOver says the text and not what it is
+    @Test(arguments: [SettingsPage.display, .input, .logging])
+    func aSettingsFieldSaysItsName(_ page: SettingsPage) async throws {
+        let context = try ScreenHost.context()
+        let fake = try #require(context.game.engine as? FakeEngine)
+        // The fake takes only the settings it holds
+        fake.configValues[AppSetting.logNameFormat.key] = .string(LogNameFormat.dateAndTime.mudletValue)
+        // The log's name has its field with this alone
+        try context.game.settings.change(AppSetting.logNameFormat, to: .named)
+        // Higher than the window, so that every row is made
+        let screen = NavigationStack { SettingsPageView(page: page, owner: context.game.settings) }
+            .environment(context.engine).frame(height: 4000)
+        try await everyFieldSaysItsName(screen, "\(page)")
+    }
+
+    @Test func aColoursNameSaysWhatItIs() async throws {
+        let make = try #require(UITestScreens.screens["colourDialog"])
+        try await everyFieldSaysItsName(make(try ScreenHost.context()), "the colour dialog")
+    }
+
+    @Test func aScriptWindowsCommandLineSaysItsName() async throws {
+        let session = try ScreenHost.context().game.scriptWindows
+        let screen = VStack {
+            heading
+            WindowCommandLineView(session: session, name: "chat")
+        }
+        try await everyFieldSaysItsName(screen, "the command line")
+    }
+
+    private func everyFieldSaysItsName(_ screen: some View, _ name: String) async throws {
+        let (elements, _) = try await ScreenHost.show(screen, .plain)
+        let fields = elements.filter(\.textEntry)
+        #expect(!fields.isEmpty, "\(name): \(elements)")
+        #expect(!fields.contains { $0.label.isEmpty }, "\(name): \(fields.map { ($0.label, $0.value) })")
+    }
+
     // Each with the start of a label it shows once it has loaded, near its top, and one for the largest text where
     // that one is below the screen: a list makes no rows far below it, and there the report's introduction fills it.
     // What is below the screen is not checked, loaded or not, as the UI tests' audit checks what is on it
@@ -426,7 +507,8 @@ struct ScreenChecksTests {
             ("fontList", "Device default", nil),
             ("switcher", "Open games", nil), ("certificate", "Certificate not trusted", nil),
             ("certificateOthers", "Certificate not trusted", nil), ("selfTest", "Self-test", nil),
-            ("mapFile", "Rooms", nil),
+            ("mapFile", "Rooms", nil), ("mapRoomDetails", "Kitchen", nil), ("mapRoomExits", "Exits of Kitchen", nil),
+            ("mapRoomArea", "Rename the area", nil),
             ("scripts", "Scripts", nil), ("scriptsWorkbench", "Combat", nil), ("scriptsWorkbenchItem", "Lua", nil),
             ("scriptsOnePage", "Triggers", nil), ("scriptsOnePageItem", "You hit", nil),
             ("scriptsRecipes", "Triggers", nil), ("scriptsRecipesItem", "When", nil),
