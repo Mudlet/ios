@@ -383,6 +383,7 @@ struct ConsoleView: View {
         laidOut.moved(by: there - room.offset)
         if abs(there - room.offset) >= 1 {
             laidOut.settledFrom = room.offset
+            Task { await settledNowhere(from: room.offset) }
             // The text is laid out before it is scrolled: shorter by the space above, it may end above the view's foot,
             // which takes the view to the text's end, and that is following it again
             laidOut.settling = max(space, 0)
@@ -392,6 +393,16 @@ struct ConsoleView: View {
             scroll.scrollTo(y: there)
             drawNear()
         }
+    }
+
+    /// Another scroll may take the place of settle's and leave the view where it was, which it then does not report
+    private func settledNowhere(from offset: Double) async {
+        try? await Task.sleep(for: .milliseconds(100))
+        guard laidOut.settledFrom == offset else { return }
+        wheelRoom = wheelRoom?.movedTo(laidOut.reported)
+        endSettling()
+        drawNear()
+        settle()
     }
 
     /// The view has been scrolled, by settle or since: the text ends at its last line again
@@ -626,8 +637,6 @@ struct ConsoleView: View {
         // Kept at once, as a quick turn's next notch may come before the scroll view reports where it went
         wheelRoom = room
         scroll.scrollTo(y: room.offset)
-        // Back to where the view still is, which it then does not report
-        if let from = laidOut.settledFrom, abs(offset - from) < 1 { endSettling() }
     }
 
     /// The console's own colours, where a run sets none; the screen around it keeps the system's, as on Android
