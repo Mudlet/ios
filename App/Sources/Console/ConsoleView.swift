@@ -121,6 +121,7 @@ struct ConsoleView: View {
                 WheelRoom($0)
             } action: { _, room in
                 wheelRoom = room
+                if laidOut.settled(room.offset, end: room.ends.upperBound - Self.bottomSlack) { endSettling() }
                 drawNear()
                 settle()
             }
@@ -222,6 +223,7 @@ struct ConsoleView: View {
                     setFollowing(false)
                 } else if new == .idle && playerScrolling {
                     playerScrolling = false
+                    endSettling()
                     // A search as the scroll slowed down
                     guard sought == nil else { return }
                     setFollowing(Self.atBottom(context.geometry))
@@ -355,6 +357,7 @@ struct ConsoleView: View {
         .textSelection(.enabled)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Self.sidePadding / 2)
+        .padding(.bottom, laidOut.settling)
     }
 
     /// What the rows a line takes go by
@@ -377,6 +380,7 @@ struct ConsoleView: View {
     /// Takes away the empty space above the first line once the player is near it. Not under a finger or an animated
     /// scroll, which it would end. toStart is whether such a scroll to the text's start has just ended.
     private func settle(toStart: Bool = false) {
+        let space = laidOut.blocks.space
         guard !following, !playerScrolling, !laidOut.touched, let room = wheelRoom,
             let there = laidOut.blocks.settle(
                 offset: room.offset, start: room.ends.lowerBound, height: consoleSize.height,
@@ -384,11 +388,25 @@ struct ConsoleView: View {
         else { return }
         wheelRoom = room.movedTo(there)
         laidOut.moved(by: there - room.offset)
+        // The text is laid out before it is scrolled: shorter by the space above, it may end above the view's foot,
+        // which takes the view to the text's end, and that is following it again
+        if space > 0, there < room.offset {
+            laidOut.settling += space
+            laidOut.settledAt = there
+        }
         Self.still {
             moves += 1
             scroll.scrollTo(y: there)
             drawNear()
         }
+    }
+
+    /// The view is where settle scrolled it, or the player has scrolled it since: the text ends at its last line again
+    private func endSettling() {
+        guard laidOut.settling > 0 else { return }
+        laidOut.settling = 0
+        laidOut.settledAt = nil
+        Self.still { moves += 1 }
     }
 
     /// What makes the lines' rows. The game is read here and not in the function, which every row made calls: each would
@@ -710,6 +728,7 @@ struct ConsoleView: View {
         leaveSought()
         // Not before, as VoiceOver finds no line that is not drawn
         if caret, caretLine == sought.line { readLine = sought.line }
+        endSettling()
         // As a player's scroll to the end. A line found in what already showed is not scrolled away by new text
         if laidOut.atBottom, !sought.fromEnd, !caret || caretAt == nil { setFollowing(true) }
         settle()
@@ -803,6 +822,9 @@ private final class LaidOut {
     private var held: Set<Int> = []
     /// How far down the text is scrolled
     var offset: CGFloat = 0
+    /// The empty space below the text until the view is scrolled to settledAt, as much as was taken away above it
+    var settling: CGFloat = 0
+    var settledAt: CGFloat?
     /// Where the last animated scroll began
     var animatedFrom: CGFloat = 0
     /// Whether a finger is on the text that has not scrolled it yet
@@ -831,6 +853,7 @@ private final class LaidOut {
             blocks = LineBlocks()
             (drawnBlocks, held) = ([], [])
         }
+        if following { (settling, settledAt) = (0, nil) }
         let stamp = wrap.stamps ? timeStamp(0).count : 0
         blocks.update(lines, keepingPlace: !following) { line in
             CGFloat(LineWrap.rows(line.text, columns: wrap.columns, stamp: line.time > 0 ? stamp : 0)) * wrap.rowHeight
@@ -874,6 +897,11 @@ private final class LaidOut {
     func moved(by distance: Double) {
         pressedAt?.offset += distance
         drag?.pressedAt?.offset += distance
+    }
+
+    /// Whether the view, scrolled this far of what it can be, is where it was settled, or well within the text anyway
+    func settled(_ offset: CGFloat, end: CGFloat) -> Bool {
+        settledAt.map { abs(offset - $0) < 1 || offset < end - settling } ?? false
     }
 
     func draws(_ line: Int) -> Bool { drawnBlocks.contains(LineBlocks.block(of: line)) }
