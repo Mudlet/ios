@@ -108,7 +108,16 @@ final class ScreensUITests: UITestCase {
 
     // The first lines of a long game are not drawn while the newest show
     @MainActor
-    func testTheCaretGoesToTheFirstLineOfALongGameAndBack() throws {
+    func testTheCaretGoesToTheFirstLineOfALongGameAndBack() throws { try probeCaret() }
+
+    @MainActor
+    func testTheCaretGoesToTheFirstLineAgain() throws { try probeCaret() }
+
+    @MainActor
+    func testTheCaretGoesToTheFirstLineOnceMore() throws { try probeCaret() }
+
+    @MainActor
+    func probeCaret() throws {
         let app = launch(["-uiTestScreen", "gameCaretTabLong", "-probeTrace", "YES"])
         let field = app.textFields["Command"]
         XCTAssertTrue(field.waitForExistence(timeout: 30))

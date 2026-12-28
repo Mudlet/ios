@@ -3,6 +3,8 @@ import SwiftUI
 
 @MainActor var probeSeekAsBefore = false
 @MainActor var probeKeepsNoRoom = false
+@MainActor var probeTopAfter = false
+@MainActor var probeIdleStale = false
 
 /// The main console: the game's lines, then the line still being written, in their colours on the console's own
 /// background (`ConsoleColors.of` status `consoleColors`), each a `ConsoleLineView`. It follows the newest line until
@@ -234,6 +236,12 @@ struct ConsoleView: View {
                 } else if new == .idle && playerScrolling {
                     playerScrolling = false
                     stayedPut()
+                    // Further than the scroll view last said: it says the last step only after this
+                    if !probeIdleStale {
+                        laidOut.reported = context.geometry.contentOffset.y
+                        wheelRoom = WheelRoom(context.geometry)
+                    }
+                    probeTrace("idle at \(context.geometry.contentOffset.y)")
                     // A search as the scroll slowed down
                     guard sought == nil else { return }
                     setFollowing(Self.atBottom(context.geometry))
@@ -250,15 +258,15 @@ struct ConsoleView: View {
             .onScrollTargetVisibilityChange(idType: Int.self, threshold: 0.1) { ids in
                 // None as the view goes, which leaves the place as it was
                 guard let top = ids.min() else { return }
-                laidOut.top = top
+                laidOut.shows(top: top, inView: Set(ids))
                 Self.probeTop = top
-                laidOut.inView = Set(ids)
                 if placed { place.shows(top: top, clears: game.clears) }
             }
             .onGeometryChange(for: CGSize.self) {
                 $0.size
-            } action: {
-                consoleSize = $0
+            } action: { old, new in
+                consoleSize = new
+                if old.width > 0, old.width != new.width { keepTop() }
                 drawNear()
             }
             .task(id: screen) {
@@ -321,12 +329,7 @@ struct ConsoleView: View {
                 placed = false
                 place.shows(top: searchFound, clears: game.clears)
             }
-            // Another size of the text, or a turn of the phone, leaves the line at the top there only to within its block
-            .onChange(of: wrap) {
-                guard !following, placed, !playerScrolling, sought == nil, let top = laidOut.top else { return }
-                seek(top, anchor: .top)
-                placed = false
-            }
+            .onChange(of: wrap) { keepTop() }
             .task(id: seeks) { await goToSought(proxy) }
     }
 
@@ -564,8 +567,10 @@ struct ConsoleView: View {
         for _ in 0..<10 {
             caretFocused = true
             guard (try? await Task.sleep(for: .milliseconds(100))) != nil, !caretMenu else { return nil }
+            probeTrace("focus \(caretFocused)")
             if caretFocused { return true }
         }
+        probeTrace("focus never came")
         return false
     }
 
@@ -586,6 +591,7 @@ struct ConsoleView: View {
     }
 
     private func follow(_ line: Int, _ proxy: ScrollViewProxy) {
+        probeTrace("caret goes to \(line), drawn \(draws(line)) at \(laidOut.blocks.top(ofLine: line) ?? -1)")
         guard draws(line) else { return seek(line, anchor: nil) }
         proxy.scrollTo(line)
         readLine = line
@@ -739,6 +745,16 @@ struct ConsoleView: View {
     /// The line still being written, which is in no block, always is
     private func draws(_ line: Int) -> Bool { line == game.tailLine?.id || laidOut.draws(line) }
 
+    /// Another size of the text, or a turn of the phone, leaves the line at the top there only to within its block
+    private func keepTop() {
+        guard !following, placed, !playerScrolling, sought == nil, let top = probeTopAfter ? laidOut.top : laidOut.topBefore ?? laidOut.top else {
+            return
+        }
+        probeTrace("keepTop \(top) before \(laidOut.topBefore ?? -1) now \(laidOut.top ?? -1)")
+        seek(top, anchor: .top)
+        placed = false
+    }
+
     private func seek(_ line: Int, anchor: UnitPoint?) {
         // Of the first of several searches one right after the other
         let fromEnd = sought?.fromEnd ?? (placed && laidOut.atBottom)
@@ -877,9 +893,12 @@ private final class LaidOut {
     /// Whether a finger is on the text that has not scrolled it yet
     var touched = false
     /// The line at the view's top, by its id
-    var top: Int?
+    private(set) var top: Int?
+    /// The same before the layout that has just given it another: the view tells of the new line first, and only then of
+    /// the width or the text size that put it there
+    private(set) var topBefore: Int?
     /// The whole lines in view, by their ids
-    var inView: Set<Int> = []
+    private(set) var inView: Set<Int> = []
     var atBottom = false
     var drag: MouseSelection?
     /// Where the text was scrolled to as the mouse's button last went down
@@ -938,6 +957,16 @@ private final class LaidOut {
         let above = !following && (held.contains(id.block) || blocks.top(of: id.block + 1) <= offset)
         let moved = blocks.measured(id.block, height: height, above: above)
         return held.remove(id.block) != nil || moved
+    }
+
+    func shows(top: Int, inView: Set<Int>) {
+        if topBefore == nil, let before = self.top {
+            topBefore = before
+            // Once what the same layout has to say has all been said
+            Task { topBefore = nil }
+        }
+        self.top = top
+        self.inView = inView
     }
 
     /// The text is scrolled this much further with nothing in it moved, which a drag of the mouse goes by

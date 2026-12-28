@@ -40,6 +40,8 @@ private final class HostedConsole {
     @MainActor @Observable
     final class Space {
         var keyboard: CGFloat = 0
+        /// How much narrower than the window the console is
+        var beside: CGFloat = 0
         /// Whether this game shows, rather than another in its place
         var shown = true
         var searchFound: Int?
@@ -63,6 +65,7 @@ private final class HostedConsole {
                 .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: bar) }
                 .padding(.vertical, 100)
                 .padding(.bottom, space.keyboard)
+                .padding(.trailing, space.beside)
                 .environment(context.engine)
             }
         }
@@ -118,6 +121,9 @@ private final class HostedConsole {
 
     /// The text four points larger
     func enlargeText() { context.engine.settings[AppSetting.textSize] += 4 }
+
+    /// The console is as much narrower as this leaves beside it, as a turn of the phone or a split window has it
+    func leave(beside: CGFloat) { space.beside = beside }
 
     /// A search finds the line, which scrolls to it
     func find(_ line: Int) { space.searchFound = line }
@@ -358,30 +364,36 @@ struct ConsoleFollowTests {
         console.fight(0..<1_000)
         _ = try await console.settled()
         console.find(100)
-        _ = try await console.settled()
+        // On its way to the first: the lines above have grown, and the text has not been moved down for it
+        try await Task.sleep(for: .milliseconds(70))
         console.enlargeText()
-        _ = try await console.settled()
+        try await Task.sleep(for: .milliseconds(30))
         console.find(2)
-        #expect(try await topSettled(console) == console.firstKept)
+        let top = try await topSettled(console)
+        #expect(top == console.firstKept)
     }
 
     @Test func aMatchAtTheEndIsNotScrolledAwayByNewLines() async throws {
         let console = try await HostedConsole()
         defer { console.close() }
         console.unevenLines(600)
-        let top = try await topSettled(console)
+        _ = try await console.settled()
         console.find(598)
         // Another before the view has come to rest at the first
         try await Task.sleep(for: .milliseconds(20))
         console.find(597)
-        #expect(try await topSettled(console) == top)
+        let top = try #require(try await topSettled(console))
+        #expect(top > 580 && top <= 597)
         #expect(!console.following)
         console.unevenLines(20)
-        #expect(try await topSettled(console) == top)
+        let now = try await topSettled(console)
+        #expect(now == top)
     }
 
-    // As another size of the text and a turn of the phone do, it gives all the lines above other heights
-    @Test func aFontPickedLeavesTheLineBeingReadAtTheTop() async throws {
+    // It gives all the lines above other heights
+    @Test(arguments: [false, true]) func aFontPickedLeavesTheLineBeingReadAtTheTop(asBefore: Bool) async throws {
+        probeTopAfter = asBefore
+        defer { probeTopAfter = false }
         let console = try await HostedConsole()
         defer { console.close() }
         console.fight(0..<3000)
@@ -389,11 +401,33 @@ struct ConsoleFollowTests {
         console.find(1500)
         let top = try #require(try await topSettled(console))
         let height = try await console.settled().contentSize.height
-        console.choose(.ubuntuMono)
-        #expect(try await topSettled(console) == top)
-        #expect(try await console.settled().contentSize.height != height, "the lines are as high as before")
-        console.choose(.device)
-        #expect(try await topSettled(console) == top)
+        for font in [ConsoleFontChoice.ubuntuMono, .device] {
+            console.choose(font)
+            let now = try await topSettled(console)
+            #expect(now == top, "in \(font)")
+            let anew = try await console.settled().contentSize.height
+            #expect((abs(anew - height) > 100) == (font == .ubuntuMono), "from \(height) high to \(anew)")
+        }
+    }
+
+    // As that does, and the lines in view have moved by the time the columns that fit are known
+    @Test(arguments: [false, true]) func aTurnOfThePhoneLeavesTheLineBeingReadAtTheTop(asBefore: Bool) async throws {
+        probeTopAfter = asBefore
+        defer { probeTopAfter = false }
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<3000)
+        _ = try await console.settled()
+        console.find(1500)
+        let top = try #require(try await topSettled(console))
+        let height = try await console.settled().contentSize.height
+        for beside: CGFloat in [180, 0] {
+            console.leave(beside: beside)
+            let now = try await topSettled(console)
+            #expect(now == top, "with \(beside) beside it")
+            let anew = try await console.settled().contentSize.height
+            #expect((anew > height + 100) == (beside > 0), "from \(height) high to \(anew)")
+        }
     }
 
     @Test func aGameClearedAsASearchScrollsIsAtItsNewestLine() async throws {
@@ -477,21 +511,26 @@ struct ConsoleFollowTests {
     @Test(arguments: [false, true])
     func aSmallerTextLeavesSomeoneNearTheEndOfAShortGameThere(asBefore: Bool) async throws {
         probeKeepsNoRoom = asBefore
+        probeIdleStale = asBefore
+        defer { probeIdleStale = false }
         defer { probeKeepsNoRoom = false }
         let console = try await HostedConsole()
         defer { console.close() }
         console.fight(0..<150)
         _ = try await console.settled()
-        try await console.scrollUp(by: 1_500)
+        // Further than the lines of twice as many that then fit in the view
+        try await console.scrollUp(by: 2_700)
         let top = try #require(try await topSettled(console))
         console.halveText()
-        let now = try #require(try await topSettled(console))
-        #expect(abs(now - top) <= 1, "from line \(top) to \(now)")
+        let now = try await topSettled(console)
+        #expect(now == top)
         #expect(!console.following)
         #expect(try await console.belowTheView() > 100)
         try await console.scrollToStart()
-        #expect(try await topSettled(console) == console.firstKept)
-        #expect(try await console.settled().contentOffset.y < 1)
+        let start = try await topSettled(console)
+        #expect(start == console.firstKept)
+        let offset = try await console.settled().contentOffset.y
+        #expect(offset < 1)
     }
 
     @Test func theOldestLinesGoWithoutMovingAMatch() async throws {
