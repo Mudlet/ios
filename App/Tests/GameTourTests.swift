@@ -57,8 +57,10 @@ private struct PushedGame: View {
 // Of that suite, which runs its tests one at a time: ScreenHost reads a screen's elements with a setting of the whole
 // process
 extension ScreenChecksTests {
-    @Test(arguments: [ScreenHost.Variant.plain, .rightToLeft])
-    func theTourLightsTheTitleBarsButtonsOnceTheScreenIsPushed(_ variant: ScreenHost.Variant) async throws {
+    @Test(arguments: [ScreenHost.Variant.plain, .rightToLeft], [false, true])
+    func theTourLightsTheTitleBarsButtonsOnceTheScreenIsPushed(_ variant: ScreenHost.Variant, asOnMain: Bool) async throws {
+        probeAsOnMain = asOnMain
+        defer { probeAsOnMain = false }
         let suite = "GameTourTests.\(variant)"
         let tour = try #require(UserDefaults(suiteName: suite))
         tour.removePersistentDomain(forName: suite)
@@ -82,6 +84,7 @@ extension ScreenChecksTests {
                         ($0 as? UIAccessibilityIdentification)?.accessibilityIdentifier == "tourSpotlight"
                     }, "nothing is lit"
                 ).accessibilityFrame
+                print("TOUR main \(asOnMain) \(variant) ring \(ring) button \(button)")
                 #expect(
                     abs(ring.midX - button.midX) < 6 && abs(ring.midY - button.midY) < 6,
                     "\(ring) is lit, and the button is at \(button)")

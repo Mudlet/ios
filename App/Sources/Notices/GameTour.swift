@@ -73,6 +73,7 @@ final class TourTargets {
     /// What the tour is drawn in, while it shows
     @ObservationIgnored fileprivate weak var space: UIView?
     var readyScreens: Set<UUID> = []
+    var frames: [TourTarget: CGRect] = [:]
 
     func mark(_ target: TourTarget, by view: UIView) {
         marks[target] = (marks[target] ?? []).filter { $0.view != nil } + [Mark(view: view)]
@@ -100,6 +101,11 @@ private struct TourTargetMark: ViewModifier {
     func body(content: Content) -> some View {
         content.background {
             if let targets { TourTargetView(target: target, targets: targets) }
+        }
+        .onGeometryChange(for: CGRect.self) {
+            $0.frame(in: .global)
+        } action: {
+            targets?.frames[target] = $0
         }
     }
 }
@@ -218,11 +224,12 @@ private struct GameTourHost: ViewModifier {
             .overlay {
                 if let showing {
                     GeometryReader { proxy in
+                        let origin = proxy.frame(in: .global).origin
                         // UIKit does not say when it moves a control, as it does a bar's items when the screen turns
                         TimelineView(.periodic(from: .now, by: 0.1)) { _ in
                             TourCard(
                                 step: showing,
-                                spotlight: showing.target.flatMap { targets.frame(of: $0) },
+                                spotlight: showing.target.flatMap { probeAsOnMain ? targets.frames[$0]?.offsetBy(dx: -origin.x, dy: -origin.y) : targets.frame(of: $0) },
                                 height: proxy.size.height,
                                 onStep: { step = $0.rawValue },
                                 onClose: { step = -1 }
@@ -284,6 +291,7 @@ private struct TourCard: View {
 
     // VoiceOver moves to each step's title as it comes, and reads on from there
     @AccessibilityFocusState private var titleFocused: Bool
+    @Environment(\.layoutDirection) private var direction
     @Environment(\.tourSpotlightForTests) private var spotlightForTests
 
     // Desktop's spotlightMargin
@@ -320,7 +328,7 @@ private struct TourCard: View {
                 }
             }
             // The spotlight is measured from the left, which a right-to-left layout would take for the right
-            .environment(\.layoutDirection, .leftToRight)
+            .environment(\.layoutDirection, probeAsOnMain ? direction : .leftToRight)
             card
                 .frame(maxWidth: 560, maxHeight: room(around))
                 .padding()
@@ -404,3 +412,5 @@ private struct TourCard: View {
         return around.midY > height / 2 ? .top : .bottom
     }
 }
+
+nonisolated(unsafe) var probeAsOnMain = false
