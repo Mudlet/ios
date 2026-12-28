@@ -22,6 +22,9 @@
         private var scroll: UIScrollView?
         private var done: CheckedContinuation<Void, Never>?
         private var frames = 0
+        /// The most of the view without text in each frame, in points, as its layers had it
+        private var bare: [Double] = []
+        private var layers = 0
 
         func run(_ context: UITestScreens.Context) async {
             guard !started else { return }
@@ -58,6 +61,13 @@
                 await up()
                 speed = (scroll?.contentSize.height ?? 0) / 20
                 length = 21
+            case "bar":
+                // The scroll bar dragged from the end to the start, and lines coming
+                await up()
+                speed = (scroll?.contentSize.height ?? 0) / 2
+                length = 3
+            case "jumps":
+                await up()
             default: break
             }
             let offset = scroll?.contentOffset.y ?? -1
@@ -70,6 +80,7 @@
             let cpu = Self.cpu()
             last = 0
             gaps = []
+            bare = []
             fed = 0
             began = CACurrentMediaTime()
             ends = began + length
@@ -85,7 +96,7 @@
                 \(ms(sorted.isEmpty ? 0 : sorted[sorted.count / 2])) over100 \(gaps.count { $0 > 0.1 }) over50 \
                 \(gaps.count { $0 > 0.05 }) cpu \(used / took) MB \(mb) to \(Self.footprint()) offset \
                 \(offset) to \(scroll?.contentOffset.y ?? -1) kept \(context.game.lines.count) \
-                following \(context.kept.place.following)
+                following \(context.kept.place.following) \(bareTold()) layers \(layers)
                 """)
             link.invalidate()
         }
@@ -100,12 +111,13 @@
             var told = ""
             func stage(_ name: String, _ seconds: Double) async {
                 gaps = []
+                bare = []
                 try? await Task.sleep(for: .seconds(seconds))
                 let longest = Int((gaps.max() ?? 0) * 1000)
                 told += " | \(name) longest \(longest) frames \(gaps.count) top \(ConsoleView.probeTop ?? -1) offset "
                 let below = scroll.map { $0.contentSize.height + $0.adjustedContentInset.bottom - $0.bounds.maxY } ?? -1
                 told += "\(Int(scroll?.contentOffset.y ?? -1)) below \(Int(below)) newest \(next - 1) following "
-                told += "\(context.kept.place.following) lines \(context.game.lines.count)"
+                told += "\(context.kept.place.following) lines \(context.game.lines.count) \(bareTold())"
             }
             stepping = true
             let post = { NotificationCenter.default.post(name: Notification.Name($0), object: nil) }
@@ -144,6 +156,7 @@
             let now = CACurrentMediaTime()
             guard done != nil || stepping else { return }
             if last > 0 { gaps.append(now - last) }
+            bare.append(uncovered())
             if now >= ends {
                 let done = self.done
                 self.done = nil
@@ -161,7 +174,7 @@
                     }
                     fed += 1
                 }
-            } else if mode != "idle", mode != "through" {
+            } else if mode != "idle", mode != "through", mode != "still" {
                 while Double(fed) < (now - began) * 30 {
                     line()
                     game?.status("lag", value: "\(fed)")
@@ -171,7 +184,47 @@
             if speed > 0, last > 0, let scroll {
                 scroll.contentOffset.y = max(-scroll.adjustedContentInset.top, scroll.contentOffset.y - speed * (now - last))
             }
+            if mode == "jumps", let scroll, bare.count % 20 == 10 {
+                turn = (turn * 31 + 17) % 101
+                scroll.contentOffset.y = scroll.contentSize.height * Double(turn) / 101
+            }
             last = now
+        }
+
+        private var turn = 0
+
+        private func bareTold() -> String {
+            let height = scroll?.bounds.height ?? 0
+            return "empty \(bare.count { $0 > height * 0.9 }) bare \(bare.count { $0 > 60 }) of \(bare.count) most "
+                + "\(Int(bare.max() ?? 0))/\(Int(height))"
+        }
+
+        /// The longest stretch of the view, as last put on screen, with no layer of text in it
+        private func uncovered() -> Double {
+            guard let scroll else { return 0 }
+            let view = scroll.bounds.inset(by: scroll.adjustedContentInset)
+            let ends = (top: max(view.minY, 0), bottom: min(view.maxY, scroll.contentSize.height))
+            var spans: [(Double, Double)] = []
+            func walk(_ layer: CALayer, _ y: Double) {
+                let top = y + layer.frame.minY - layer.bounds.minY
+                guard y + layer.frame.maxY > ends.top, y + layer.frame.minY < ends.bottom else {
+                    if layer.sublayers == nil { return }
+                    for child in layer.sublayers ?? [] { walk(child, top) }
+                    return
+                }
+                if layer.contents != nil, layer.frame.height < 400, layer.frame.width > 40 {
+                    spans.append((y + layer.frame.minY, y + layer.frame.maxY))
+                }
+                for child in layer.sublayers ?? [] { walk(child, top) }
+            }
+            for child in scroll.layer.sublayers ?? [] { walk(child, 0) }
+            layers = spans.count
+            var (at, most) = (ends.top, 0.0)
+            for span in spans.sorted(by: { $0.0 < $1.0 }) {
+                most = max(most, span.0 - at)
+                at = max(at, span.1)
+            }
+            return max(most, ends.bottom - at)
         }
 
         private func line() {
