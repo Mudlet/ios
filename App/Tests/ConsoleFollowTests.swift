@@ -430,6 +430,37 @@ struct ConsoleFollowTests {
         }
     }
 
+    @Test func aTurnOfThePhoneAndAnotherGameLeaveTheLineBeingReadAtTheTop() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<3000)
+        _ = try await console.settled()
+        console.find(1500)
+        let top = try #require(try await topSettled(console))
+        console.leave(beside: 180)
+        try await Task.sleep(for: .milliseconds(20))
+        try await console.show(false)
+        try await console.show(true)
+        let now = try await topSettled(console)
+        #expect(now == top)
+    }
+
+    // For longer than one search for a line goes on
+    @Test func aWindowsDividerDraggedLeavesTheLineBeingReadAtTheTop() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<3000)
+        _ = try await console.settled()
+        console.find(1500)
+        let top = try #require(try await topSettled(console))
+        for step in 1...50 {
+            console.leave(beside: CGFloat(step * 4))
+            try await Task.sleep(for: .milliseconds(40))
+        }
+        let now = try await topSettled(console)
+        #expect(now == top)
+    }
+
     @Test func aGameClearedAsASearchScrollsIsAtItsNewestLine() async throws {
         let console = try await HostedConsole()
         defer { console.close() }

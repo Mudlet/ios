@@ -747,12 +747,15 @@ struct ConsoleView: View {
 
     /// Another size of the text, or a turn of the phone, leaves the line at the top there only to within its block
     private func keepTop() {
-        guard !following, placed, !playerScrolling, sought == nil, let top = probeTopAfter ? laidOut.top : laidOut.topBefore ?? laidOut.top else {
-            return
-        }
+        guard !following, !playerScrolling else { return }
+        // One already on its way there goes on to it for as long as a window's divider is dragged
+        let kept = placed && sought == nil ? (probeTopAfter ? nil : laidOut.topBefore) ?? laidOut.top : sought?.anchor == .top ? sought?.line : nil
+        guard let top = kept else { return }
         probeTrace("keepTop \(top) before \(laidOut.topBefore ?? -1) now \(laidOut.top ?? -1)")
         seek(top, anchor: .top)
+        // Where to come back to, should the game be left before the view gets there
         placed = false
+        place.shows(top: top, clears: game.clears)
     }
 
     private func seek(_ line: Int, anchor: UnitPoint?) {
