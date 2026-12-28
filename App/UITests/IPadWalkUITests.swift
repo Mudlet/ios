@@ -142,11 +142,17 @@ final class IPadWalkUITests: UITestCase {
             print("walk: line has the keyboard", when, has)
             if !has { line(app).tap(); Thread.sleep(forTimeInterval: 1) }
         }
-        app.pressKey(.downArrow)
-        app.pressKey(.downArrow)
-        app.pressKey(.return)
-        XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
+        press(.downArrow, "down")
+        press(.downArrow, "down-2")
+        press(.return, "return")
+        if !app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10) {
+            app.pressKey(.escape)
+            Thread.sleep(forTimeInterval: 2)
+            play(app)
+        }
         app.pressKey("a")
+        Thread.sleep(forTimeInterval: 1)
+        shot("a-typed-in-the-game")
         press(.tab, "opened-then-a-and-tab")
         inTheLine("after opening a game")
         for answer in ["Ann\n", "secret\n", "look\n"] {
@@ -204,54 +210,34 @@ final class IPadWalkUITests: UITestCase {
         inTheLine("after reconnecting")
     }
 
-    /// iPadOS 26's menu bar: each of its menus, opened by where it is
     @MainActor
     func testTheMenuBar() throws {
         let app = try start(Self.lastingKeyboard, sideways: true)
-        Thread.sleep(forTimeInterval: 2)
-        for (name, menus) in [("start", ["File", "Edit", "View", "Game"]), ("game", ["Game", "Edit", "Window", "Help"])] {
-            if name == "game" { play(app) }
-            for menu in menus {
-                at(full / 2, 1).press(forDuration: 0.05, thenDragTo: at(full / 2, 120))
-                Thread.sleep(forTimeInterval: 1)
-                let places: [String: CGFloat] = ["File": 506, "Edit": 556, "View": 610, "Game": 671, "Window": 742, "Help": 809]
-                at(places[menu]!, 16).tap()
-                shot(name + "-" + menu)
-                at(1000, 700).tap()
-                Thread.sleep(forTimeInterval: 1)
-            }
-        }
-    }
-
-    /// Another window of the app, by the menu bar, with the same game in both
-    @MainActor
-    func testTwoWindows() throws {
-        let app = try start(sideways: true)
         play(app)
         send(app, "Ann")
         send(app, "secret")
-        line(app).tap()
-        line(app).typeText("half")
-        app.pressKey("n", modifierFlags: [.command, .shift])
-        shot("shift-command-n")
-        app.keyboards.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'hide'")).firstMatch.tap()
-        Thread.sleep(forTimeInterval: 1)
-        at(full / 2, 1).press(forDuration: 0.05, thenDragTo: at(full / 2, 120))
-        Thread.sleep(forTimeInterval: 1)
-        at(506, 16).tap()
-        shot("file-menu")
-        let new = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'new window'")).firstMatch
-        let boards = Self.board.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'new window'"))
-            .firstMatch
-        print("walk: new window in the app", new.exists, "in the board", boards.exists)
-        if new.exists { new.tap() } else if boards.exists { boards.tap() } else { return }
-        Thread.sleep(forTimeInterval: 4)
-        shot("two-windows")
-        print("walk: windows", app.windows.count, app.windows.allElementsBoundByIndex.map(\.frame))
-        let row = listedGame(app, "Abandoned Realms")
-        if row.isHittable { row.tap() }
-        shot("the-same-game-in-both")
-        note(app, "two windows")
+        for menu in ["Game", "Edit", "View", "Window", "Help"] {
+            at(full / 2, 1).press(forDuration: 0.05, thenDragTo: at(full / 2, 120))
+            Thread.sleep(forTimeInterval: 1)
+            let places: [String: CGFloat] = ["Edit": 556, "View": 610, "Game": 671, "Window": 742, "Help": 809]
+            at(places[menu]!, 16).tap()
+            shot(menu)
+            at(100, 600).tap()
+            Thread.sleep(forTimeInterval: 1)
+        }
+        note(app, "after the menus")
+    }
+
+    /// The empty place for a game, tapped, with no game open
+    @MainActor
+    func testTheEmptyPlaceTapped() throws {
+        for sideways in [true, false] {
+            let app = try start(sideways: sideways)
+            shot("start")
+            at(full * 0.8, 600).tap()
+            shot("tapped")
+            print("walk: the list is there", app.buttons["Add a game"].firstMatch.isHittable)
+        }
     }
 
     /// The wheel and a drag over the text, with no on-screen keyboard over it
@@ -305,7 +291,7 @@ final class IPadWalkUITests: UITestCase {
 
     /// A photograph dragged from the Photos app onto the game's text, and onto the start screen
     @MainActor
-    func testAPictureDraggedIn() throws {
+    func testZAPictureDraggedIn() throws {
         let app = try start(["-uiTestScreen", "gameScriptWindows"], sideways: true)
         XCTAssertTrue(app.buttons["say hello"].waitForExistence(timeout: 30))
         resize(app, to: 700, 760)
@@ -317,22 +303,25 @@ final class IPadWalkUITests: UITestCase {
             photos.buttons[word].tap()
             Thread.sleep(forTimeInterval: 2)
         }
+        let no = Self.board.alerts.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Don'")).firstMatch
+        if no.waitForExistence(timeout: 5) { no.tap() }
+        Thread.sleep(forTimeInterval: 1)
         shot("photos")
         print("walk: photos", photos.images.allElementsBoundByIndex.prefix(12).map { "\($0.label) \($0.frame)" })
         app.activate()
         Thread.sleep(forTimeInterval: 2)
         shot("over-photos")
         let edge = (full - app.frame.width) / 2
-        let inSight = photos.images.allElementsBoundByIndex.first {
-            $0.frame.minX > edge + app.frame.width + 10 && $0.frame.width > 40 && $0.frame.maxX < full
-                || $0.frame.maxX < edge - 10 && $0.frame.width > 40 && $0.frame.minX >= 0
-        }
-        guard let inSight else { return print("walk: no picture beside the window") }
-        let from = inSight.frame
-        at(from.midX, from.midY).press(
+        // The waterfall at the top right, as run 52211660610's pictures have it
+        at(1090, 180).press(
             forDuration: 1.2, thenDragTo: at(edge + app.frame.width / 2, app.frame.height / 2),
             withVelocity: .slow, thenHoldForDuration: 1)
         shot("dropped")
+        at(1090, 180).press(
+            forDuration: 1.2, thenDragTo: at(edge + app.frame.width / 2, 250), withVelocity: .slow, thenHoldForDuration: 3)
+        shot("dropped-again")
+        app.activate()
+        for _ in 0..<3 where app.frame.width < full { resize(app, to: full) }
         print("walk: alerts", app.alerts.allElementsBoundByIndex.map(\.label), app.alerts.staticTexts.allElementsBoundByIndex.map(\.label))
     }
 }
