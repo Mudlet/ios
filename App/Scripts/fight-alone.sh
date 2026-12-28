@@ -27,7 +27,7 @@ play() { # round way mode kept
 for round in 1 2 3; do
   echo "round $round" >> "$log"
   for way in w; do
-    for mode in leave back scroll follow; do play "$round" "$way" "$mode" 10000; done
+    for mode in leave back scroll follow bar jumps; do play "$round" "$way" "$mode" 10000; done
   done
   if [ "$round" = 1 ]; then
     play 1 w follow 1000
