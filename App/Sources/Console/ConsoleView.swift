@@ -759,6 +759,7 @@ struct ConsoleView: View {
 
     private func touched(_ down: Bool) {
         laidOut.touched = down
+        menuEvent("\(down ? "down" : "up") covered \(cover.covered)")
         if down {
             held = true
             return
@@ -766,6 +767,7 @@ struct ConsoleView: View {
         Task {
             // UIKit tells no one that a menu closes, so it is asked
             repeat { try? await Task.sleep(for: .milliseconds(100)) } while cover.covered && !laidOut.touched
+            menuEvent("let go")
             if !laidOut.touched { held = false }
         }
     }
@@ -1097,4 +1099,21 @@ private struct WheelRoom: Equatable {
         room.offset = offset
         return room
     }
+}
+
+/// Probe, never to merge
+@MainActor
+func menuEvent(_ what: String) {
+    let root = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
+    let presented = root?.rootViewController?.presentedViewController.map { "\(type(of: $0))" } ?? "nothing"
+    let time = String(format: "%.2f", ProcessInfo.processInfo.systemUptime.truncatingRemainder(dividingBy: 1000))
+    let said = "\(time) \(what) over \(presented); "
+    let url = URL(fileURLWithPath: "/tmp/menu-events.txt")
+    guard let handle = try? FileHandle(forWritingTo: url) else {
+        try? said.write(to: url, atomically: true, encoding: .utf8)
+        return
+    }
+    handle.seekToEndOfFile()
+    handle.write(Data(said.utf8))
+    try? handle.close()
 }
