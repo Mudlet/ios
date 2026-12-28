@@ -78,6 +78,7 @@ private final class HostedConsole {
     private let context: UITestScreens.Context
     private let space = Space()
     private let frames = Frames()
+    private let finger = UITouch()
 
     /// height is the window's, the screen's by default; bar is that of one over the console's top, under which it scrolls
     init(height: CGFloat? = nil, bar: CGFloat = 0) async throws {
@@ -259,6 +260,28 @@ private final class HostedConsole {
             try await Task.sleep(for: .milliseconds(150))
         }
         return top
+    }
+
+    /// A finger goes down on the text, or up
+    func touch(_ down: Bool) throws {
+        let watch = try #require(Self.touchWatch(in: window), "nothing looks out for a finger")
+        if down {
+            watch.touchesBegan([finger], with: UIEvent())
+        } else {
+            watch.touchesEnded([finger], with: UIEvent())
+        }
+    }
+
+    /// Something opens over the console, as a line's menu does, or closes
+    func cover(_ covered: Bool) async throws {
+        let root = try #require(window.rootViewController)
+        if covered { root.present(UIViewController(), animated: false) } else { root.dismiss(animated: false) }
+        try await until("it is not \(covered ? "open" : "closed")") { (root.presentedViewController != nil) == covered }
+    }
+
+    private static func touchWatch(in view: UIView) -> ConsoleTouch.Recognizer? {
+        view.gestureRecognizers?.lazy.compactMap { $0 as? ConsoleTouch.Recognizer }.first
+            ?? view.subviews.lazy.compactMap { touchWatch(in: $0) }.first
     }
 
     private static func scrollView(in view: UIView) -> UIScrollView? {
@@ -521,6 +544,26 @@ struct ConsoleFollowTests {
         console.fight(3000..<3010)
         #expect(try await topSettled(console) == top)
         #expect(console.unseen == 10)
+    }
+
+    // In a fight the line pressed would otherwise be gone before its menu opens
+    @Test func theTextHoldsStillUnderAFingerAndWhatItOpens() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<10_000)
+        let top = try #require(try await topSettled(console))
+        try console.touch(true)
+        console.fight(10_000..<10_100)
+        #expect(try await topSettled(console) == top, "under the finger")
+        try await console.cover(true)
+        try console.touch(false)
+        console.fight(10_100..<10_200)
+        #expect(try await topSettled(console) == top, "under the menu")
+        #expect(console.following)
+        try await console.cover(false)
+        try await until("the newest line is not gone to") { (console.top ?? 0) > top + 150 }
+        let below = try await console.belowTheView()
+        #expect(abs(below) < 1, "\(below) pt from the end")
     }
 
     // The largest text the setting takes, too
