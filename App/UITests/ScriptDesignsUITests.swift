@@ -420,7 +420,7 @@ final class ScriptDesignsUITests: UITestCase {
         XCTAssertTrue(bracket.waitForExistence(timeout: 10), "the Lua has the cursor")
         Thread.sleep(forTimeInterval: 1)
         screenshot(app, named: "error-line-\(design)")
-        XCTAssertTrue(cursorShows(app, over: bracket), "the cursor is in view, over the keys")
+        XCTAssertTrue(cursorShows(app, in: lua, over: bracket), "the cursor is in view, over the keys")
         app.typeText("x")
         let lines = (lua.value as? String ?? "").components(separatedBy: "\n")
         XCTAssertEqual(lines.dropFirst(29).first, "xecho('line 30')", "the cursor is on the line")
@@ -434,21 +434,24 @@ final class ScriptDesignsUITests: UITestCase {
         XCTAssertTrue(bracket.waitForExistence(timeout: 10))
         Thread.sleep(forTimeInterval: 2)
         screenshot(app, named: "error-line-again")
-        XCTAssertTrue(cursorShows(app, over: bracket), "and again")
+        XCTAssertTrue(cursorShows(app, in: lua, over: bracket), "and again")
     }
 
     /// Whether the Lua's cursor is drawn between the title bar and keys, in one of a few pictures as it blinks: a frame
     /// says nothing of what lies over it. It is the one upright line there in a colour, as the text and its numbers are
-    /// grey
+    /// grey. Only the Lua's own left edge is looked at: an iPad has the list at the screen's, its icons in colour
     @MainActor
-    private func cursorShows(_ app: XCUIApplication, over keys: XCUIElement) -> Bool {
+    private func cursorShows(_ app: XCUIApplication, in lua: XCUIElement, over keys: XCUIElement) -> Bool {
         let bar = app.navigationBars.firstMatch.frame.maxY
         let foot = keys.frame.minY
+        let left = lua.frame.minX
         for _ in 0..<8 {
             let picture = app.screenshot().image
             guard let image = picture.cgImage else { return false }
             let scale = CGFloat(image.height) / app.frame.height
-            let part = CGRect(x: 0, y: bar * scale, width: 120 * scale, height: (foot - bar) * scale).integral
+            let part = CGRect(
+                x: left * scale, y: bar * scale, width: 120 * scale, height: (foot - bar) * scale
+            ).integral
             guard let crop = image.cropping(to: part),
                 let context = CGContext(
                     data: nil, width: crop.width, height: crop.height, bitsPerComponent: 8, bytesPerRow: crop.width * 4,
@@ -491,7 +494,11 @@ final class ScriptDesignsUITests: UITestCase {
         Thread.sleep(forTimeInterval: 1)
         screenshot(app, named: "lua-mistake")
         XCTAssertTrue(app.staticTexts["Saved “You hit”, but line 1 has a mistake"].exists)
-        XCTAssertEqual(said.count, 1, said.allElementsBoundByIndex.map(\.label).joined(separator: " | "))
+        // An iPad has the list beside the page, where the item's row says it too, once
+        let page = lua.frame.minX
+        let onPage = said.allElementsBoundByIndex.filter { $0.frame.midX > page }
+        XCTAssertEqual(onPage.count, 1, onPage.map(\.label).joined(separator: " | "))
+        XCTAssertLessThanOrEqual(said.count - onPage.count, 1, "once in the list")
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'You hit'")).firstMatch
         // Beside the item on an iPad
         if !row.exists { app.navigationBars.buttons.firstMatch.tap() }
