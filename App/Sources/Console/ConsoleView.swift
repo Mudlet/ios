@@ -126,6 +126,8 @@ struct ConsoleView: View {
         // which keep the system's colours
         .background { Color(colors.background).ignoresSafeArea(edges: .horizontal) }
         .defaultScrollAnchor(.bottom)
+        // A view at the text's very end would go on with it as new lines come, though a search has found a line there
+        .defaultScrollAnchor(following ? .bottom : .top, for: .sizeChanges)
         .scrollPosition($scroll)
         .onScrollGeometryChange(for: WheelRoom.self) {
             WheelRoom($0)
@@ -226,9 +228,9 @@ struct ConsoleView: View {
             .onScrollGeometryChange(for: TextEnd.self) {
                 TextEnd(
                     atBottom: Self.atBottom($0), height: $0.contentSize.height,
-                    shownTo: $0.visibleRect.maxY.rounded())
-            } action: { _, end in
-                endMoved(end, proxy)
+                    shownTo: $0.visibleRect.maxY.rounded(), view: $0.containerSize.height)
+            } action: { old, end in
+                endMoved(from: old, to: end, proxy)
             }
             .onScrollPhaseChange { old, new, context in scrollChanged(from: old, to: new, context.geometry, proxy) }
             .onChange(of: following, initial: true) { atBottom = following }
@@ -302,11 +304,15 @@ struct ConsoleView: View {
         }
     }
 
-    private func endMoved(_ end: TextEnd, _ proxy: ScrollViewProxy) {
+    private func endMoved(from old: TextEnd, to end: TextEnd, _ proxy: ScrollViewProxy) {
         laidOut.atBottom = end.atBottom
         // A drag from the bottom is still within its slack at first: the player's scroll decides once it ends
         guard !playerScrolling, sought == nil, placed || following else { return }
-        if end.atBottom {
+        if !following, old.atBottom {
+            // Still at the end is not come to it: one more row is within the slack, and what is being read stays. The
+            // keyboard, which would cover it, does take the end up with it.
+            if end.view < old.view { scrollToNewest(proxy) }
+        } else if end.atBottom {
             // A drag of the mouse that scrolls up is within the slack at first, and the view on its way to the caret says
             // once more that it is at the end
             if !dragging, laidOut.caretAhead == nil { setFollowing(true) }
@@ -1094,11 +1100,12 @@ private struct BlockHeight: Equatable {
     let count: Int
 }
 
-/// Whether a console's view shows its text's end, how tall its text is and how far down it shows
+/// Whether a console's view shows its text's end, how tall its text is, how far down it shows and how tall the view is
 private struct TextEnd: Equatable {
     let atBottom: Bool
     let height: CGFloat
     let shownTo: CGFloat
+    let view: CGFloat
 }
 
 /// The jump to the newest line, jump, where `JumpSpot` puts it in the console: its bottom end corner, or clear of the
