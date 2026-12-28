@@ -561,15 +561,18 @@ struct ConsoleFollowTests {
         #expect(abs(below) < 1, "\(below) pt from the end")
     }
 
-    @Test func theLinesThatCameUnderAFingerAreNewOnceItScrolls() async throws {
+    @Test(arguments: [false, true]) func theLinesThatCameUnderAFingerAreNewOnceItScrolls(caret: Bool) async throws {
         let console = try await HostedConsole()
         defer { console.close() }
+        if caret { console.giveTheTextTheCaret() }
         console.fight(0..<1000)
         _ = try await console.settled()
         try await console.touch(true)
         console.fight(1000..<1040)
         try await console.scrollUp(by: 400)
+        _ = try await console.settled()
         #expect(console.unseen == 40)
+        #expect(!console.following)
     }
 
     @Test func thePinchOfTheTextKeepsTheNewestLineInView() async throws {
