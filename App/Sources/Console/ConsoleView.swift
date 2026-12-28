@@ -98,6 +98,7 @@ struct ConsoleView: View {
         let fromEnd: Bool
     }
 
+    nonisolated(unsafe) static var probe = -1
     private static let sidePadding: CGFloat = 16
     // How near the bottom still counts as at it, and following new text
     private static let bottomSlack: CGFloat = 24
@@ -126,6 +127,7 @@ struct ConsoleView: View {
         // which keep the system's colours
         .background { Color(colors.background).ignoresSafeArea(edges: .horizontal) }
         .defaultScrollAnchor(.bottom)
+        .defaultScrollAnchor(Self.probe < 2 || following ? .bottom : .top, for: .sizeChanges)
         .scrollPosition($scroll)
         .onScrollGeometryChange(for: WheelRoom.self) {
             WheelRoom($0)
@@ -227,7 +229,9 @@ struct ConsoleView: View {
                 TextEnd(
                     atBottom: Self.atBottom($0), height: $0.contentSize.height,
                     shownTo: $0.visibleRect.maxY.rounded())
-            } action: { _, end in
+            } action: { old, end in
+                if Self.probe >= 0 { print("PROBE end \(old) -> \(end) following \(following) sought \(sought != nil)") }
+                if Self.probe >= 1, old.atBottom, end.atBottom, !following { return }
                 endMoved(end, proxy)
             }
             .onScrollPhaseChange { old, new, context in scrollChanged(from: old, to: new, context.geometry, proxy) }

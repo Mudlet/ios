@@ -449,6 +449,42 @@ struct ConsoleFollowTests {
         #expect(now == top)
     }
 
+    @Test(arguments: [0, 1, 2]) func probeAMatchAtTheEnd(_ probe: Int) async throws {
+        for step in ["batch", "single", "keyboard"] {
+            let console = try await HostedConsole()
+            defer { console.close() }
+            console.unevenLines(600)
+            _ = try await console.settled()
+            let last = console.linesAdded - 1
+            console.find(last - 2)
+            ConsoleView.probe = probe
+            defer { ConsoleView.probe = -1 }
+            func say(_ what: String) async throws {
+                let scroll = try await console.settled()
+                print(
+                    "PROBE \(probe) \(step) \(what): top \(console.top ?? -1) of \(console.linesAdded)",
+                    "following \(console.following) offset \(scroll.contentOffset.y) height \(scroll.contentSize.height)",
+                    "view \(scroll.bounds.height)")
+            }
+            try await say("found")
+            if step == "batch" {
+                console.unevenLines(20)
+                try await say("20 more")
+            } else if step == "keyboard" {
+                console.openKeyboard()
+                try await say("keyboard")
+                console.unevenLines(1)
+                try await say("keyboard and a line")
+            } else {
+                for _ in 0..<4 {
+                    console.unevenLines(1)
+                    try await say("one more")
+                }
+            }
+        }
+        Issue.record("for the log")
+    }
+
     // It gives all the lines above other heights
     @Test func aFontPickedLeavesTheLineBeingReadAtTheTop() async throws {
         let console = try await HostedConsole()
