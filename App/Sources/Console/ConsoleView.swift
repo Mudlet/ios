@@ -42,6 +42,7 @@ struct ConsoleView: View {
     @Environment(AppEngine.self) private var appEngine
     @Environment(\.unsentLinks) private var unsentLinks
     @Environment(\.startSizes) private var startSizes
+    @Environment(\.consoleSeen) private var isSeen
     // A hundred, so the scale keeps its fraction
     @ScaledMetric(relativeTo: .body) private var dynamicTypePercent: CGFloat = 100
     // Whether the view shows `place`: it opens at the newest line, which a player scrolled back is not at
@@ -74,6 +75,8 @@ struct ConsoleView: View {
     // The text as a finger came down on it, until that is up again and what it opened has closed
     @State private var held: Shown?
     @State private var cover = CoverProbe()
+    // The text as it was last seen, while it is not
+    @State private var lastSeen: Shown?
 
     private struct CaretPlace: Equatable {
         let line: Int?
@@ -265,6 +268,13 @@ struct ConsoleView: View {
                 if following { scrollToNewest(proxy) }
             }
             .onChange(of: held == nil) { settle() }
+            .onChange(of: isSeen, initial: true) {
+                lastSeen = isSeen ? nil : held ?? current
+                // The line at the top is gone, and may be so with every other line that was there, by which the view
+                // would keep its place
+                if isSeen, let top = laidOut.top, let first = game.lines.first?.id, top < first { keepTop() }
+                settle()
+            }
     }
 
     @ViewBuilder
@@ -288,7 +298,7 @@ struct ConsoleView: View {
     }
 
     private func cleared() {
-        held = nil
+        showCurrent()
         laidOut.drawnTo = nil
         laidOut.caretAhead = nil
         laidOut.drag = nil
@@ -306,12 +316,15 @@ struct ConsoleView: View {
 
     private func endMoved(from old: TextEnd, to end: TextEnd, _ proxy: ScrollViewProxy) {
         laidOut.atBottom = end.atBottom
+        let came = shown.added - (laidOut.addedAtEnd ?? shown.added)
+        laidOut.addedAtEnd = shown.added
         // A drag from the bottom is still within its slack at first: the player's scroll decides once it ends
         guard !playerScrolling, sought == nil, placed || following else { return }
         if !following, old.atBottom || laidOut.goesBackToEnd {
             // Still at the end is not come to it: one more row is within the slack, and what is being read stays. The
-            // keyboard, which would cover it, does take the end up with it.
-            if end.view < old.view {
+            // keyboard, which would cover it, does take the end up with it, but not past a screen of lines that came while
+            // the console was not seen.
+            if end.view < old.view, came <= laidOut.inView.count || laidOut.goesBackToEnd {
                 laidOut.goesBackToEnd = !end.atBottom
                 scrollToNewest(proxy)
             } else if end.atBottom || end.shownTo > old.shownTo {
@@ -356,7 +369,7 @@ struct ConsoleView: View {
             }
             // A search as the scroll slowed down
             guard sought == nil else { return }
-            setFollowing(Self.atBottom(geometry))
+            setFollowing(Self.atBottom(geometry), asScrolled: true)
             if following {
                 scrollToNewest(proxy)
                 if caret && caretAt == nil { readLine = caretLine }
@@ -393,12 +406,12 @@ struct ConsoleView: View {
                 sought = nil
                 guard playerScrolling else { return }
                 playerScrolling = false
-                if !seeking { setFollowing(laidOut.atBottom) }
+                if !seeking { setFollowing(laidOut.atBottom, asScrolled: true) }
             }
             .onChange(of: jumpRequests) { jumpToNewest(proxy) }
             .onChange(of: searchSteps) {
                 guard let searchFound else { return }
-                held = nil
+                showCurrent()
                 setFollowing(false)
                 laidOut.hasMatch = true
                 seek(searchFound, anchor: .center)
@@ -620,7 +633,7 @@ struct ConsoleView: View {
         laidOut.drag = nil
         laidOut.drawn = [:]
         dragging = false
-        if laidOut.atBottom { setFollowing(true) }
+        if laidOut.atBottom { setFollowing(true, asScrolled: true) }
     }
 
     /// The caret's line's text
@@ -759,7 +772,7 @@ struct ConsoleView: View {
         laidOut.caretAhead = nil
         leaveSought()
         placed = true
-        setFollowing(following)
+        setFollowing(following, asScrolled: true)
         // Kept at once, as a quick turn's next notch may come before the scroll view reports where it went
         wheelRoom = room
         scroll.scrollTo(y: room.offset)
@@ -796,7 +809,7 @@ struct ConsoleView: View {
     }
 
     private func jumpToNewest(_ proxy: ScrollViewProxy) {
-        held = nil
+        showCurrent()
         placed = true
         sought = nil
         setFollowing(true)
@@ -805,15 +818,25 @@ struct ConsoleView: View {
 
     private var following: Bool { place.following }
 
-    /// The game's, but for the text under a finger or a line's menu: iOS opens no menu for a line that moves, nor in a
-    /// text that changes, as one does many times in a fight before the menu would come
+    /// The game's, but for a text no one sees, which would be laid out again with each line, and the text under a finger
+    /// or a line's menu: iOS opens no menu for a line that moves, nor in a text that changes, as one does many times in
+    /// a fight before the menu would come
     private var shown: Shown {
+        if !isSeen, let lastSeen { return lastSeen }
         if let held { return held }
-        guard isTouchNew, let to = laidOut.drawnTo else {
-            return Shown(lines: game.lines, tail: game.tailLine, added: game.linesAdded, rewrites: game.rewrites)
-        }
+        guard isTouchNew, let to = laidOut.drawnTo else { return current }
         let lines = Array(game.lines[..<LineBlocks.place(of: to.added, in: game.lines)])
         return Shown(lines: lines, tail: to.tail, added: to.added, rewrites: game.rewrites)
+    }
+
+    private var current: Shown {
+        Shown(lines: game.lines, tail: game.tailLine, added: game.linesAdded, rewrites: game.rewrites)
+    }
+
+    /// The text goes on to the game's at once, though it is held or not seen
+    private func showCurrent() {
+        held = nil
+        if !isSeen { lastSeen = current }
     }
 
     /// Whether a finger came down since the text was last drawn: the lines that came with it would change the text under
@@ -841,10 +864,14 @@ struct ConsoleView: View {
         else { return }
         setFollowing(true)
         // A line within the slack may have come meanwhile
-        scrollToNewest(proxy)
+        if following { scrollToNewest(proxy) }
     }
 
-    private func setFollowing(_ follows: Bool) {
+    /// asScrolled is whether the player's own scroll went there
+    private func setFollowing(_ follows: Bool, asScrolled: Bool = false) {
+        // Where the text not seen ends is no longer the game's end once more than a line has come, which the player has
+        // yet to see
+        let follows = follows && (following || asScrolled || isSeen || game.linesAdded - shown.added <= 1)
         // Gone on from, though the search is still open
         if follows { laidOut.hasMatch = false }
         laidOut.goesBackToEnd = false
@@ -1050,6 +1077,8 @@ private final class LaidOut {
     var hasMatch = false
     /// Whether the view is on its way back to the text's end, which the keyboard has covered, with the text not followed
     var goesBackToEnd = false
+    /// How many lines had come as the text's end was last told of
+    var addedAtEnd: Int?
     var drag: MouseSelection?
     /// Where the text was scrolled to as the mouse's button last went down
     var pressedAt: MouseSelection.ScrolledTo?
@@ -1193,4 +1222,9 @@ private struct WheelRoom: Equatable {
         room.offset = offset
         return room
     }
+}
+
+extension EnvironmentValues {
+    /// Whether the player can see the console: not behind a map in front of it, nor while the app is away
+    @Entry var consoleSeen = true
 }
