@@ -14,6 +14,18 @@ private struct MapOverText: View {
         /// Too narrow for a map beside the text, on an iPad too
         var width = 380.0
         var besideText = true
+        var behindText = false
+        /// Whether the console has been told that it is seen, each time it was told
+        @ObservationIgnored var seen: [Bool] = []
+    }
+
+    private struct ToldText: View {
+        let shown: Shown
+        @Environment(\.consoleSeen) private var isSeen
+
+        var body: some View {
+            Text(verbatim: "The game's text").onChange(of: isSeen, initial: true) { shown.seen.append(isSeen) }
+        }
     }
 
     /// Kept with the screen: the fake engine does not keep its game, which gives the map its frames
@@ -23,11 +35,11 @@ private struct MapOverText: View {
 
     var body: some View {
         GameMapLayers(
-            model: context.game.mapModel, foreground: 0xFFFFFF, background: 0, behindText: false, inCorner: true,
-            besideText: shown.besideText,
+            model: context.game.mapModel, foreground: 0xFFFFFF, background: 0, behindText: shown.behindText,
+            inCorner: true, besideText: shown.besideText,
             scriptMapper: false, scriptMapperDrawn: false, placement: $shown.placement, window: window, hideCorner: {}
         ) {
-            Text(verbatim: "The game's text")
+            ToldText(shown: shown)
         }
         .frame(width: shown.width)
     }
@@ -200,6 +212,21 @@ struct MapTests {
             shown.placement = MapPlacement()
             try await until("the closed map does not follow the player") { model.mover.following }
             #expect(model.rooms.room == nil)
+        }
+    }
+
+    @MainActor @Test func theTextIsNotSeenWithAMapInFrontOfItUnlessItShowsThrough() async throws {
+        let context = try contextWithAMap()
+        let shown = MapOverText.Shown()
+        let screen = MapOverText(context: context, shown: shown)
+        _ = try await ScreenHost.show(screen, .plain, ready: "Zoom in on the map") { _ in
+            #expect(shown.seen.last == false)
+            shown.behindText = true
+            try await until("the text behind the map is not seen") { shown.seen.last == true }
+            shown.behindText = false
+            try await until("the text under the map is seen") { shown.seen.last == false }
+            shown.placement = MapPlacement()
+            try await until("the text is not seen once the map is closed") { shown.seen.last == true }
         }
     }
 
