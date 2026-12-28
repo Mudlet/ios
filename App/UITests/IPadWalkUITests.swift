@@ -120,173 +120,154 @@ final class IPadWalkUITests: UITestCase {
         Self.board.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y))
     }
 
-    /// The whole session, with a tap on the line only where the keyboard did not get there
     @MainActor
-    func testAKeyboardAlone() throws {
-        let app = try start(Self.lastingKeyboard, sideways: true)
-        Thread.sleep(forTimeInterval: 3)
-        func press(_ key: XCUIKeyboardKey, _ name: String) {
-            app.pressKey(key)
-            Thread.sleep(forTimeInterval: 1)
-            shot(name)
-            note(app, name)
-        }
-        func pressWith(_ held: XCUIElement.KeyModifierFlags, _ key: String, _ name: String) {
-            app.pressKey(key, modifierFlags: held)
-            Thread.sleep(forTimeInterval: 1.5)
-            shot(name)
-            note(app, name)
-        }
-        func inTheLine(_ when: String) {
-            let has = NSPredicate(format: "hasKeyboardFocus == true").evaluate(with: line(app))
-            print("walk: line has the keyboard", when, has)
-            if !has { line(app).tap(); Thread.sleep(forTimeInterval: 1) }
-        }
-        press(.downArrow, "down")
-        press(.downArrow, "down-2")
-        press(.return, "return")
-        if !app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10) {
-            app.pressKey(.escape)
-            Thread.sleep(forTimeInterval: 2)
-            play(app)
-        }
-        app.pressKey("a")
-        Thread.sleep(forTimeInterval: 1)
-        shot("a-typed-in-the-game")
-        press(.tab, "opened-then-a-and-tab")
-        inTheLine("after opening a game")
-        for answer in ["Ann\n", "secret\n", "look\n"] {
-            line(app).typeText(answer)
-            Thread.sleep(forTimeInterval: 1)
-        }
-        shot("played")
-        inTheLine("after playing")
-        pressWith([.command, .option], "f", "map-search")
-        app.typeText("hall")
-        press(.escape, "map-search-escape")
-        inTheLine("after the map's search")
-        pressWith(.command, "f", "text-search")
-        app.typeText("welcome")
-        press(.escape, "text-search-escape")
-        inTheLine("after the text's search")
-        pressWith(.command, "e", "scripts")
-        press(.downArrow, "scripts-down")
-        press(.return, "scripts-return")
-        press(.downArrow, "scripts-down-2")
-        press(.return, "scripts-return-2")
-        press(.escape, "scripts-escape")
-        press(.escape, "scripts-escape-2")
-        if app.buttons["Done"].exists {
-            print("walk: the scripts are still up after Escape")
-            app.buttons["Done"].firstMatch.tap()
-            Thread.sleep(forTimeInterval: 2)
-        }
-        inTheLine("after the scripts")
-        pressWith(.command, "p", "settings")
-        press(.downArrow, "settings-down")
-        press(.return, "settings-return")
-        press(.escape, "settings-escape")
-        if app.navigationBars["Settings"].exists {
-            print("walk: the settings are still up after Escape")
-            app.buttons["Close"].firstMatch.tap()
-            Thread.sleep(forTimeInterval: 2)
-        }
-        inTheLine("after the settings")
-        pressWith([.command, .option], "c", "open-games")
-        press(.escape, "open-games-escape")
-        inTheLine("after the open games")
-        pressWith(.control, "r", "history")
-        press(.escape, "history-escape")
-        inTheLine("after the history")
-        pressWith([.command, .shift], "h", "help")
-        press(.escape, "help-escape")
-        if app.navigationBars["Help and about"].exists { print("walk: help is still up after Escape") }
-        if app.buttons["Done"].exists { app.buttons["Done"].firstMatch.tap() }
-        Thread.sleep(forTimeInterval: 2)
-        inTheLine("after help")
-        pressWith(.command, "d", "disconnect")
-        inTheLine("after disconnecting")
-        pressWith(.command, "r", "reconnect")
-        inTheLine("after reconnecting")
-    }
+    private func value(_ app: XCUIApplication) -> String { app.textFields["Command"].value as? String ?? "none" }
 
+    /// Logged in, with the line empty and the keyboard in it
     @MainActor
-    func testTheMenuBar() throws {
+    private func inAGame() throws -> XCUIApplication {
         let app = try start(Self.lastingKeyboard, sideways: true)
         play(app)
         send(app, "Ann")
         send(app, "secret")
-        for menu in ["Game", "Edit", "View", "Window", "Help"] {
-            at(full / 2, 1).press(forDuration: 0.05, thenDragTo: at(full / 2, 120))
-            Thread.sleep(forTimeInterval: 1)
-            let places: [String: CGFloat] = ["Edit": 556, "View": 610, "Game": 671, "Window": 742, "Help": 809]
-            at(places[menu]!, 16).tap()
-            shot(menu)
-            at(100, 600).tap()
-            Thread.sleep(forTimeInterval: 1)
-        }
-        note(app, "after the menus")
+        line(app).tap()
+        Thread.sleep(forTimeInterval: 1)
+        return app
     }
 
-    /// The empty place for a game, tapped, with no game open
     @MainActor
-    func testTheEmptyPlaceTapped() throws {
-        for sideways in [true, false] {
-            let app = try start(sideways: sideways)
-            shot("start")
-            at(full * 0.8, 600).tap()
-            shot("tapped")
-            print("walk: the list is there", app.buttons["Add a game"].firstMatch.isHittable)
+    private func hideKeys(_ app: XCUIApplication) {
+        let hide = app.keyboards.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'hide' OR label CONTAINS[c] 'dismiss'"))
+            .firstMatch
+        if hide.exists { hide.tap() }
+        Thread.sleep(forTimeInterval: 1.5)
+    }
+
+    /// What is typed with the scripts, help or the settings over the game: is it the game's?
+    @MainActor
+    func testATypedOverTheGame() throws {
+        let app = try inAGame()
+        for (key, held, name) in [
+            ("e", XCUIElement.KeyModifierFlags.command, "scripts"), ("h", [.shift, .command], "help"),
+            ("p", .command, "settings"),
+        ] {
+            line(app).tap()
+            Thread.sleep(forTimeInterval: 1)
+            app.pressKey(key, modifierFlags: held)
+            Thread.sleep(forTimeInterval: 2.5)
+            for letter in ["l", "o", "o", "k"] { app.pressKey(letter) }
+            Thread.sleep(forTimeInterval: 1)
+            print("walk: over the game,", name, "the line has '\(value(app))'")
+            shot(name + "-typed")
+            app.pressKey(.return)
+            Thread.sleep(forTimeInterval: 1)
+            print("walk: after Return,", name, "the line has '\(value(app))'")
+            shot(name + "-return")
+            for n in 1...3 {
+                guard !line(app).isHittable else { break }
+                app.pressKey(.escape)
+                Thread.sleep(forTimeInterval: 1.5)
+                print("walk: Escape", n, name, "back in the game", line(app).isHittable)
+            }
+            for word in ["Done", "Close"] where !line(app).isHittable && app.buttons[word].exists {
+                app.buttons[word].firstMatch.tap()
+                Thread.sleep(forTimeInterval: 1.5)
+            }
+            shot(name + "-after")
+            print("walk: after", name, "the line has '\(value(app))', rooms looked at",
+                app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'The Square'")).count)
         }
     }
 
-    /// The wheel and a drag over the text, with no on-screen keyboard over it
+    /// How many times Escape is pressed to be back in the line
     @MainActor
-    func testPointerOnTheText() throws {
-        let app = try start(["-uiTestScreen", "gameScriptWindows"] + Self.lastingKeyboard, sideways: true)
+    func testBEscapes() throws {
+        let app = try inAGame()
+        for (key, held, name) in [
+            ("c", XCUIElement.KeyModifierFlags([.option, .command]), "open games"), ("r", .control, "history"),
+            ("f", .command, "text search"), ("f", [.option, .command], "room search"),
+        ] {
+            line(app).tap()
+            Thread.sleep(forTimeInterval: 1)
+            app.pressKey(key, modifierFlags: held)
+            Thread.sleep(forTimeInterval: 2.5)
+            shot(name)
+            let has = NSPredicate(format: "hasKeyboardFocus == true")
+            print("walk: opened", name, "line has the keyboard", has.evaluate(with: line(app)))
+            for n in 1...3 {
+                app.pressKey(.escape)
+                Thread.sleep(forTimeInterval: 1.5)
+                let back = has.evaluate(with: line(app))
+                print("walk:", name, "Escape", n, "line has the keyboard", back, "hittable", line(app).isHittable)
+                shot("\(name)-escape-\(n)")
+                if back { break }
+            }
+        }
+    }
+
+    /// A game opened with the keys alone, then typed in
+    @MainActor
+    func testCOpenedWithTheKeys() throws {
+        let app = try start(Self.lastingKeyboard, sideways: true)
+        Thread.sleep(forTimeInterval: 4)
+        for n in 1...4 {
+            app.pressKey(.downArrow)
+            Thread.sleep(forTimeInterval: 1)
+            shot("down-\(n)")
+        }
+        app.pressKey(.return)
+        print("walk: opened", app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 2)
+        for letter in ["a", "n", "n"] { app.pressKey(letter) }
+        Thread.sleep(forTimeInterval: 1)
+        shot("typed")
+        print("walk: typed in the game opened with the keys: '\(value(app))'")
+    }
+
+    @MainActor
+    func testDTheWheelAndADrag() throws {
+        let app = try start(["-uiTestScreen", "gameScriptWindows"], sideways: true)
         XCTAssertTrue(app.buttons["say hello"].waitForExistence(timeout: 30))
         for n in 1...40 { line(app).tap(); line(app).typeText("say line \(n)\n") }
+        hideKeys(app)
         shot("many-lines")
-        at(300, 450).hover()
         at(300, 450).scroll(byDeltaX: 0, deltaY: 200)
         shot("wheel-up")
         at(300, 450).scroll(byDeltaX: 0, deltaY: -900)
         shot("wheel-down")
-        at(60, 400).click(forDuration: 0.2, thenDragTo: at(300, 520))
+        at(20, 400).click(forDuration: 0.2, thenDragTo: at(60, 520))
         shot("dragged-over-text")
-        at(100, 450).rightClick()
+        at(40, 450).rightClick()
         shot("right-click-selection")
-        app.pressKey(.escape)
-        shot("right-click-escape")
-        app.pressKey("c", modifierFlags: .command)
-        line(app).click()
-        line(app).typeText("typed ")
-        app.pressKey("v", modifierFlags: .command)
-        shot("copied-and-pasted")
-        note(app, "copied and pasted")
-        line(app).doubleTap()
-        shot("line-double-click")
-        line(app).rightClick()
-        shot("right-click-line")
     }
 
+    /// Another window by the menu bar's Window menu, the same game in both, and typed in both
     @MainActor
-    func testPointerOnAMap() throws {
-        let app = try start(["-uiTestScreen", "mapCorner"], sideways: true)
+    func testETwoWindows() throws {
+        let app = try start(sideways: true)
+        play(app)
+        send(app, "Ann")
+        send(app, "secret")
+        line(app).tap()
+        line(app).typeText("half")
+        hideKeys(app)
+        at(full / 2, 1).press(forDuration: 0.05, thenDragTo: at(full / 2, 120))
+        Thread.sleep(forTimeInterval: 1)
+        at(742, 16).tap()
+        Thread.sleep(forTimeInterval: 1)
+        at(790, 339).tap()
+        Thread.sleep(forTimeInterval: 5)
+        shot("another-window")
+        print("walk: windows", app.windows.count, app.windows.allElementsBoundByIndex.map(\.frame))
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abandoned Realms'")).allElementsBoundByIndex
+            .first { $0.isHittable }
+        row?.tap()
         Thread.sleep(forTimeInterval: 3)
-        shot("map-corner-beside")
-        let map = app.descendants(matching: .any)["Map of the game"].firstMatch
-        guard map.waitForExistence(timeout: 10) else { return print("walk: no map beside the text") }
-        let middle = map.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        let began = Date()
-        middle.rightClick()
-        let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Walk here'")).firstMatch
-        print("walk: a room's card", card.waitForExistence(timeout: 10), Date().timeIntervalSince(began))
-        shot("right-click-room")
-        middle.scroll(byDeltaX: 0, deltaY: 120)
-        shot("wheel")
-        middle.click(forDuration: 0.2, thenDragTo: map.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.3)))
-        shot("dragged")
+        shot("the-same-game-in-both")
+        at(full / 2, 1).press(forDuration: 0.05, thenDragTo: at(full / 2, 120))
+        Thread.sleep(forTimeInterval: 1)
+        at(742, 16).tap()
+        shot("window-menu")
     }
 
     /// A photograph dragged from the Photos app onto the game's text, and onto the start screen
@@ -307,7 +288,6 @@ final class IPadWalkUITests: UITestCase {
         if no.waitForExistence(timeout: 5) { no.tap() }
         Thread.sleep(forTimeInterval: 1)
         shot("photos")
-        print("walk: photos", photos.images.allElementsBoundByIndex.prefix(12).map { "\($0.label) \($0.frame)" })
         app.activate()
         Thread.sleep(forTimeInterval: 2)
         shot("over-photos")
