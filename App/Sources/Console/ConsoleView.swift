@@ -266,7 +266,8 @@ struct ConsoleView: View {
                 $0.size
             } action: { old, new in
                 consoleSize = new
-                if old.width > 0, old.width != new.width { keepTop() }
+                // Not by a few points that wrap no line elsewhere: a line partly above the view would come down
+                if let was = screen(in: old), was.columns != screen(in: new)?.columns { keepTop() }
                 drawNear()
             }
             .task(id: screen) {
@@ -694,8 +695,10 @@ struct ConsoleView: View {
     private var font: ConsoleFont { appEngine.fonts.current }
 
     /// The columns and rows that fit; nil before the console is laid out
-    private var screen: StartSizes.Screen? {
-        ConsoleMetrics.fit(consoleSize, sidePadding: Self.sidePadding, cell: ConsoleMetrics.cell(font, points: points))
+    private var screen: StartSizes.Screen? { screen(in: consoleSize) }
+
+    private func screen(in size: CGSize) -> StartSizes.Screen? {
+        ConsoleMetrics.fit(size, sidePadding: Self.sidePadding, cell: ConsoleMetrics.cell(font, points: points))
     }
 
     private var pinch: some Gesture {
