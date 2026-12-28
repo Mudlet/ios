@@ -92,7 +92,22 @@ struct ConsoleView: View {
     // How far towards an edge a drag goes before it scrolls: one along a line near the edge does not
     private static let edgeScrollSlop: CGFloat = 8
 
+    static let wayAsked = UserDefaults.standard.string(forKey: "fightWay") ?? "w"
+    static var probeTop: Int?
+    @State private var jumps = 0
+    private var jumpsAsked: Int { jumpRequests + jumps }
+
     var body: some View {
+        list
+            .onReceive(NotificationCenter.default.publisher(for: Notification.Name("probeWheel"))) { _ in
+                turned(-3, shift: false, control: false)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: Notification.Name("probeNewest"))) { _ in
+                jumps += 1
+            }
+    }
+
+    private var list: some View {
         ScrollViewReader { proxy in
             ScrollView {
                 goingToLines(text(rows()), proxy)
@@ -224,6 +239,7 @@ struct ConsoleView: View {
                 // None as the view goes, which leaves the place as it was
                 guard let top = ids.min() else { return }
                 laidOut.top = top
+                Self.probeTop = top
                 laidOut.inView = Set(ids)
                 if placed { place.shows(top: top, clears: game.clears) }
             }
@@ -284,7 +300,7 @@ struct ConsoleView: View {
                 playerScrolling = false
                 if !seeking { setFollowing(laidOut.atBottom) }
             }
-            .onChange(of: jumpRequests) { jumpToNewest(proxy) }
+            .onChange(of: jumpsAsked) { jumpToNewest(proxy) }
             .onChange(of: searchSteps) {
                 guard let searchFound else { return }
                 setFollowing(false)
