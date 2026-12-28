@@ -96,23 +96,20 @@ final class ConsolePlace {
     private(set) var following = true
     /// The lines the game had added (`GameSession.linesAdded`) as the following ended: those since are new to the player
     private var seenUpTo = 0
-    /// The same as the view stopped going on with them, while a finger holds it
-    @ObservationIgnored private var heldAt: Int?
     /// The line at the view's top, by its id, to come back to it while scrolled back, and the times the console had been
     /// cleared (`GameSession.clears`) as it was: it is gone after another
     @ObservationIgnored private var top: (line: Int, clears: Int)?
     /// The lines selected with the mouse, numbered by their ids, the line still being written by the one it takes once
     /// ended (`SelectedLines.shown`)
     var selection: LineSelection?
+    /// Whether a finger is on the text, or a mouse's button held on it (`ConsoleTouch`)
+    var touched = false
 
     func follow(_ follows: Bool, linesAdded: Int) {
         guard follows != following else { return }
-        if !follows { seenUpTo = heldAt ?? linesAdded }
+        if !follows { seenUpTo = linesAdded }
         following = follows
     }
-
-    /// The text holds still, those lines having been added; nil once it does not
-    func held(at linesAdded: Int?) { heldAt = linesAdded }
 
     func shows(top line: Int, clears: Int) { top = (line, clears) }
 
