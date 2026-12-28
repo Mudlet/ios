@@ -58,9 +58,8 @@ struct GameView: View {
         aboutShown || settingsShown || scriptsShown || extrasShown || selectingLines || filesPicking
             || game.secureOffered || game.refusedCertificate != nil
     }
-    /// What may be over the map in front, each by itself, as one may wait under another. Select text gives the map its
-    /// keys back itself
-    private var overMap: [Bool] {
+    /// What may be over the game, each by itself, as one may wait under another. Select text gives the keys back itself
+    private var overGame: [Bool] {
         [
             aboutShown, settingsShown, scriptsShown, packagesShown, extrasShown, filesPicking, refusal != nil,
             game.secureOffered, game.refusedCertificate != nil,
@@ -71,6 +70,10 @@ struct GameView: View {
     @State private var caret = false
     /// Whether the input line has the keyboard's focus
     @State private var lineHasFocus = false
+    /// Whether the map was in front as the line lost the focus under a screen over the game, which gives it back as it
+    /// closes; nil while none is owed
+    @State private var lineOwedFocus: Bool?
+    @State private var givingFocusBack: Task<Void, Never>?
     /// What the input line is asked to do as the caret leaves, or as a switch comes to this game
     @State private var fromCaret: InputLine.Request?
     @State private var scriptsShown = false
@@ -118,9 +121,12 @@ struct GameView: View {
                 settingsShown = false
                 aboutShown = false
             }
-            .onChange(of: overMap) { before, now in
+            .onChange(of: overGame) { before, now in
                 // One of them closes
-                if zip(before, now).contains(where: { $0 && !$1 }) { Task { await giveMapKeysBack() } }
+                if zip(before, now).contains(where: { $0 && !$1 }) {
+                    givingFocusBack?.cancel()
+                    givingFocusBack = Task { await giveFocusBack() }
+                }
             }
     }
 
@@ -234,10 +240,22 @@ struct GameView: View {
                     // A caret still waiting for the focus would take it back
                     onFocused: { focused in
                         lineHasFocus = focused
-                        if focused { caret = false }
+                        if focused {
+                            caret = false
+                            lineOwedFocus = nil
+                        }
                     },
                     escapeTaken: {
                         cover.covered || selectionShown || kept.searching || mapInFront || mapTakesEscape
+                    },
+                    passesFocusOn: {
+                        // Under what covers the whole screen this is in no window. Select text, which a question may wait
+                        // under, gives nothing owed back
+                        guard overGame.contains(true), !linesSheetUp, cover.covered || !cover.inWindow else {
+                            return true
+                        }
+                        lineOwedFocus = mapInFront
+                        return false
                     }
                 )
                 .tourTarget(.inputLine)
@@ -688,11 +706,12 @@ struct GameView: View {
         }
     }
 
-    /// Once nothing is over this screen: iPadOS then gives the focus back to a field or a list's row that had
-    /// it, but not to the map, which takes it only where nothing has a moment later
-    private func giveMapKeysBack() async {
+    /// Once nothing is over this screen. iPadOS then gives the focus back to a field or a list's row that had it, but not
+    /// to the input line where another field took its place meanwhile, nor to the map, which takes it only where nothing
+    /// has a moment later.
+    private func giveFocusBack() async {
         // A keyboard connected meanwhile, or the map come to the front, has the map take the focus itself (`MapCanvas`)
-        guard mapInFront, PadConditions.shared.hardwareKeyboard, !voiceOver else { return }
+        guard lineOwedFocus != nil || mapInFront && PadConditions.shared.hardwareKeyboard && !voiceOver else { return }
         var clear = 0
         // What closes is gone well within that. What comes up in its place, a question say, asks again as it closes
         for _ in 0..<50 where clear < 4 {
@@ -700,20 +719,30 @@ struct GameView: View {
             // Under what covers the whole screen this is in no window
             clear = cover.covered || !cover.inWindow ? 0 : clear + 1
         }
-        guard clear == 4, mapInFront, !cover.hasFocus else { return }
-        mapFocusRequests += 1
+        if clear == 4 {
+            if let besideMap = lineOwedFocus, besideMap || !mapInFront {
+                if cover.typingInWindow == nil { await giveLineFocus(besideMap: besideMap) }
+            } else if mapInFront, PadConditions.shared.hardwareKeyboard, !voiceOver, !cover.hasFocus {
+                mapFocusRequests += 1
+            }
+        }
+        // Still owed where something else is up that asks again as it closes, but not for what no one tells the end of:
+        // the keyboard would come up as some later screen closes
+        if !Task.isCancelled, !overGame.contains(true) { lineOwedFocus = nil }
     }
 
     /// Asks for the input line's focus until it stays: a request made while the last game's line, or the switcher, is
     /// still giving the focus up is dropped. Not under the switcher as it leaves, or whatever else covers the screen,
-    /// and no more once the player has gone elsewhere: to the caret, the search or the map in front.
-    private func giveLineFocus() async {
+    /// and no more once the player has gone elsewhere: to the caret, the search or the map in front, unless the line had it
+    /// `besideMap`.
+    private func giveLineFocus(besideMap: Bool = false) async {
         var looksHeld = 0
         let searches = searchFocusRequests
-        for _ in 0..<20 where looksHeld < 2 && !caret && !mapInFront && searchFocusRequests == searches {
+        for _ in 0..<20
+        where looksHeld < 2 && !caret && (besideMap || !mapInFront) && searchFocusRequests == searches {
             if lineHasFocus {
                 looksHeld += 1
-            } else if !cover.covered {
+            } else if !cover.covered, cover.inWindow {
                 looksHeld = 0
                 fromCaret = .focus
             }

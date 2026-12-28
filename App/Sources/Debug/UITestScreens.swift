@@ -31,6 +31,23 @@
                     }
                     .environment(context.engine))
             },
+            "gamePasswordUnderSettings": { context in
+                // The game asks for a password a moment after something has come over it
+                AnyView(
+                    NavigationStack {
+                        GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
+                    }
+                    .environment(context.engine)
+                    .task {
+                        context.game.hiddenInput(false)
+                        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+                        while scene?.keyWindow?.rootViewController?.presentedViewController == nil {
+                            guard (try? await Task.sleep(for: .milliseconds(500))) != nil else { return }
+                        }
+                        guard (try? await Task.sleep(for: .seconds(6))) != nil else { return }
+                        context.game.hiddenInput(true)
+                    })
+            },
             "gameKeepsSentLine": { context in
                 // Logged in, once, as the host makes the screen again on each update. Auto-clear off in the game's
                 // own settings, as a profile copied from the desktop has it, though the app's default is on: read

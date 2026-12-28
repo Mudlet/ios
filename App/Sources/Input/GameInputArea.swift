@@ -20,6 +20,8 @@ struct GameInputArea: View {
     var onFocused: (Bool) -> Void = { _ in }
     /// Whether something over the screen or on it has Esc for its own, asked as the key is pressed
     var escapeTaken: () -> Bool = { false }
+    /// As `InputLine`'s
+    var passesFocusOn: () -> Bool = { true }
 
     @AppStorage(PadSettings.shown) private var padOn = true
     @AppStorage(PadSettings.overText) private var padOverText = true
@@ -68,6 +70,7 @@ struct GameInputArea: View {
                 onCopyConsole: onCopyConsole,
                 onSelectAllLines: onSelectAllLines,
                 escapeTaken: escapeTaken,
+                passesFocusOn: passesFocusOn,
                 // A binding on its key comes first, as on Android
                 historyKey: !game.keyBindings.contains { $0 == GameShortcuts.binding(.history) },
                 onFocused: onFocused
