@@ -44,6 +44,7 @@ to the app though ⌘H is its own; on a Mac, Simulator.app has it too, for Devic
 | Esc | Select the line whole, for typing to replace, and start its history from the newest again, as on desktop, once nothing above takes Esc | input line |
 | Esc | Empty the password, or once it is empty put the input line back, as on desktop, once nothing above takes Esc | password field |
 | Return | Send | input line |
+| Esc | Back to the input line, the rooms found put away, once nothing above takes Esc | the map beside the text: its room search, the rooms found |
 | The caret key: Tab, ⌃Tab or F6, the game's choice, else none | From the input line to the game's text, a line at a time, and back; before a binding on it, as on desktop | `BoundKeys` |
 | ↑, ↓ | The caret a line up or down | console, with the caret |
 | Esc | End the selection of lines, else back to the input line, as Android's Back | console, with the caret |

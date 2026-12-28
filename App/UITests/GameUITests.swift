@@ -273,13 +273,28 @@ final class GameUITests: UITestCase {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's map beside the text")
         XCUIDevice.shared.orientation = .landscapeLeft
         addTeardownBlock { @MainActor in XCUIDevice.shared.orientation = .portrait }
-        let app = openGame()
+        let app = openGame(Self.lastingKeyboard)
         XCTAssertTrue(app.textFields["Find a room"].waitForExistence(timeout: 10))
         app.pressKey("f", modifierFlags: .command)
         XCTAssertTrue(app.textFields["Search the game's text"].waitForExistence(timeout: 5))
         app.pressKey("f", modifierFlags: [.command, .option])
         app.typeText("hall")
         waitForText("hall", in: app.textFields["Find a room"])
+
+        // Escape closes the text's search first, then goes back to the line
+        let line = app.textFields["Command"]
+        app.pressKey(.escape)
+        XCTAssertTrue(app.textFields["Search the game's text"].waitForNonExistence(timeout: 5))
+        app.pressKey(.escape)
+        lineHasTheKeyboard(line)
+        app.pressKey("n")
+        waitForText("n", in: line)
+    }
+
+    @MainActor
+    private func lineHasTheKeyboard(_ line: XCUIElement) {
+        wait(
+            for: [expectation(for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: line)], timeout: 5)
     }
 
     @MainActor

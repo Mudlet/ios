@@ -172,7 +172,8 @@ struct GameView: View {
                     hideCorner: {
                         engine.settings.set(AppSetting.mapInCorner, false)
                         cornerHidden = true
-                    }
+                    },
+                    toInputLine: { fromCaret = .focus }
                 ) {
                     ScriptWindowsArea(session: game.scriptWindows) {
                         console.modifier(ConsoleFileDrop(game: game, picking: $filesPicking))
