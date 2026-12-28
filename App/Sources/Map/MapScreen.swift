@@ -6,9 +6,9 @@ import UIKit
 /// the map's download and map file under way or how they ended (MapTransfers), the map (MapCanvas) with its map info
 /// over its top and, while no map is drawn, the map the game offers in its middle (MapOffer), and at its bottom why the
 /// engine refused a request, the area and level shown with the button that centres the map on the player while it does
-/// not follow them, and the room picked (RoomCard). It asks the engine for the map at its own size, at the screen's
-/// scale. With takesFocus the map takes the keyboard's focus as it shows (MapCanvas). The searchKey goes to
-/// the search, Command-= and Command-- zoom, and Command-L centres the map on the player. At regular width the search's
+/// not follow them, and the room picked (RoomCard), under the map where the search found it. It asks the engine for the
+/// map at its own size, at the screen's scale. With takesFocus the map takes the keyboard's focus as it shows
+/// (MapCanvas). The searchKey goes to the search, Command-= and Command-- zoom, and Command-L centres the map on the player. At regular width the search's
 /// results and the room card keep to the leading side, as Maps' cards do. Without transfers, as a script's mapper on a
 /// page of the dock, as Android's: no map files menu, MapTransfers or MapOffer, which are the app's map's.
 struct MapScreen: View {
@@ -25,9 +25,20 @@ struct MapScreen: View {
     @State private var goesToFound = 0
     /// And from one of them, picked, to the map
     @State private var goesToMap = 0
+    /// Whether the card of the room shown is under the map rather than over it: one the search found, which the map has
+    /// in its middle, where the card would cover it. Not that of a room tapped, as the map would move under the finger,
+    /// between the taps of a double tap say
+    @State private var cardUnderMap = false
+    /// The height that card came up with, which it keeps for the rooms tapped since, for the same reason: until another
+    /// is found, editing begins or ends, or its room or the text's size changes
+    @State private var cardHeight = CardHeight()
+    /// The map's, with what is under it
+    @State private var mapWidth: CGFloat = 0
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.displayScale) private var displayScale
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let cardWidth: CGFloat? = sizeClass == .regular ? 420 : nil
@@ -44,19 +55,47 @@ struct MapScreen: View {
                 MapTransfers(model: model)
             }
             ZStack(alignment: .topLeading) {
-                GeometryReader { geometry in
-                    MapCanvas(model: model, takesFocus: takesFocus, focusRequests: goesToMap + focusRequests)
-                        .onAppear { model.ask(size: geometry.size, scale: displayScale) }
-                        .onChange(of: geometry.size) { _, size in model.ask(size: size, scale: displayScale) }
-                        .onChange(of: displayScale) { _, scale in model.ask(size: geometry.size, scale: scale) }
-                        .overlay {
-                            if transfers, model.frame == nil, model.download.canDownload {
-                                MapOffer(model: model)
-                            }
+                GeometryReader { whole in
+                    let maxCardHeight = whole.size.height / 2
+                    let measured = CardHeight.Measured(
+                        found: model.found, viewOnly: model.frame?.viewOnly, space: whole.size, typeSize: typeSize)
+                    let keptHeight = cardHeight.measured == measured ? cardHeight.height : nil
+                    VStack(alignment: .leading, spacing: 0) {
+                        GeometryReader { geometry in
+                            MapCanvas(model: model, takesFocus: takesFocus, focusRequests: goesToMap + focusRequests)
+                                .onAppear { model.ask(size: geometry.size, scale: displayScale) }
+                                .onChange(of: geometry.size) { _, size in model.ask(size: size, scale: displayScale) }
+                                .onChange(of: displayScale) { _, scale in model.ask(size: geometry.size, scale: scale) }
+                                .overlay {
+                                    if transfers, model.frame == nil, model.download.canDownload {
+                                        MapOffer(model: model)
+                                    }
+                                }
+                                .overlay(alignment: .bottom) {
+                                    MapBottom(
+                                        model: model, showsRoom: !cardUnderMap, maxCardHeight: maxCardHeight,
+                                        cardWidth: cardWidth)
+                                }
                         }
-                        .overlay(alignment: .bottom) {
-                            MapBottom(model: model, maxCardHeight: geometry.size.height / 2, cardWidth: cardWidth)
+                        if cardUnderMap, let room = model.rooms.room {
+                            RoomCard(room: room, model: model)
+                                .frame(maxHeight: keptHeight ?? maxCardHeight)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .onGeometryChange(for: CardHeight.self) {
+                                    CardHeight(measured: measured, height: $0.size.height)
+                                } action: {
+                                    if cardHeight.measured != $0.measured { cardHeight = $0 }
+                                }
+                                .frame(height: keptHeight, alignment: .top)
+                                .frame(maxWidth: cardWidth ?? .infinity)
+                                .padding(8)
                         }
+                    }
+                }
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.size.width
+                } action: {
+                    mapWidth = $0
                 }
                 if let info = model.frame?.info, !info.lines.isEmpty {
                     MapInfoBox(info: info)
@@ -79,10 +118,27 @@ struct MapScreen: View {
         .onChange(of: model.frame?.viewOnly) { _, viewOnly in
             if viewOnly != false { model.rooms.pickExitRoom(nil) }
         }
+        .onChange(of: cardPlace, initial: true) { before, now in
+            // On an edited map not as the screen turns or its window changes: a card made anew would close the sheet the
+            // room is edited in
+            let anew = before.found != now.found || before.ofFound != now.ofFound || before.laidOut != now.laidOut
+            guard now.viewOnly != false || anew || before == now else { return }
+            cardUnderMap = now.ofFound && now.covers
+        }
         .onChange(of: model.rooms.search == nil) { _, closed in
             if closed { goesToFound = 0 }
         }
         .modifier(MapTransferAnnouncements(model: model))
+    }
+
+    /// What cardUnderMap follows
+    private var cardPlace: CardPlace {
+        // Over a map wide enough it is beside the room, and a phone on its side has no height for both. A script's mapper is
+        // drawn at its own size, which would only be shown smaller
+        let covers = (sizeClass == .regular ? 420 : mapWidth) + 8 > mapWidth / 2
+        return CardPlace(
+            ofFound: model.cardIsOfFound, found: model.found, viewOnly: model.frame?.viewOnly, laidOut: mapWidth > 0,
+            covers: covers && mapWidth > 0 && model.target == .app && verticalSizeClass != .compact)
     }
 
     /// False where there is none to go to
@@ -92,6 +148,27 @@ struct MapScreen: View {
         goesToFound += 1
         return true
     }
+}
+
+private struct CardPlace: Equatable {
+    let ofFound: Bool
+    let found: Int
+    let viewOnly: Bool?
+    let laidOut: Bool
+    let covers: Bool
+}
+
+/// The height of a room's card, and what it was measured with
+private struct CardHeight: Equatable {
+    struct Measured: Equatable {
+        let found: Int
+        let viewOnly: Bool?
+        let space: CGSize
+        let typeSize: DynamicTypeSize
+    }
+
+    var measured: Measured?
+    var height: CGFloat = 0
 }
 
 /// The search for rooms, and the zoom buttons beside it, with the map files menu unless files is false
@@ -226,6 +303,8 @@ struct RoomResults: View {
     let onDone: () -> Void
     // Grows with the text, so that as many rooms show at the largest sizes
     @ScaledMetric(relativeTo: .body) private var maxHeight = 360.0
+    /// How high its rows are, for a few to cover no more of the map than they need
+    @State private var rowsHeight = Double.infinity
     /// The area the results are filtered to, nil for all
     @State private var area: Int?
     @FocusState private var focused: Int?
@@ -251,7 +330,7 @@ struct RoomResults: View {
                     focused = first.id
                 }
         }
-        .frame(maxHeight: maxHeight)
+        .frame(maxHeight: min(maxHeight, rowsHeight))
         .background(.regularMaterial)
     }
 
@@ -329,6 +408,12 @@ struct RoomResults: View {
             }
         }
         .listStyle(.plain)
+        .onScrollGeometryChange(for: Double.self) {
+            $0.contentSize.height + $0.contentInsets.top + $0.contentInsets.bottom
+        } action: {
+            // None before the rows are laid out, which at no height they never would be
+            if $1 > 0 { rowsHeight = $1 }
+        }
         // Each search starts on all areas, as Android's remembers the filter per search
         .onChange(of: search) { _, _ in area = nil }
     }
@@ -397,9 +482,11 @@ struct RoomResults: View {
     }
 }
 
-/// The map's bottom: a refusal, the area and level with the button that centres the map, and the room picked
+/// The map's bottom: a refusal, the area and level with the button that centres the map, and with showsRoom the room
+/// picked
 private struct MapBottom: View {
     let model: AppMapModel
+    let showsRoom: Bool
     let maxCardHeight: CGFloat
     let cardWidth: CGFloat?
 
@@ -433,7 +520,7 @@ private struct MapBottom: View {
                     .keyboardShortcut("l", modifiers: .command)
                 }
             }
-            if let room = model.rooms.room {
+            if showsRoom, let room = model.rooms.room {
                 RoomCard(room: room, model: model)
                     .frame(maxHeight: maxCardHeight)
                     .fixedSize(horizontal: false, vertical: true)
