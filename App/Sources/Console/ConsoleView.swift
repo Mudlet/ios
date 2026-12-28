@@ -214,7 +214,7 @@ struct ConsoleView: View {
                     setFollowing(false)
                 } else if new == .idle && playerScrolling {
                     playerScrolling = false
-                    endSettling()
+                    stayedPut()
                     // A search as the scroll slowed down
                     guard sought == nil else { return }
                     setFollowing(Self.atBottom(context.geometry))
@@ -403,10 +403,16 @@ struct ConsoleView: View {
             try? await Task.sleep(for: .milliseconds(20))
             guard laidOut.settledFrom == offset else { return }
         }
+        stayedPut()
+        settle()
+    }
+
+    /// The view is where it last said, whatever settle asked of it
+    private func stayedPut() {
+        guard laidOut.settledFrom != nil else { return }
         wheelRoom = wheelRoom?.movedTo(laidOut.reported)
         endSettling()
         drawNear()
-        settle()
     }
 
     /// The view has been scrolled, by settle or since: the text ends at its last line again
