@@ -132,6 +132,24 @@ final class IPadUITests: UITestCase {
         openAndCloseAGame()
     }
 
+    @MainActor
+    func testATapBesideTheListLeavesItWithNoGameOpen() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's list")
+        let app = launch()
+        let help = app.buttons["Help and about"]
+        XCTAssertTrue(help.waitForExistence(timeout: 10))
+        for _ in 0..<2 {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.7)).tap()
+            // Long enough for the list to have gone, and to be back
+            Thread.sleep(forTimeInterval: 2)
+            XCTAssertTrue(help.isHittable, "the list is there")
+        }
+        screenshot(app, named: "ipad-list-stays")
+        app.tapUncovered(listedGame(app, "Abandoned Realms"))
+        XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
+        XCTAssertTrue(help.waitForNonExistence(timeout: 5), "the list is still over the game")
+    }
+
     /// The list goes as a game is picked, and is back from its button and once the game is closed
     @MainActor
     private func openAndCloseAGame() {

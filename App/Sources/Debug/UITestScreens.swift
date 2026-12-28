@@ -96,6 +96,24 @@
                     }
                     .environment(context.engine))
             },
+            "gameRefusedCertificateAsTyped": { context in
+                // Once a line is sent
+                AnyView(
+                    NavigationStack {
+                        GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
+                    }
+                    .environment(context.engine)
+                    .task {
+                        guard let fake = context.game.engine as? FakeEngine else { return }
+                        while fake.sent.isEmpty {
+                            guard (try? await Task.sleep(for: .milliseconds(200))) != nil else { return }
+                        }
+                        context.game.certificateRefused(
+                            RefusedCertificate(
+                                issuedTo: "fake.example", issuer: "Fake CA", serial: "01", selfSigned: true,
+                                errors: ["The certificate is self-signed, and untrusted"]))
+                    })
+            },
             "settingsSecurity": { context in
                 context.game.certificateRefused(
                     RefusedCertificate(

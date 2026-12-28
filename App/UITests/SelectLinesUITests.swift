@@ -77,6 +77,29 @@ final class SelectLinesUITests: UITestCase {
     }
 
     @MainActor
+    func testARightClickOnTheLinesSelectedCopiesThemAll() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's mouse")
+        let app = openLookedRoom()
+        let three = app.staticTexts["3 lines selected"]
+        drag(app, from: "The Square", to: "Exits: north, south")
+        XCTAssertTrue(three.waitForExistence(timeout: 5))
+        let line = app.buttons["Copy line"]
+        app.staticTexts[Self.fountain].firstMatch.rightClick()
+        XCTAssertTrue(app.buttons["Make a trigger from this line"].waitForExistence(timeout: 5))
+        XCTAssertFalse(line.exists)
+        screenshot(app, named: "mouse-selection-menu")
+        let before = UIPasteboard.general.changeCount
+        // The menu's, which is over the bar's
+        app.collectionViews.buttons["Copy"].firstMatch.tap()
+        // The selection ends as it is copied, which a line alone would not do
+        XCTAssertTrue(three.waitForNonExistence(timeout: 5))
+        XCTAssertNotEqual(UIPasteboard.general.changeCount, before, "the lines copied")
+
+        app.staticTexts[Self.fountain].firstMatch.rightClick()
+        XCTAssertTrue(line.waitForExistence(timeout: 5), "the one line's again")
+    }
+
+    @MainActor
     func testCommandCCopiesTheLinesWithoutTheInputLineAndEscapeEndsTheSelection() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's mouse")
         let app = openGame()

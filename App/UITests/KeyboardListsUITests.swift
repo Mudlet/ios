@@ -395,6 +395,113 @@ final class KeyboardListsUITests: UITestCase {
         XCTAssertTrue(follow.exists, "the map has the arrows again")
     }
 
+    // Typed in, the input line kept the arrows under them
+    @MainActor
+    func testTheScriptsAndHelpOverTheInputLine() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's keyboard focus")
+        let app = launch(Self.lastingKeyboard)
+        app.tapUncovered(listedGame(app, "Abandoned Realms"))
+        XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
+        let line = app.textFields["Command"]
+        var typed = "s"
+        line.tap()
+        app.pressKey("s")
+        waitForText(typed, in: line)
+        for (open, row, title) in [
+            ({ app.pressKey("e", modifierFlags: .command) }, "Triggers", "Triggers"),
+            ({ app.pressHelpKey() }, "Report a problem", "Report a problem"),
+            // The menu is over the game too as its item is taken
+            (
+                {
+                    app.buttons["Game"].tap()
+                    app.buttons["Help and about"].tap()
+                }, "Report a problem", "Report a problem"
+            ),
+        ] {
+            open()
+            XCTAssertTrue(button(app, row).waitForExistence(timeout: 10), row)
+            let page = app.navigationBars[title]
+            let cell = app.cells.containing(NSPredicate(format: "label BEGINSWITH %@", row)).firstMatch
+            for _ in 0..<12 where !cell.hasFocus { app.pressKey(.downArrow) }
+            app.pressKey(.return)
+            _ = page.waitForExistence(timeout: 5)
+            screenshot(app, named: "keyboard-over-the-line-" + row)
+            XCTAssertTrue(page.exists, "the arrows reach \(row)")
+            for _ in 0..<4 where !line.isHittable {
+                app.pressKey(.escape)
+                _ = line.wait(for: \.isHittable, toEqual: true, timeout: 3)
+                if app.buttons["Done"].firstMatch.exists, !line.isHittable { app.buttons["Done"].firstMatch.tap() }
+            }
+            let has = expectation(for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: line)
+            wait(for: [has], timeout: 5)
+            app.pressKey("x")
+            typed += "x"
+            waitForText(typed, in: line)
+        }
+    }
+
+    // The map beside the text took the keys the line gave up
+    @MainActor
+    func testEscapeClosesWhatIsOverAGameWithTheMapBesideIt() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's map beside the text")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        addTeardownBlock { @MainActor in XCUIDevice.shared.orientation = .portrait }
+        let app = launch(Self.lastingKeyboard)
+        app.tapUncovered(listedGame(app, "Abandoned Realms"))
+        XCTAssertTrue(app.textFields["Find a room"].waitForExistence(timeout: 10))
+        let line = app.textFields["Command"]
+        line.tap()
+        for (open, up) in [
+            ({ app.pressKey("c", modifierFlags: [.command, .option]) }, app.buttons["Open another game"].firstMatch),
+            ({ app.pressHelpKey() }, app.navigationBars["Help and about"]),
+        ] {
+            open()
+            XCTAssertTrue(up.waitForExistence(timeout: 10))
+            Thread.sleep(forTimeInterval: 1)
+            app.pressKey(.escape)
+            XCTAssertTrue(up.waitForNonExistence(timeout: 5), "Escape closes \(up)")
+            let has = expectation(for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: line)
+            wait(for: [has], timeout: 5)
+        }
+    }
+
+    // It comes by itself, over the line being typed in
+    @MainActor
+    func testARefusedCertificateIsAnsweredWithTheKeyboardAlone() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's keyboard focus")
+        for accepts in [true, false] {
+            let app = launch(["-uiTestScreen", "gameRefusedCertificateAsTyped"] + Self.lastingKeyboard)
+            let line = app.textFields["Command"]
+            XCTAssertTrue(line.waitForExistence(timeout: 30))
+            line.tap()
+            app.pressKey("x")
+            waitForText("x", in: line)
+            app.pressKey(.return)
+            let question = app.navigationBars["Certificate"]
+            XCTAssertTrue(question.waitForExistence(timeout: 10))
+            if accepts {
+                for _ in 0..<6 where question.exists {
+                    app.pressKey(.downArrow)
+                    app.pressKey(.return)
+                    _ = question.waitForNonExistence(timeout: 2)
+                }
+                XCTAssertFalse(question.exists, "the arrows and Return reach its Accept")
+            } else {
+                // Not in its first moment
+                for _ in 0..<3 where question.exists {
+                    app.pressKey(.escape)
+                    _ = question.waitForNonExistence(timeout: 2)
+                }
+                XCTAssertFalse(question.exists, "Escape cancels it")
+            }
+            // Which took the line's place as the question came up
+            let password = app.secureTextFields["Password"]
+            let has = expectation(for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: password)
+            wait(for: [has], timeout: 5)
+            app.terminate()
+        }
+    }
+
     @MainActor
     func testTheLinesToSelect() throws {
         let app = try openSentGame()
