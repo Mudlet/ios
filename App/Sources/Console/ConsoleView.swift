@@ -300,6 +300,7 @@ struct ConsoleView: View {
         // A touch's, VoiceOver's or a keyboard's scroll, which animate, as the app's own scrolls do not
         let moving: [ScrollPhase] = [.interacting, .decelerating, .animating]
         laidOut.touched = new == .tracking
+        menuEvent("\(old)>\(new)")
         if new == .animating { laidOut.animatedFrom = geometry.contentOffset.y }
         // A finger that catches a scroll slowing down too
         if new == .interacting { leaveSought() }
@@ -502,7 +503,10 @@ struct ConsoleView: View {
             if leaving { onCaretLeft(nil) }
         }
         var actions = lineActions
-        actions.menuShown = { menuOpen = $0 }
+        actions.menuShown = {
+            menuOpen = $0
+            menuEvent("menu \($0)")
+        }
         return ConsoleRows(look: look) { [laidOut, actions, readLine = $readLine] line in
             // The line still being written has the number it takes once ended
             let number = Int64(line.id == tail ? linesAdded : line.id)
@@ -1084,4 +1088,14 @@ private struct WheelRoom: Equatable {
         room.offset = offset
         return room
     }
+}
+
+/// Probe: what happened when, for the UI test to read
+func menuEvent(_ what: String) {
+    let path = "/tmp/menu-events.txt"
+    if !FileManager.default.fileExists(atPath: path) { FileManager.default.createFile(atPath: path, contents: nil) }
+    guard let file = FileHandle(forWritingAtPath: path) else { return }
+    file.seekToEndOfFile()
+    file.write(Data("\(String(format: "%.2f", Date.now.timeIntervalSince1970.truncatingRemainder(dividingBy: 1000))) \(what); ".utf8))
+    file.closeFile()
 }
