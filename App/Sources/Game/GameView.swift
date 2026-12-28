@@ -650,6 +650,7 @@ struct GameView: View {
 
     private func closeSearch(hadFocus: Bool) {
         kept.searching = false
+        kept.searchFound = nil
         // The focus goes on to where keys type, as desktop's find bar gives it to its console. On a touch screen it would
         // bring the on-screen keyboard back over the text.
         if hadFocus && PadConditions.shared.hardwareKeyboard { fromCaret = .focus }
