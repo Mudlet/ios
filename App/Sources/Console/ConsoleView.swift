@@ -764,7 +764,8 @@ private final class LaidOut {
         }
 
         let id: ID
-        let lines: ArraySlice<ConsoleLine>
+        /// Its own, as a slice would hold on to all the lines kept, which the next one would then copy
+        let lines: [ConsoleLine]
         let space: CGFloat
         /// The height it is held to while its own is not known; nil for its own
         let held: CGFloat?
@@ -833,7 +834,8 @@ private final class LaidOut {
             let (space, height) = (blocks.top(of: id) - top, blocks.height(of: id..<id + 1))
             top += space + height
             return Block(
-                id: Block.ID(block: id), lines: lines[from..<to], space: space, held: held.contains(id) ? height : nil)
+                id: Block.ID(block: id), lines: Array(lines[from..<to]), space: space,
+                held: held.contains(id) ? height : nil)
         }
     }
 
