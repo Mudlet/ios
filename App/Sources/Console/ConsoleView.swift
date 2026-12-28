@@ -197,6 +197,7 @@ struct ConsoleView: View {
                 // A touch's, VoiceOver's or a keyboard's scroll, which animate, as the app's own scrolls do not
                 let moving: [ScrollPhase] = [.interacting, .decelerating, .animating]
                 laidOut.touched = new == .tracking
+                if new == .animating { laidOut.animatedFrom = context.geometry.contentOffset.y }
                 // A finger that catches a scroll slowing down too
                 if new == .interacting { leaveSought() }
                 if moving.contains(new) && !moving.contains(old) {
@@ -210,7 +211,9 @@ struct ConsoleView: View {
                     guard sought == nil else { return }
                     setFollowing(Self.atBottom(context.geometry))
                     if following { scrollToNewest(proxy) }
-                    settle()
+                    // Further than a page of VoiceOver's or a keyboard's: a tap on the clock
+                    let far = laidOut.animatedFrom - context.geometry.contentOffset.y > 1.5 * consoleSize.height
+                    settle(toStart: old == .animating && far)
                 } else if new == .idle {
                     settle()
                 }
@@ -317,7 +320,10 @@ struct ConsoleView: View {
                         [last = block.lines.last?.id, count = block.lines.count] in
                         BlockHeight(height: $0.size.height, wraps: wraps, last: last, count: count)
                     } action: {
-                        if laidOut.drew(block.id, height: $0.height, following: following) { moves += 1 }
+                        if laidOut.drew(block.id, height: $0.height, following: following) {
+                            moves += 1
+                            settle()
+                        }
                     }
                     // Drawn above what shows, a block stands on its bottom edge until its height is known
                     .frame(height: block.held, alignment: .bottom)
@@ -353,12 +359,12 @@ struct ConsoleView: View {
     }
 
     /// Takes away the empty space above the first line once the player is near it. Not under a finger or an animated
-    /// scroll, which it would end.
-    private func settle() {
+    /// scroll, which it would end. toStart is whether such a scroll to the text's start has just ended.
+    private func settle(toStart: Bool = false) {
         guard !following, !playerScrolling, !laidOut.touched, let room = wheelRoom,
             let there = laidOut.blocks.settle(
                 offset: room.offset, start: room.ends.lowerBound, height: consoleSize.height,
-                near: 4 * consoleSize.height)
+                near: 4 * consoleSize.height, toStart: toStart)
         else { return }
         wheelRoom = room.movedTo(there)
         laidOut.moved(by: there - room.offset)
@@ -781,6 +787,8 @@ private final class LaidOut {
     private var held: Set<Int> = []
     /// How far down the text is scrolled
     var offset: CGFloat = 0
+    /// Where the last animated scroll began
+    var animatedFrom: CGFloat = 0
     /// Whether a finger is on the text that has not scrolled it yet
     var touched = false
     /// The line at the view's top, by its id

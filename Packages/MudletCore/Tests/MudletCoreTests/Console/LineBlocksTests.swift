@@ -201,6 +201,9 @@ struct LineBlocksTests {
         _ = blocks.measured(0, height: 700, above: true)
         let there14 = blocks.settle(offset: 0, height: 600, near: 2400)
         #expect(there14 == 420)
+        _ = blocks.measured(0, height: 1120, above: true)
+        let toStart = blocks.settle(offset: 0, height: 600, near: 2400, toStart: true)
+        #expect(toStart == 0)
     }
 
     @Test mutating func underABarTheFirstLineIsBelowIt() {
