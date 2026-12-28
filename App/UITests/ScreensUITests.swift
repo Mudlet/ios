@@ -395,6 +395,31 @@ final class ScreensUITests: UITestCase {
     }
 
     @MainActor
+    func testARepositoryPackagesPage() throws {
+        try checkScreen(uiTestScreen: "repositoryPackage", ready: "Install")
+    }
+
+    @MainActor
+    func testAPackageIsReadAboutBeforeItIsInstalled() throws {
+        let app = launch(["-uiTestScreen", "packagesExplore"])
+        let row = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Enable accessibility'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 30))
+        screenshot(app, named: "packages-explore")
+        row.tap()
+        let page = app.navigationBars["Enable accessibility"]
+        XCTAssertTrue(page.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Reads the game aloud"].exists)
+        screenshot(app, named: "package-before-install")
+        app.buttons["Install enable-accessibility"].tap()
+        XCTAssertTrue(app.staticTexts["Installed"].waitForExistence(timeout: 20))
+        XCTAssertTrue(page.exists)
+        page.buttons.firstMatch.tap()
+        // The list's own button is still one by itself
+        app.buttons["Update generic_mapper"].tap()
+        XCTAssertFalse(app.navigationBars["Generic Mapper"].waitForExistence(timeout: 3))
+    }
+
+    @MainActor
     func testThePackageUpdates() throws {
         try checkScreen(uiTestScreen: "packagesUpdates", ready: "Generic Mapper")
     }
