@@ -1126,6 +1126,10 @@ which bringing it to the front, or the app back, does. The newest text is the ne
 lines (`lineUpdated`) or the console is emptied (`cleared`), as Android's engine takes it, so a notification posted
 after a gag does not show the gagged line; one already posted keeps its text until its count changes, as on Android.
 
+What changes with each line is kept out of what the title bar watches: iOS makes the bar's menus again with its title,
+and a tap in one open then is lost. The newest text is not observed, and the title reads `gamesUncounted`, the games
+without their unread counts, and `othersWaiting`; only its VoiceOver label (`TitleLabel`) reads the counts.
+
 `AppEngine` keeps one `OpenGames` (`openGames`) from what the engine tells it, and `GameSession` counts each game's
 lines, connection and calls for attention into it. `AppEngine.setFront` brings a game to the front there and in the
 engine (`IEngineControl.setFront`), and a closed front game's successor is given to the engine the same way. The app

@@ -44,8 +44,8 @@ final class AppEngine: IEngineHost {
     let settings: AppSettings
     /// The font of the games' text, which settings keep
     let fonts: ConsoleFonts
-    /// The open games' states, by name in lower case: `openGames.games` changes with each line, which the editor
-    /// reading it would be drawn again for
+    /// The open games' states, by name in lower case: `openGames.games` changes with each line of a game
+    /// behind the front one, which the editor reading it would be drawn again for
     private var states: [String: ProfileState] = [:]
     /// The "new game text" notifications, from what openGames counts while the app is away
     let alerts: GameAlerts

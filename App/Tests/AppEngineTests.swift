@@ -1313,11 +1313,11 @@ struct AppEngineTests {
         let alpha = try #require(engine.game("Alpha"))
         alpha.line("A rat arrives.", runs: [], isPrompt: false, time: 0, lineId: 7)
         alpha.line("A cat leaves.", runs: [], isPrompt: false, time: 0, lineId: 8)
-        #expect(engine.openGames.game("Alpha")?.latestText == "A cat leaves.")
+        #expect(engine.openGames.latestText(of: "Alpha") == "A cat leaves.")
         alpha.lineUpdated(8, text: "", runs: [], isPrompt: false, deleted: true)
-        #expect(engine.openGames.game("Alpha")?.latestText == "A rat arrives.", "a gagged line is not the newest")
+        #expect(engine.openGames.latestText(of: "Alpha") == "A rat arrives.", "a gagged line is not the newest")
         alpha.cleared()
-        #expect(engine.openGames.game("Alpha")?.latestText == "")
+        #expect(engine.openGames.latestText(of: "Alpha") == "")
     }
 
     @Test func closingTheFrontGameBringsTheOneToItsRight_inTheEngineToo() throws {

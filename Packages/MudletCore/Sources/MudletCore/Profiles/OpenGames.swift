@@ -11,17 +11,6 @@ public struct OpenGame: Sendable, Hashable, Identifiable {
     /// The game asked for the player since they last saw it: a script's alert(), the game's bell, or Mudlet's "Notify
     /// on new data" while the app was away, each of which the engine tells as `IFrontend.attention`
     public var attention = false
-    /// Its newest line that is no prompt and not blank, for a notification: the newest left once a script deleted
-    /// it, as Android's engine takes it from what its console still shows
-    public var latestText: String { textLines.last?.text ?? "" }
-    /// Its newest such lines, oldest first, at most `OpenGames.textLinesKept`
-    var textLines: [TextLine] = []
-
-    /// A line of text with the engine's lineId, which `IFrontend.lineUpdated` names it by; 0 for one it never updates
-    struct TextLine: Sendable, Hashable {
-        var lineId: Int64
-        var text: String
-    }
 
     public var id: String { name }
 
@@ -43,17 +32,35 @@ public final class OpenGames {
     /// The text lines kept of each game, for its newest text to fall back on as scripts delete lines
     static let textLinesKept = 100
 
-    public private(set) var games: [OpenGame] = []
+    public private(set) var games: [OpenGame] = [] { didSet { summarise() } }
+    /// The games with each one's `unread` left at 0, so that it does not change with each line of a game behind the
+    /// front one, as `games` does: for the title bar, which iOS makes again with what it shows, its menus too, and a tap
+    /// in one open then is lost
+    public private(set) var gamesUncounted: [OpenGame] = []
     /// The games' names in the order opened, which change only as one opens or closes, where `games` changes with each
-    /// line: a view that needs no more than the names reads these, and is not drawn again for every line
+    /// line of a game behind the front one: a view that needs no more than the names reads these, and is not drawn
+    /// again for every such line
     public private(set) var names: [String] = []
     /// The game the player looks at, the last opened unless they moved since
-    public private(set) var front: String?
+    public private(set) var front: String? { didSet { summarise() } }
+    /// Whether a game other than the front one has unread lines or asks for the player, for the switcher's mark: like
+    /// `gamesUncounted`, it does not change with each line
+    public private(set) var othersWaiting = false
     /// Whether the app is in front; while it is not, every game's lines are unread, the front one's too. Set through
     /// `GameAlerts.appState`, which keeps the notices in step.
     public internal(set) var appActive: Bool {
         didSet { if appActive, let front { seen(front) } }
     }
+
+    /// A line of text with the engine's lineId, which `IFrontend.lineUpdated` names it by; 0 for one it never updates
+    private struct TextLine {
+        var lineId: Int64
+        var text: String
+    }
+
+    /// Each game's newest lines that are no prompt and not blank, oldest first, at most `textLinesKept`. Not in `games`,
+    /// nor observed: who shows the games would be drawn again for each line of the front one
+    @ObservationIgnored private var textLines: [String: [TextLine]] = [:]
 
     /// Told each time a game the player is not looking at gets a line or asks for attention, for `GameAlerts`
     weak var alerts: GameAlerts?
@@ -63,11 +70,16 @@ public final class OpenGames {
         self.appActive = appActive
     }
 
-    public var frontGame: OpenGame? { front.flatMap(game) }
+    /// The front game among `gamesUncounted`
+    public var frontUncounted: OpenGame? { gamesUncounted.first { $0.name == front } }
 
     public func game(_ name: String) -> OpenGame? {
         games.first { $0.name == name }
     }
+
+    /// The game's newest line that is no prompt and not blank, for a notification: the newest left once a script deleted
+    /// it, as Android's engine takes it from what its console still shows. Empty for none; not observed
+    public func latestText(of name: String) -> String { textLines[name]?.last?.text ?? "" }
 
     public var canOpenAnother: Bool { games.count < Self.most }
 
@@ -79,11 +91,6 @@ public final class OpenGames {
     /// The lines the games other than the front one showed unseen, which the switcher's chip counts
     public var othersUnread: Int {
         games.filter { $0.name != front }.reduce(0) { $0 + $1.unread }
-    }
-
-    /// Whether a game other than the front one has unread lines or asks for the player, for the switcher's dot
-    public var othersWaiting: Bool {
-        games.contains { $0.name != front && ($0.unread > 0 || $0.attention) }
     }
 
     /// The game after the front one, none past the last: there is no wrap-around
@@ -104,7 +111,7 @@ public final class OpenGames {
         if let i = index(of: name) {
             games[i].state = state
             // Another engine instance counts its lineIds from 1 again: what it updates are its own lines
-            for j in games[i].textLines.indices { games[i].textLines[j].lineId = 0 }
+            for j in (textLines[name] ?? []).indices { textLines[name]?[j].lineId = 0 }
         } else {
             games.append(OpenGame(name: name, state: state))
             names.append(name)
@@ -126,6 +133,7 @@ public final class OpenGames {
         guard let i = index(of: name) else { return nil }
         games.remove(at: i)
         names.remove(at: i)
+        textLines[name] = nil
         guard front == name else { return nil }
         front = nil
         guard !games.isEmpty else { return nil }
@@ -141,32 +149,29 @@ public final class OpenGames {
     /// A line the game showed, a prompt too: unread unless it is the front one and the app is in front. `lineId` is
     /// the engine's, 0 for a line it never updates.
     public func line(_ name: String, text: String, isPrompt: Bool, lineId: Int64 = 0) {
-        let unseen = !(appActive && front == name)
-        update(name) {
-            if Self.isText(text, isPrompt: isPrompt) {
-                $0.textLines.append(OpenGame.TextLine(lineId: lineId, text: text))
-                if $0.textLines.count > Self.textLinesKept { $0.textLines.removeFirst() }
-            }
-            if unseen { $0.unread += 1 }
+        guard index(of: name) != nil else { return }
+        if Self.isText(text, isPrompt: isPrompt) {
+            textLines[name, default: []].append(TextLine(lineId: lineId, text: text))
+            if textLines[name, default: []].count > Self.textLinesKept { textLines[name]?.removeFirst() }
         }
-        if unseen, let game = game(name) { alerts?.waiting(game) }
+        let unseen = !(appActive && front == name)
+        if unseen { update(name) { $0.unread += 1 } }
+        if unseen, let game = game(name) { alerts?.waiting(game, latest: latestText(of: name)) }
     }
 
     /// A script changed or deleted a line already shown. It stays counted, as Android's engine counts it.
     public func lineUpdated(_ name: String, lineId: Int64, text: String, isPrompt: Bool, deleted: Bool) {
-        update(name) {
-            guard lineId != 0, let i = $0.textLines.lastIndex(where: { $0.lineId == lineId }) else { return }
-            if !deleted && Self.isText(text, isPrompt: isPrompt) {
-                $0.textLines[i].text = text
-            } else {
-                $0.textLines.remove(at: i)
-            }
+        guard lineId != 0, let i = textLines[name]?.lastIndex(where: { $0.lineId == lineId }) else { return }
+        if !deleted && Self.isText(text, isPrompt: isPrompt) {
+            textLines[name]?[i].text = text
+        } else {
+            textLines[name]?.remove(at: i)
         }
     }
 
     /// The game's console was emptied, its newest text with it.
     public func cleared(_ name: String) {
-        update(name) { $0.textLines.removeAll() }
+        textLines[name] = nil
     }
 
     private static func isText(_ text: String, isPrompt: Bool) -> Bool {
@@ -179,7 +184,7 @@ public final class OpenGames {
         update(name) {
             if unseen { $0.attention = true }
         }
-        if unseen, let game = game(name) { alerts?.waiting(game) }
+        if unseen, let game = game(name) { alerts?.waiting(game, latest: latestText(of: name)) }
     }
 
     // MARK: What the player does
@@ -204,12 +209,27 @@ public final class OpenGames {
         }
     }
 
+    // Each set only to what it is not: whoever reads it is told of each set
+    private func summarise() {
+        let uncounted = games.map { game in
+            var game = game
+            game.unread = 0
+            return game
+        }
+        if uncounted != gamesUncounted { gamesUncounted = uncounted }
+        let waiting = games.contains { $0.name != front && ($0.unread > 0 || $0.attention) }
+        if waiting != othersWaiting { othersWaiting = waiting }
+    }
+
     private func index(of name: String?) -> Int? {
         games.firstIndex { $0.name == name }
     }
 
     private func update(_ name: String, _ change: (inout OpenGame) -> Void) {
         guard let i = index(of: name) else { return }
-        change(&games[i])
+        var game = games[i]
+        change(&game)
+        // As in `summarise`
+        if game != games[i] { games[i] = game }
     }
 }

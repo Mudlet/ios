@@ -121,10 +121,10 @@ public final class GameAlerts {
         if notices.closed(game) { poster.cancelNewText([game]) }
     }
 
-    func waiting(_ game: OpenGame) {
+    func waiting(_ game: OpenGame, latest: String) {
         guard
             let show = notices.text(
-                game: game.name, unread: game.unread, latest: game.latestText, attention: game.attention,
+                game: game.name, unread: game.unread, latest: latest, attention: game.attention,
                 withText: withText())
         else { return }
         poster.show(show)
