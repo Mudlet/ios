@@ -40,6 +40,8 @@ private final class HostedConsole {
     @MainActor @Observable
     final class Space {
         var keyboard: CGFloat = 0
+        /// Whether the connection's banner is over the console
+        var banner = false
         /// How much narrower than the window the console is
         var beside: CGFloat = 0
         /// Whether this game shows, rather than another in its place
@@ -65,6 +67,7 @@ private final class HostedConsole {
                 )
                 .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: bar) }
                 .padding(.vertical, 100)
+                .padding(.top, space.banner ? 90 : 0)
                 .padding(.bottom, space.keyboard)
                 .padding(.trailing, space.beside)
                 .environment(context.engine)
@@ -204,6 +207,9 @@ private final class HostedConsole {
     /// The keyboard opens, animated as the system's
     func openKeyboard() { withAnimation(.easeOut(duration: 0.25)) { space.keyboard = 290 } }
 
+    /// The connection is lost, or back
+    func showBanner(_ shown: Bool) { space.banner = shown }
+
     /// The console's scroll view, once it has kept still for half a second of the frames shown
     func settled() async throws -> UIScrollView {
         try await until("the console has no scroll view") { Self.scrollView(in: window) != nil }
@@ -321,6 +327,24 @@ struct ConsoleFollowTests {
         console.burst()
         let below = try await console.belowTheView()
         #expect(below < 24, "\(below) pt short")
+    }
+
+    // The game's last words come with the banner, or the game is silent
+    @Test(arguments: [0, 3], [false, true])
+    func theConnectionsBannerLeavesTheNewestLineInView(words: Int, keyboard: Bool) async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<3000)
+        if keyboard { console.openKeyboard() }
+        _ = try await console.settled()
+        for (round, shown) in [true, false, true, false].enumerated() {
+            console.showBanner(shown)
+            let from = 3000 + round * words
+            console.fight(from..<from + words)
+            let below = try await console.belowTheView()
+            #expect(abs(below) < 1, "\(below) pt from the end, the banner \(shown ? "there" : "gone")")
+            #expect(console.following)
+        }
     }
 
     @Test func aGameSwitchedBackToIsWhereThePlayerScrolledBackTo() async throws {
