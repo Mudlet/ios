@@ -48,6 +48,7 @@ private final class HostedConsole {
     private struct Screen: View {
         let context: UITestScreens.Context
         let space: Space
+        let bar: CGFloat
         @State private var atBottom = true
 
         var body: some View {
@@ -59,6 +60,7 @@ private final class HostedConsole {
                     searchSteps: space.searchFound ?? 0,
                     lineActions: ConsoleLineActions(search: endSearch)
                 )
+                .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: bar) }
                 .padding(.vertical, 100)
                 .padding(.bottom, space.keyboard)
                 .environment(context.engine)
@@ -74,8 +76,8 @@ private final class HostedConsole {
     private let space = Space()
     private let frames = Frames()
 
-    /// height is the window's, the screen's by default
-    init(height: CGFloat? = nil) async throws {
+    /// height is the window's, the screen's by default; bar is that of one over the console's top, under which it scrolls
+    init(height: CGFloat? = nil, bar: CGFloat = 0) async throws {
         context = try ScreenHost.context()
         let scene = try #require(
             UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
@@ -83,7 +85,7 @@ private final class HostedConsole {
         window = UIWindow(windowScene: scene)
         window.frame = scene.screen.bounds
         if let height { window.frame.size.height = height }
-        window.rootViewController = UIHostingController(rootView: Screen(context: context, space: space))
+        window.rootViewController = UIHostingController(rootView: Screen(context: context, space: space, bar: bar))
         window.isHidden = false
         try await Task.sleep(for: .milliseconds(200))
         context.game.engine.send("Ann")
@@ -499,14 +501,17 @@ struct ConsoleFollowTests {
         #expect(try await console.settled().contentOffset.y < 1)
     }
 
-    @Test func theStartOfALongGameIsScrolledTo() async throws {
-        let console = try await HostedConsole()
+    @Test(arguments: [0, 100])
+    func theStartOfALongGameIsScrolledTo(under bar: CGFloat) async throws {
+        let console = try await HostedConsole(bar: bar)
         defer { console.close() }
         console.fight(0..<3000)
         _ = try await console.settled()
         try await console.scrollToStart()
         #expect(try await topSettled(console) == console.firstKept)
-        #expect(try await console.settled().contentOffset.y < 1)
+        let scroll = try await console.settled()
+        #expect(scroll.adjustedContentInset.top == bar)
+        #expect(abs(scroll.contentOffset.y + bar) < 1, "at \(scroll.contentOffset.y)")
     }
 
     @Test func pagesUpInQuickSuccessionSkipNoLines() async throws {

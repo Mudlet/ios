@@ -203,6 +203,16 @@ struct LineBlocksTests {
         #expect(there14 == 420)
     }
 
+    @Test mutating func underABarTheFirstLineIsBelowIt() {
+        update(0..<1000)
+        update(50..<1050)
+        let there = blocks.settle(offset: 400, start: -100, height: 600, near: 2400)
+        #expect(there == -100)
+        _ = blocks.measured(5, height: 240, above: true)
+        let again = blocks.settle(offset: -100, start: -100, height: 600, near: 2400)
+        #expect(again == -100)
+    }
+
     /// Reads back through a long fight, lines of all heights coming and going: what is read never moves by itself, and
     /// no line is passed over
     @Test(arguments: 0..<20)
