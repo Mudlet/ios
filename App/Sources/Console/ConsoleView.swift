@@ -104,7 +104,7 @@ struct ConsoleView: View {
     private var jumpsAsked: Int { jumpRequests + jumps }
 
     var body: some View {
-        list
+        whole
             .onReceive(NotificationCenter.default.publisher(for: Notification.Name("probeWheel"))) { _ in
                 turned(-3, shift: false, control: false)
             }
@@ -113,31 +113,42 @@ struct ConsoleView: View {
             }
     }
 
-    private var list: some View {
+    private var whole: some View {
         ScrollViewReader { proxy in
-            ScrollView {
-                goingToLines(text(rows()), proxy)
+            // In parts, as the compiler can check no longer chain
+            sized(inView(withCaret(withMouse(list(proxy)), proxy), proxy), proxy)
+                .overlay { jumpButton(proxy) }
+        }
+    }
+
+    private func list(_ proxy: ScrollViewProxy) -> some View {
+        ScrollView {
+            goingToLines(text(rows()), proxy)
+        }
+        // Behind the console and out to the screen's sides: the ShapeStyle background would run under the bars too,
+        // which keep the system's colours
+        .background { Color(colors.background).ignoresSafeArea(edges: .horizontal) }
+        .defaultScrollAnchor(.bottom)
+        .scrollPosition($scroll)
+        .onScrollGeometryChange(for: WheelRoom.self) {
+            WheelRoom($0)
+        } action: { _, room in
+            laidOut.reported = room.offset
+            traceRoom(room)
+            if let wheelRoom, let from = laidOut.settledFrom, abs(room.offset - from) < 1 {
+                // Laid out, and not scrolled yet to where settle has it
+                self.wheelRoom = room.movedTo(wheelRoom.offset)
+            } else {
+                wheelRoom = room
+                endSettling()
             }
-            // Behind the console and out to the screen's sides: the ShapeStyle background would run under the bars too,
-            // which keep the system's colours
-            .background { Color(colors.background).ignoresSafeArea(edges: .horizontal) }
-            .defaultScrollAnchor(.bottom)
-            .scrollPosition($scroll)
-            .onScrollGeometryChange(for: WheelRoom.self) {
-                WheelRoom($0)
-            } action: { _, room in
-                laidOut.reported = room.offset
-                traceRoom(room)
-                if let wheelRoom, let from = laidOut.settledFrom, abs(room.offset - from) < 1 {
-                    // Laid out, and not scrolled yet to where settle has it
-                    self.wheelRoom = room.movedTo(wheelRoom.offset)
-                } else {
-                    wheelRoom = room
-                    endSettling()
-                }
-                drawNear()
-                settle()
-            }
+            drawNear()
+            settle()
+        }
+    }
+
+    private func withMouse(_ content: some View) -> some View {
+        content
             .gesture(
                 ConsoleWheelScroll { notches, shift, control in turned(notches, shift: shift, control: control) }
             )
@@ -168,6 +179,10 @@ struct ConsoleView: View {
             .highPriorityGesture(
                 TapGesture().onEnded { place.selection = nil }, isEnabled: place.selection != nil && !dragging
             )
+    }
+
+    private func withCaret(_ content: some View, _ proxy: ScrollViewProxy) -> some View {
+        content
             .focusable(caret)
             .focused($caretFocused)
             .onKeyPress(phases: [.down, .repeat, .up]) { press in caretKey(press, proxy) }
@@ -198,6 +213,11 @@ struct ConsoleView: View {
                 guard !caretMenu, caret, !caretMenuLeaves else { return }
                 _ = await focusCaret()
             }
+    }
+
+    /// What the lines in view, and a scroll to others, change
+    private func inView(_ content: some View, _ proxy: ScrollViewProxy) -> some View {
+        content
             // With the text's height and the view's end, so each change that leaves a followed view short of the end,
             // a scroll that landed short among them, scrolls it again
             .onScrollGeometryChange(for: TextEnd.self) {
@@ -216,6 +236,11 @@ struct ConsoleView: View {
             } action: { old, new in
                 resized(from: old, to: new)
             }
+    }
+
+    /// What the console's size and the lines that come change
+    private func sized(_ content: some View, _ proxy: ScrollViewProxy) -> some View {
+        content
             .task(id: screen) {
                 try? await Task.sleep(for: Self.screenSizeSettle)
                 guard !Task.isCancelled, let screen else { return }
@@ -234,23 +259,24 @@ struct ConsoleView: View {
             .onChange(of: game.linesAdded) {
                 if following { scrollToNewest(proxy) }
             }
-            .overlay {
-                if !atBottom {
-                    JumpPlace(clearOf: padOverText) {
-                        Button {
-                            jumpToNewest(proxy)
-                        } label: {
-                            Label {
-                                unseen > 0 ? Text(.gameJumpToNewestCount(unseen)) : Text(.gameJumpToNewest)
-                            } icon: {
-                                Image(systemName: "arrow.down")
-                            }
-                        }
-                        .buttonStyle(SeeThroughButtonStyle())
-                        // ⌘↓ moves the caret to the last line while it has the keys
-                        .keyboardShortcut(caret ? nil : KeyboardShortcut(.downArrow, modifiers: .command))
+    }
+
+    @ViewBuilder
+    private func jumpButton(_ proxy: ScrollViewProxy) -> some View {
+        if !atBottom {
+            JumpPlace(clearOf: padOverText) {
+                Button {
+                    jumpToNewest(proxy)
+                } label: {
+                    Label {
+                        unseen > 0 ? Text(.gameJumpToNewestCount(unseen)) : Text(.gameJumpToNewest)
+                    } icon: {
+                        Image(systemName: "arrow.down")
                     }
                 }
+                .buttonStyle(SeeThroughButtonStyle())
+                // ⌘↓ moves the caret to the last line while it has the keys
+                .keyboardShortcut(caret ? nil : KeyboardShortcut(.downArrow, modifiers: .command))
             }
         }
     }
@@ -415,7 +441,8 @@ struct ConsoleView: View {
     private func settle(toStart: Bool = false) {
         let space = laidOut.blocks.space
         // No scroll of a search's reaches lines above the text's top
-        guard !following, !playerScrolling, !laidOut.touched, sought == nil || (space < 0 && !probeSeekAsBefore), laidOut.settledFrom == nil,
+        guard !following, !playerScrolling, !laidOut.touched, sought == nil || (space < 0 && !probeSeekAsBefore),
+            laidOut.settledFrom == nil,
             let room = wheelRoom, abs(room.offset - laidOut.reported) < 1,
             let there = laidOut.blocks.settle(
                 offset: room.offset, start: room.ends.lowerBound, height: consoleSize.height,
@@ -452,7 +479,8 @@ struct ConsoleView: View {
 
     private func traceRoom(_ room: WheelRoom) {
         probeTrace(
-            "room \(room.offset) ends \(room.ends) from \(String(describing: laidOut.settledFrom)) settling \(laidOut.settling) space \(laidOut.blocks.space) bottom \(laidOut.blocks.bottom) top \(String(describing: laidOut.top)) following \(following)")
+            "room \(room.offset) ends \(room.ends) from \(String(describing: laidOut.settledFrom)) settling \(laidOut.settling) space \(laidOut.blocks.space) bottom \(laidOut.blocks.bottom) top \(String(describing: laidOut.top)) following \(following)"
+        )
     }
 
     /// The view is where it last said, whatever settle asked of it
@@ -794,7 +822,9 @@ struct ConsoleView: View {
         var inView: Set<Int> = []
         // Until the text keeps still, as a line just drawn may be higher than it was taken to be
         for _ in 0..<20 {
-            probeTrace("seek \(sought) draws \(draws(sought.line)) at \(String(describing: laidOut.blocks.top(ofLine: sought.line)))")
+            probeTrace(
+                "seek \(sought) draws \(draws(sought.line)) at \(String(describing: laidOut.blocks.top(ofLine: sought.line)))"
+            )
             if draws(sought.line) {
                 proxy.scrollTo(sought.line, anchor: sought.anchor)
             } else if let top = laidOut.blocks.top(ofLine: sought.line) {
@@ -811,7 +841,9 @@ struct ConsoleView: View {
             if shows, laidOut.inView == inView { break }
             inView = laidOut.inView
         }
-        probeTrace("sought \(sought.line) atBottom \(laidOut.atBottom) top \(String(describing: laidOut.top)) in view \(laidOut.inView.sorted())")
+        probeTrace(
+            "sought \(sought.line) atBottom \(laidOut.atBottom) top \(String(describing: laidOut.top)) in view \(laidOut.inView.sorted())"
+        )
         leaveSought()
         // Not before, as VoiceOver finds no line that is not drawn
         if caret, caretLine == sought.line { readLine = sought.line }
