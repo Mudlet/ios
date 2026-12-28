@@ -152,31 +152,48 @@ public enum LineWrap {
         let columns = max(columns, 1)
         // At most as many units as bytes, and all a short line needs
         if stamp + text.utf8.count <= columns { return 1 }
-        var rows = 1
-        var used = stamp
-        var word = 0
-        func place() {
-            if used > 0, used + word > columns {
-                rows += 1
-                used = 0
+        // By the bytes, as all the lines kept are gone through at each step of a pinch
+        var text = text
+        return text.withUTF8 { bytes in
+            var rows = 1
+            var used = stamp
+            var word = 0
+            func place() {
+                if used > 0, used + word > columns {
+                    rows += 1
+                    used = 0
+                }
+                if word > columns {
+                    rows += (word - 1) / columns
+                    used = (word - 1) % columns + 1
+                } else {
+                    used += word
+                }
+                word = 0
             }
-            if word > columns {
-                rows += (word - 1) / columns
-                used = (word - 1) % columns + 1
-            } else {
-                used += word
+            for (index, byte) in bytes.enumerated() {
+                switch byte {
+                case 0x20:
+                    place()
+                    used += 1
+                case ..<0x80, 0xC0..<0xE0:
+                    word += 1
+                case ..<0xC0:
+                    // The rest of a character
+                    continue
+                case 0xE0..<0xF0:
+                    // U+2E80 to U+D7FF, and U+F900 to U+FAFF: the second byte tells within E2 and EF
+                    let next = index + 1 < bytes.count ? bytes[index + 1] : 0
+                    let wide =
+                        (0xE3...0xED).contains(byte) || byte == 0xE2 && next >= 0xBA
+                        || byte == 0xEF && (0xA4..<0xAC).contains(next)
+                    word += wide ? 2 : 1
+                default:
+                    word += 2
+                }
             }
-            word = 0
+            place()
+            return rows
         }
-        for unit in text.utf16 {
-            if unit == 0x20 {
-                place()
-                used += 1
-            } else {
-                word += (0x2E80..<0xD800).contains(unit) || (0xF900..<0xFB00).contains(unit) ? 2 : 1
-            }
-        }
-        place()
-        return rows
     }
 }
