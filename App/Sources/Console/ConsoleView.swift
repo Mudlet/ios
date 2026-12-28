@@ -349,16 +349,19 @@ struct ConsoleView: View {
     }
 
     /// Takes away the empty space above the first line once the player is near it. Not under a finger or an animated
-    /// scroll, which it would end, nor a drag of the mouse, which goes by how far the text is scrolled.
+    /// scroll, which it would end.
     private func settle() {
-        guard !following, !playerScrolling, !dragging, let room = wheelRoom,
+        guard !following, !playerScrolling, let room = wheelRoom,
             let there = laidOut.blocks.settle(
                 offset: room.offset, height: consoleSize.height, near: 4 * consoleSize.height)
         else { return }
-        moves += 1
         wheelRoom = room.movedTo(there)
-        scroll.scrollTo(y: there)
-        drawNear()
+        laidOut.moved(by: there - room.offset)
+        Self.still {
+            moves += 1
+            scroll.scrollTo(y: there)
+            drawNear()
+        }
     }
 
     /// What makes the lines' rows. The game is read here and not in the function, which every row made calls: each would
@@ -448,7 +451,6 @@ struct ConsoleView: View {
         laidOut.drawn = [:]
         dragging = false
         if laidOut.atBottom { setFollowing(true) }
-        settle()
     }
 
     /// The caret's line's text
@@ -666,7 +668,9 @@ struct ConsoleView: View {
                 proxy.scrollTo(sought.line, anchor: sought.anchor)
             } else if let top = laidOut.blocks.top(ofLine: sought.line) {
                 let above = (sought.anchor?.y ?? 0.5) * consoleSize.height
-                scroll.scrollTo(y: max(min(top - above, laidOut.blocks.bottom - consoleSize.height), 0))
+                Self.still {
+                    scroll.scrollTo(y: max(min(top - above, laidOut.blocks.bottom - consoleSize.height), 0))
+                }
             }
             guard (try? await Task.sleep(for: .milliseconds(50))) != nil, self.sought == sought else { return }
             let shows = laidOut.inView.contains(sought.line) || sought.line == game.tailLine?.id
@@ -698,11 +702,15 @@ struct ConsoleView: View {
 
     private func scrollToNewest(_ proxy: ScrollViewProxy) {
         guard let last = game.tailLine?.id ?? game.lines.last?.id else { return }
-        // In the update that opens the keyboard it would be animated with it: an animated scroll reads as the player's,
-        // which ends the following, and goes on to where the text ended as it began
+        Self.still { proxy.scrollTo(last, anchor: .bottom) }
+    }
+
+    /// Scrolls without an animation. In the update that opens the keyboard it would be animated with it: an animated
+    /// scroll reads as the player's, which ends the following, and goes on to where the text ended as it began
+    private static func still(_ scroll: () -> Void) {
         var still = Transaction()
         still.disablesAnimations = true
-        withTransaction(still) { proxy.scrollTo(last, anchor: .bottom) }
+        withTransaction(still, scroll)
     }
 }
 
@@ -823,6 +831,12 @@ private final class LaidOut {
         let above = !following && (held.contains(id.block) || blocks.top(of: id.block + 1) <= offset)
         let moved = blocks.measured(id.block, height: height, above: above)
         return held.remove(id.block) != nil || moved
+    }
+
+    /// The text is scrolled this much further with nothing in it moved, which a drag of the mouse goes by
+    func moved(by distance: Double) {
+        pressedAt?.offset += distance
+        drag?.pressedAt?.offset += distance
     }
 
     func draws(_ line: Int) -> Bool { drawnBlocks.contains(LineBlocks.block(of: line)) }
