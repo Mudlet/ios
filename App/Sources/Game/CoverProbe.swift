@@ -42,6 +42,16 @@ final class CoverProbe {
 
     var inWindow: Bool { view?.window != nil }
 
+    /// Whether the probe's screen is being pushed over, or comes back
+    var moving: Bool {
+        var responder: UIResponder? = view
+        while let next = responder {
+            if let screen = next as? UIViewController, screen.transitionCoordinator != nil { return true }
+            responder = next.next
+        }
+        return false
+    }
+
     /// Whether anything in the probe's window has the keyboard: a field typed in, or a row or button the arrows came to
     var hasFocus: Bool { typingInWindow != nil || view?.window?.windowScene?.focusSystem?.focusedItem != nil }
 
