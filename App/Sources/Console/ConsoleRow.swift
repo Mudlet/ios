@@ -128,7 +128,7 @@ struct ConsoleBlock: View, @MainActor Equatable {
         static var drawings = 0
     #endif
 
-    let lines: ArraySlice<ConsoleLine>
+    let lines: [ConsoleLine]
     /// How often the game's lines have been changed (`GameSession.rewrites`)
     let rewrites: Int
     let rows: ConsoleRows
