@@ -1150,3 +1150,7 @@ private struct WheelRoom: Equatable {
         return room
     }
 }
+
+extension EnvironmentValues {
+    @Entry var consoleSeen = true
+}

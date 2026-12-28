@@ -127,6 +127,23 @@ final class ScreensUITests: UITestCase {
         XCTAssertTrue(first.waitForNonExistence(timeout: 10))
     }
 
+    // One line up scrolls nothing: with the caret gone the text's end, still in view, is followed again
+    @MainActor
+    func testTheEndIsFollowedAgainOnceTheCaretLeavesALineAboveIt() throws {
+        let app = launch(["-uiTestScreen", "gameCaretTabLong"] + Self.lastingKeyboard)
+        let field = app.textFields["Command"]
+        XCTAssertTrue(field.waitForExistence(timeout: 30))
+        field.tap()
+        app.pressKey(.tab)
+        let left = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == false"), object: field)
+        XCTAssertEqual(XCTWaiter().wait(for: [left], timeout: 5), .completed, "the caret has the keys")
+        app.pressKeyKeepingFocus(.upArrow, modifierFlags: [])
+        let jump = app.buttons["Jump to newest"]
+        XCTAssertTrue(jump.waitForExistence(timeout: 5))
+        app.pressKeyKeepingFocus(.escape, modifierFlags: [])
+        XCTAssertTrue(jump.waitForNonExistence(timeout: 5))
+    }
+
     @MainActor
     private func waitUntilInView(_ line: XCUIElement) {
         let inView = XCTNSPredicateExpectation(
