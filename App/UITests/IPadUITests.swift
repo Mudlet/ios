@@ -145,9 +145,15 @@ final class IPadUITests: UITestCase {
             XCTAssertTrue(help.isHittable, "the list is there")
         }
         screenshot(app, named: "ipad-list-stays")
+        let listsButton = app.buttons.matching(NSPredicate(format: "label ENDSWITH 'Sidebar'")).firstMatch
+        XCTAssertFalse(listsButton.exists, "a button that would only bring the list back")
         app.tapUncovered(listedGame(app, "Abandoned Realms"))
         XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
         XCTAssertTrue(help.waitForNonExistence(timeout: 5), "the list is still over the game")
+        XCTAssertTrue(listsButton.waitForExistence(timeout: 5), "the game's button that shows the list")
+        listsButton.tap()
+        XCTAssertTrue(help.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Hide Sidebar"].exists, "the list's button that puts it away from over the game")
     }
 
     /// The list goes as a game is picked, and is back from its button and once the game is closed
