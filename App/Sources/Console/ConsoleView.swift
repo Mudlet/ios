@@ -126,6 +126,8 @@ struct ConsoleView: View {
         // which keep the system's colours
         .background { Color(colors.background).ignoresSafeArea(edges: .horizontal) }
         .defaultScrollAnchor(.bottom)
+        // A view at the text's very end would go on with it as new lines come, though a search has found a line there
+        .defaultScrollAnchor(following ? .bottom : .top, for: .sizeChanges)
         .scrollPosition($scroll)
         .onScrollGeometryChange(for: WheelRoom.self) {
             WheelRoom($0)
@@ -226,9 +228,9 @@ struct ConsoleView: View {
             .onScrollGeometryChange(for: TextEnd.self) {
                 TextEnd(
                     atBottom: Self.atBottom($0), height: $0.contentSize.height,
-                    shownTo: $0.visibleRect.maxY.rounded())
-            } action: { _, end in
-                endMoved(end, proxy)
+                    shownTo: $0.visibleRect.maxY.rounded(), view: $0.containerSize.height)
+            } action: { old, end in
+                endMoved(from: old, to: end, proxy)
             }
             .onScrollPhaseChange { old, new, context in scrollChanged(from: old, to: new, context.geometry, proxy) }
             .onChange(of: following, initial: true) { atBottom = following }
@@ -302,11 +304,21 @@ struct ConsoleView: View {
         }
     }
 
-    private func endMoved(_ end: TextEnd, _ proxy: ScrollViewProxy) {
+    private func endMoved(from old: TextEnd, to end: TextEnd, _ proxy: ScrollViewProxy) {
         laidOut.atBottom = end.atBottom
         // A drag from the bottom is still within its slack at first: the player's scroll decides once it ends
         guard !playerScrolling, sought == nil, placed || following else { return }
-        if end.atBottom {
+        if !following, old.atBottom || laidOut.goesBackToEnd {
+            // Still at the end is not come to it: one more row is within the slack, and what is being read stays. The
+            // keyboard, which would cover it, does take the end up with it.
+            if end.view < old.view {
+                laidOut.goesBackToEnd = !end.atBottom
+                scrollToNewest(proxy)
+            } else if end.atBottom || end.shownTo > old.shownTo {
+                // Short of the end too, where lines came meanwhile: from there on it stays
+                laidOut.goesBackToEnd = false
+            }
+        } else if end.atBottom {
             // A drag of the mouse that scrolls up is within the slack at first, and the view on its way to the caret says
             // once more that it is at the end
             if !dragging, laidOut.caretAhead == nil { setFollowing(true) }
@@ -388,10 +400,18 @@ struct ConsoleView: View {
                 guard let searchFound else { return }
                 held = nil
                 setFollowing(false)
+                laidOut.hasMatch = true
                 seek(searchFound, anchor: .center)
                 // Where to come back to, should the game be left before the view gets there
                 placed = false
                 place.shows(top: searchFound, clears: game.clears)
+            }
+            .onChange(of: searchFound == nil, initial: true) { was, isOver in
+                // A view made anew while the search goes on, as each match found since says so itself
+                if was == isOver { laidOut.hasMatch = !isOver && !following }
+                guard isOver, !was else { return }
+                laidOut.hasMatch = false
+                followAtEnd(proxy)
             }
             .onChange(of: wrap) { keepTop() }
             .task(id: seeks) { await goToSought(proxy) }
@@ -640,6 +660,7 @@ struct ConsoleView: View {
         laidOut.caretAhead = nil
         guard caret else {
             readLine = nil
+            followAtEnd(proxy)
             return
         }
         // No line to read: the input line keeps the keys
@@ -814,7 +835,21 @@ struct ConsoleView: View {
     /// The lines that came since the player scrolled back
     private var unseen: Int { place.unseen(linesAdded: shown.added) }
 
-    private func setFollowing(_ follows: Bool) { place.follow(follows, linesAdded: shown.added) }
+    /// What kept the view from going on with new text, at its end, is over
+    private func followAtEnd(_ proxy: ScrollViewProxy) {
+        guard placed, laidOut.atBottom, sought == nil, !playerScrolling, !laidOut.hasMatch, !caret || caretAt == nil
+        else { return }
+        setFollowing(true)
+        // A line within the slack may have come meanwhile
+        scrollToNewest(proxy)
+    }
+
+    private func setFollowing(_ follows: Bool) {
+        // Gone on from, though the search is still open
+        if follows { laidOut.hasMatch = false }
+        laidOut.goesBackToEnd = false
+        place.follow(follows, linesAdded: shown.added)
+    }
 
     /// Scrolls a view made for a player scrolled back to the line that was at its top, or the next one kept after it
     private func bringBack(_ proxy: ScrollViewProxy) async {
@@ -855,6 +890,7 @@ struct ConsoleView: View {
         let fromEnd = sought?.fromEnd ?? (placed && laidOut.atBottom)
         sought = Sought(line: line, anchor: anchor, fromEnd: fromEnd)
         laidOut.caretAhead = nil
+        laidOut.goesBackToEnd = false
         seeks += 1
     }
 
@@ -884,7 +920,7 @@ struct ConsoleView: View {
         // Not before, as VoiceOver finds no line that is not drawn
         if caret, caretLine == sought.line { readLine = sought.line }
         // As a player's scroll to the end. A line found in what already showed is not scrolled away by new text
-        if laidOut.atBottom, !sought.fromEnd, !caret || caretAt == nil { setFollowing(true) }
+        if laidOut.atBottom, !sought.fromEnd || !laidOut.hasMatch, !caret || caretAt == nil { setFollowing(true) }
         settle()
     }
 
@@ -1007,6 +1043,11 @@ private final class LaidOut {
     /// The lines in view, by their ids, each at least a tenth
     private(set) var inView: Set<Int> = []
     var atBottom = false
+    /// Whether a search goes on whose match the player has not left for the newest text. Not a state, which would build
+    /// the text once more
+    var hasMatch = false
+    /// Whether the view is on its way back to the text's end, which the keyboard has covered, with the text not followed
+    var goesBackToEnd = false
     var drag: MouseSelection?
     /// Where the text was scrolled to as the mouse's button last went down
     var pressedAt: MouseSelection.ScrolledTo?
@@ -1094,11 +1135,12 @@ private struct BlockHeight: Equatable {
     let count: Int
 }
 
-/// Whether a console's view shows its text's end, how tall its text is and how far down it shows
+/// Whether a console's view shows its text's end, how tall its text is, how far down it shows and how tall the view is
 private struct TextEnd: Equatable {
     let atBottom: Bool
     let height: CGFloat
     let shownTo: CGFloat
+    let view: CGFloat
 }
 
 /// The jump to the newest line, jump, where `JumpSpot` puts it in the console: its bottom end corner, or clear of the
