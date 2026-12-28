@@ -45,7 +45,6 @@ private struct PushedGame: View {
             }
             .gameTour(held: held, shown: GameTourShown(defaults: tour))
         }
-        .environment(\.tourSpotlightForTests, true)
         .environment(context.engine)
         .task {
             try? await Task.sleep(for: .milliseconds(500))
@@ -76,33 +75,42 @@ extension ScreenChecksTests {
         _ = try await ScreenHost.show(game, variant, ready: "Welcome") { _ in
             let windows = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }
             let window = try #require(windows.first)
+            window.overrideUserInterfaceStyle = .light
             for _ in 0..<2 { try await Self.nextStep(in: window) }
-            for button in buttons {
+            // As drawn, as the light is no element here
+            for (lit, dimmed) in [(0, 1), (1, 0)] {
                 try await Self.nextStep(in: window)
-                let ring = try #require(
-                    ScreenAudit.first(in: window) {
-                        Self.identifier(of: $0) == "tourSpotlight"
-                    }, "nothing is lit: \(Self.tree(window, 0))"
-                ).accessibilityFrame
-                print("TOUR main \(asOnMain) \(variant) ring \(ring) button \(button)")
-                #expect(
-                    abs(ring.midX - button.midX) < 6 && abs(ring.midY - button.midY) < 6,
-                    "\(ring) is lit, and the button is at \(button)")
+                let picture = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+                    window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+                }
+                try? FileManager.default.createDirectory(atPath: "/tmp/fight", withIntermediateDirectories: true)
+                try? picture.pngData()?.write(to: URL(filePath: "/tmp/fight/tour-\(variant)-\(asOnMain)-\(lit).png"))
+                let bright = try buttons.map { try Self.brightness(of: window, in: $0) }
+                print("TOUR main \(asOnMain) \(variant) \(buttons) bright \(bright)")
+                #expect(bright[lit] > bright[dimmed] + 0.2, "the buttons at \(buttons) are this bright: \(bright)")
             }
         }
     }
 
-    private static func identifier(of object: NSObject) -> String? {
-        let identifier = #selector(getter: UIAccessibilityIdentification.accessibilityIdentifier)
-        return object.responds(to: identifier) ? object.perform(identifier)?.takeUnretainedValue() as? String : nil
-    }
-
-    private static func tree(_ object: NSObject, _ depth: Int) -> String {
-        guard depth < 40 else { return "" }
-        let children = ScreenAudit.children(of: object).map { tree($0, depth + 1) }.joined()
-        let own = [identifier(of: object), object.isAccessibilityElement ? object.accessibilityLabel ?? "?" : nil]
-        let said = own.compactMap { $0 }
-        return (said.isEmpty ? "" : "\n\(depth) \(type(of: object)) \(said) \(object.accessibilityFrame)") + children
+    /// How bright what the window shows in area is on average, from 0, black, to 1
+    private static func brightness(of window: UIWindow, in area: CGRect) throws -> Double {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let image = UIGraphicsImageRenderer(bounds: area, format: format).image { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }
+        var pixel: [UInt8] = [0]
+        let drawn = pixel.withUnsafeMutableBytes { bytes in
+            let context = CGContext(
+                data: bytes.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 1,
+                space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
+            // One pixel of the whole, which is its average
+            context?.interpolationQuality = .high
+            if let picture = image.cgImage { context?.draw(picture, in: CGRect(x: 0, y: 0, width: 1, height: 1)) }
+            return context != nil && image.cgImage != nil
+        }
+        try #require(drawn, "the window was not drawn")
+        return Double(pixel[0]) / 255
     }
 
     private static func nextStep(in window: UIWindow) async throws {
