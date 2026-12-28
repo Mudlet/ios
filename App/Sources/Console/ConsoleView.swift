@@ -75,6 +75,12 @@ struct ConsoleView: View {
     @State private var held: Shown?
     @State private var cover = CoverProbe()
 
+    private struct CaretPlace: Equatable {
+        let line: Int?
+        /// Off the last line, which it otherwise goes on with
+        let isMoved: Bool
+    }
+
     /// The text the view shows
     private struct Shown {
         let lines: [ConsoleLine]
@@ -188,14 +194,15 @@ struct ConsoleView: View {
                 guard caret, !caretLines.isEmpty, await focusCaret() == false else { return }
                 onCaretLeft("")
             }
-            .onChange(of: caretLine) {
+            .onChange(of: CaretPlace(line: caretLine, isMoved: caretAt != nil)) { was, now in
                 caretMenu = false
                 laidOut.caretAhead = nil
                 // The lines that came under a finger show as its scroll begins, which they leave alone
-                guard caret, let caretLine, caretAt != nil || !playerScrolling else { return }
+                let keyed = was.isMoved || now.isMoved
+                guard caret, let caretLine = now.line, keyed || !playerScrolling else { return }
                 leaveSought()
                 // The last line is followed as new ones come; a line above it stays in view
-                setFollowing(caretAt == nil)
+                setFollowing(!now.isMoved)
                 follow(caretLine, proxy)
             }
             // The oldest lines went, which may have the space they leave show
@@ -315,6 +322,7 @@ struct ConsoleView: View {
         let moving: [ScrollPhase] = [.interacting, .decelerating, .animating]
         // After the following ends, which counts the lines that came meanwhile as new
         defer { if moving.contains(new) { held = nil } }
+        laidOut.phase = new
         if new == .animating { laidOut.animatedFrom = geometry.contentOffset.y }
         // A finger that catches a scroll slowing down too
         if new == .interacting { leaveSought() }
@@ -532,8 +540,9 @@ struct ConsoleView: View {
         }
     }
 
-    /// The newest line's number, the line still being written counted
-    private var lastNumber: Int64 { Int64(shown.tail == nil ? shown.added - 1 : shown.added) }
+    /// The newest line's number, the line still being written counted: the game's, as a line gone while the text is held
+    /// has its number taken by another before that shows
+    private var lastNumber: Int64 { Int64(game.tailLine == nil ? game.linesAdded - 1 : game.linesAdded) }
 
     /// The number of the line at y down from the console's top, or of the nearest in view
     private func lineNumber(at y: CGFloat) -> Int64? {
@@ -781,7 +790,8 @@ struct ConsoleView: View {
         menuEvent("\(down ? "down" : "up") drawn \(menuDrawn) covered \(cover.covered)")
         laidOut.lifted?.cancel()
         guard !down else {
-            held = shown
+            // A finger that catches a scroll slowing down scrolls at once
+            if laidOut.phase != .interacting { held = shown }
             return
         }
         laidOut.lifted = Task {
@@ -970,6 +980,7 @@ private final class LaidOut {
     var settling: CGFloat = 0
     /// Where the last animated scroll began
     var animatedFrom: CGFloat = 0
+    var phase = ScrollPhase.idle
     /// Lets the text go on once the finger is up and what it opened has closed
     var lifted: Task<Void, Never>?
     /// The caret's line, by its id, until the view shows it

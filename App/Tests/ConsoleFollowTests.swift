@@ -144,6 +144,8 @@ private final class HostedConsole {
     /// The line at the top of what shows
     var top: Int? { context.kept.place.top(clears: context.game.clears) }
 
+    var linesAdded: Int { context.game.linesAdded }
+
     var firstKept: Int? { context.game.lines.first?.id }
 
     /// Lines of a fight, in the colours of one, some of them of more rows than others
@@ -266,6 +268,15 @@ private final class HostedConsole {
     func touch(_ down: Bool) async throws {
         context.kept.place.touched = down
         try await shown()
+    }
+
+    /// The line still being written, which an empty text takes away, as a script deletes it
+    func write(_ text: String) { context.game.tail(text, runs: [], isPrompt: false, time: 0) }
+
+    /// The lines selected with the mouse
+    var selection: LineSelection? {
+        get { context.kept.place.selection }
+        set { context.kept.place.selection = newValue }
     }
 
     /// The text's caret has the keys, on the newest line
@@ -573,6 +584,23 @@ struct ConsoleFollowTests {
         _ = try await console.settled()
         #expect(console.unseen == 40)
         #expect(!console.following)
+    }
+
+    @Test func aSelectedLineDeletedUnderAFingerLeavesTheSelection() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.write("half a line")
+        try await console.shown()
+        let last = Int64(console.linesAdded)
+        console.selection = LineSelection(last - 1, last)
+        try await console.touch(true)
+        console.write("")
+        try await console.shown()
+        console.fight(0..<5)
+        try await console.touch(false)
+        // For the text to go on
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(console.selection == LineSelection(last - 1, last - 1))
     }
 
     @Test func thePinchOfTheTextKeepsTheNewestLineInView() async throws {
