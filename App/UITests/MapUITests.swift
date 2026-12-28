@@ -20,6 +20,50 @@ final class MapUITests: UITestCase {
         XCTAssertFalse(notice.exists)
     }
 
+    // Its picture is as large as the console, drawn cut down to the corner: the text beside it, and Reconnect above it,
+    // are not the map's
+    @MainActor
+    func testTheSmallMapTakesNoTapsButItsOwn() throws {
+        continueAfterFailure = true
+        for (name, arguments) in [("", []), ("-right-to-left", Self.rightToLeft)] {
+            let app = launch(["-uiTestScreen", "mapCornerLinks"] + arguments)
+            let corner = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Small map of'")).firstMatch
+            XCTAssertTrue(corner.waitForExistence(timeout: 30))
+            screenshot(app, named: "map-corner-links" + name)
+            let map = corner.frame
+            let screen = app.windows.firstMatch.frame
+            XCTAssertLessThan(map.width, screen.width * 0.6, "VoiceOver's frame for it is the corner alone")
+            let x = arguments.isEmpty ? map.minX - 16 : map.maxX + 16
+            app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: x - screen.minX, dy: map.midY - screen.minY)).tap()
+            // The link sends "north", which the game takes for the name it asked for
+            XCTAssertTrue(app.secureTextFields["Password"].waitForExistence(timeout: 5), "the link beside it" + name)
+            let inFront = app.buttons["Map file"]
+            XCTAssertFalse(inFront.exists, "a tap beside it brought the map to the front" + name)
+
+            app.buttons["Show the map's controls"].tap()
+            XCTAssertTrue(app.buttons["Hide the small map"].waitForExistence(timeout: 5), "its controls" + name)
+            // Escape's own button has the name too
+            app.buttons["Hide the map's controls"].firstMatch.tap()
+            XCTAssertTrue(app.buttons["Hide the small map"].waitForNonExistence(timeout: 5))
+            corner.tap()
+            XCTAssertTrue(inFront.waitForExistence(timeout: 10), "a tap on it" + name)
+        }
+        for (name, arguments) in [("", []), ("-right-to-left", Self.rightToLeft)] {
+            let app = launch(["-uiTestScreen", "mapCornerDropped"] + arguments)
+            let banner = app.staticTexts["Connection to Fake lost."]
+            XCTAssertTrue(banner.waitForExistence(timeout: 30))
+            let corner = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Small map of'")).firstMatch
+            XCTAssertTrue(corner.waitForExistence(timeout: 10))
+            screenshot(app, named: "map-corner-dropped" + name)
+            // Where it is, as XCTest would scroll to one it finds covered
+            app.buttons["Reconnect to Fake"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                .tap()
+            XCTAssertTrue(banner.waitForNonExistence(timeout: 5), "Reconnect above it" + name)
+            XCTAssertFalse(app.buttons["Map file"].exists, "Reconnect brought the map to the front" + name)
+        }
+    }
+
     // By name from the top, as a map can have hundreds
     @MainActor
     func testTheMapsAreasReadDownFromTheFirst() throws {
