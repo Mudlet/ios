@@ -449,7 +449,7 @@ class UITestCase: XCTestCase {
     /// The note under an open game's Copy and Export, whole on its one line in runs 51617858430 and 51721748676.
     /// ProfilesUITests sees it whole at the largest size
     static let misreadOpenGameNote = Misread(
-        type: .textClipped, label: "Close this game first: it is still saving its profile.")
+        type: .textClipped, label: "Close this game first: its profile is saved as it closes.")
 
     /// A row for audit's `growing`: its label, or a note's start, and a height it has only once its text has grown, in
     /// strings of the usual length
