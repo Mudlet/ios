@@ -106,7 +106,7 @@ struct ConsoleView: View {
                 WheelRoom($0)
             } action: { _, room in
                 laidOut.reported = room.offset
-                if let wheelRoom, laidOut.leaving.contains(where: { abs(room.offset - $0) < 1 }) {
+                if let wheelRoom, let from = laidOut.settledFrom, abs(room.offset - from) < 1 {
                     // Laid out, and not scrolled yet to where settle has it
                     self.wheelRoom = room.movedTo(wheelRoom.offset)
                 } else {
@@ -368,10 +368,12 @@ struct ConsoleView: View {
     }
 
     /// Takes away the empty space above the first line once the player is near it. Not under a finger or an animated
-    /// scroll, which it would end. toStart is whether such a scroll to the text's start has just ended.
+    /// scroll, which it would end, nor before the view is where another scroll, or a search, takes it: the scroll view
+    /// says when it is, which settles again. toStart is whether an animated scroll to the text's start has just ended.
     private func settle(toStart: Bool = false) {
         let space = laidOut.blocks.space
-        guard !following, !playerScrolling, !laidOut.touched, let room = wheelRoom,
+        guard !following, !playerScrolling, !laidOut.touched, sought == nil, laidOut.settledFrom == nil,
+            let room = wheelRoom, abs(room.offset - laidOut.reported) < 1,
             let there = laidOut.blocks.settle(
                 offset: room.offset, start: room.ends.lowerBound, height: consoleSize.height,
                 near: 4 * consoleSize.height, toStart: toStart)
@@ -379,11 +381,10 @@ struct ConsoleView: View {
         wheelRoom = room.movedTo(there)
         laidOut.moved(by: there - room.offset)
         if abs(there - room.offset) >= 1 {
-            // Where the view is, and where another scroll may be about to take it first
-            laidOut.leaving = (laidOut.leaving + [laidOut.reported, room.offset]).filter { abs($0 - there) >= 1 }
+            laidOut.settledFrom = room.offset
             // The text is laid out before it is scrolled: shorter by the space above, it may end above the view's foot,
             // which takes the view to the text's end, and that is following it again
-            laidOut.settling += max(space, 0)
+            laidOut.settling = max(space, 0)
         }
         Self.still {
             moves += 1
@@ -394,7 +395,7 @@ struct ConsoleView: View {
 
     /// The view has been scrolled, by settle or since: the text ends at its last line again
     private func endSettling() {
-        laidOut.leaving = []
+        laidOut.settledFrom = nil
         guard laidOut.settling > 0 else { return }
         laidOut.settling = 0
         Self.still { moves += 1 }
@@ -719,7 +720,6 @@ struct ConsoleView: View {
         leaveSought()
         // Not before, as VoiceOver finds no line that is not drawn
         if caret, caretLine == sought.line { readLine = sought.line }
-        endSettling()
         // As a player's scroll to the end. A line found in what already showed is not scrolled away by new text
         if laidOut.atBottom, !sought.fromEnd, !caret || caretAt == nil { setFollowing(true) }
         settle()
@@ -815,8 +815,8 @@ private final class LaidOut {
     var offset: CGFloat = 0
     /// The same as the scroll view last said it, which a scroll just asked for has not reached
     var reported: CGFloat = 0
-    /// Where the view may still say it is after settle has scrolled it, until it is there or another scroll has moved it
-    var leaving: [CGFloat] = []
+    /// Where the view was as settle last scrolled it, until that, or another scroll, has moved it
+    var settledFrom: CGFloat?
     /// The empty space below the text until then, as much as was taken away above it
     var settling: CGFloat = 0
     /// Where the last animated scroll began
@@ -847,7 +847,7 @@ private final class LaidOut {
             blocks = LineBlocks()
             (drawnBlocks, held) = ([], [])
         }
-        if following { (settling, leaving) = (0, []) }
+        if following { (settling, settledFrom) = (0, nil) }
         let stamp = wrap.stamps ? timeStamp(0).count : 0
         blocks.update(lines, keepingPlace: !following) { line in
             CGFloat(LineWrap.rows(line.text, columns: wrap.columns, stamp: line.time > 0 ? stamp : 0)) * wrap.rowHeight
