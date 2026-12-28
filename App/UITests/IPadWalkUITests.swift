@@ -298,13 +298,14 @@ final class IPadWalkUITests: UITestCase {
         Thread.sleep(forTimeInterval: 3)
         shot("start")
         note(app, "start")
-        func press(_ key: XCUIKeyboardKey, _ held: XCUIElement.KeyModifierFlags = [], _ name: String) {
+        func press(_ key: XCUIKeyboardKey, _ name: String) {
+            let held: XCUIElement.KeyModifierFlags = []
             app.pressKey(key, modifierFlags: held)
             Thread.sleep(forTimeInterval: 1)
             shot(name)
             note(app, name)
         }
-        func press(_ key: String, _ held: XCUIElement.KeyModifierFlags, _ name: String) {
+        func pressWith(_ held: XCUIElement.KeyModifierFlags, _ key: String, _ name: String) {
             app.pressKey(key, modifierFlags: held)
             Thread.sleep(forTimeInterval: 1.5)
             shot(name)
@@ -325,35 +326,35 @@ final class IPadWalkUITests: UITestCase {
         Thread.sleep(forTimeInterval: 1)
         shot("played")
         note(app, "played")
-        press("f", [.command, .option], "map-search")
+        pressWith([.command, .option], "f", "map-search")
         app.typeText("hall")
         press(.return, "map-search-found")
         press(.escape, "map-search-escaped")
         note(app, "after the map's search")
-        press("e", .command, "scripts")
+        pressWith(.command, "e", "scripts")
         press(.downArrow, "scripts-down")
         press(.return, "scripts-return")
-        press("[", .command, "scripts-back")
+        pressWith(.command, "[", "scripts-back")
         press(.escape, "scripts-escape")
         if app.buttons["Done"].exists { print("walk: the scripts are still up"); app.buttons["Done"].firstMatch.tap() }
         Thread.sleep(forTimeInterval: 2)
         note(app, "after the scripts")
-        press("p", .command, "settings")
+        pressWith(.command, "p", "settings")
         press(.downArrow, "settings-down")
         press(.escape, "settings-escape")
         note(app, "after the settings")
         if !line(app).isHittable, app.buttons["Close"].exists { app.buttons["Close"].firstMatch.tap() }
-        press("c", [.command, .option], "open-games")
+        pressWith([.command, .option], "c", "open-games")
         press(.escape, "open-games-escape")
-        press("r", .control, "history")
+        pressWith(.control, "r", "history")
         press(.escape, "history-escape")
         app.typeText("north")
         shot("typed-after-all")
         note(app, "typed after all")
-        press("d", .command, "disconnect")
+        pressWith(.command, "d", "disconnect")
         press(.tab, "tab")
         press(.return, "return")
-        press("r", .command, "reconnect")
+        pressWith(.command, "r", "reconnect")
     }
 
     /// The list iPadOS shows as Command is held, on the start screen, in a game and in the scripts
