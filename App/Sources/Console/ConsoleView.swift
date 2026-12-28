@@ -237,9 +237,9 @@ struct ConsoleView: View {
                     playerScrolling = false
                     stayedPut()
                     // Further than the scroll view last said: it says the last step only after this
-                    if !probeIdleStale {
+                    if !probeIdleStale, let wheelRoom, abs(wheelRoom.offset - laidOut.reported) < 1 {
                         laidOut.reported = context.geometry.contentOffset.y
-                        wheelRoom = WheelRoom(context.geometry)
+                        self.wheelRoom = WheelRoom(context.geometry)
                     }
                     probeTrace("idle at \(context.geometry.contentOffset.y)")
                     // A search as the scroll slowed down
