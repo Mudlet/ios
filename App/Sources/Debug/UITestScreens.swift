@@ -77,17 +77,18 @@
             // As many lines as are kept, and 30 more each second, for which the oldest go
             "gameCaretTabFight": { context in
                 caretOnTab(context)
-                if context.game.linesAdded < context.game.settings.screenLines {
-                    let line = { [game = context.game] (number: Int) in
-                        game.line("Blow \(number) of a long fight", runs: [], isPrompt: false, time: 0, lineId: 0)
+                fight(context)
+                return AnyView(
+                    NavigationStack {
+                        GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
                     }
-                    for number in 0..<context.game.settings.screenLines { line(number) }
-                    Task {
-                        while true {
-                            try await Task.sleep(for: .milliseconds(33))
-                            line(context.game.linesAdded)
-                        }
-                    }
+                    .environment(context.engine))
+            },
+            // The same, begun ten seconds after a finger was first on the text
+            "gameFightOnceTouched": { context in
+                fight(context) {
+                    while !context.kept.place.touched { try await Task.sleep(for: .milliseconds(50)) }
+                    try await Task.sleep(for: .seconds(10))
                 }
                 return AnyView(
                     NavigationStack {
@@ -775,6 +776,24 @@
             }
             fake.configValues[AppSetting.caretKey.key] = .string(CaretKey.tab.mudletValue)
             try? context.game.settings.refresh()
+        }
+
+        /// As many lines as are kept, and 30 more each second once `begins` is over
+        private static func fight(_ context: Context, once begins: @escaping @MainActor () async throws -> Void = {}) {
+            let game = context.game
+            // Once only, as the host makes the screen again on each update
+            guard game.linesAdded < game.settings.screenLines else { return }
+            let line = { (number: Int) in
+                game.line("Blow \(number) of a long fight", runs: [], isPrompt: false, time: 0, lineId: 0)
+            }
+            for number in 0..<game.settings.screenLines { line(number) }
+            Task {
+                try await begins()
+                while true {
+                    try await Task.sleep(for: .milliseconds(33))
+                    line(game.linesAdded)
+                }
+            }
         }
 
         /// A binding on Help's key that sends "bow", and Tab as the caret key
