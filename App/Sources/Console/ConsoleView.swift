@@ -644,7 +644,8 @@ struct ConsoleView: View {
     private func follow(_ line: Int, _ proxy: ScrollViewProxy) {
         probeTrace("caret goes to \(line), drawn \(draws(line)) at \(laidOut.blocks.top(ofLine: line) ?? -1)")
         guard draws(line) else { return seek(line, anchor: nil) }
-        if caretAt != nil, !laidOut.inView.contains(line) { laidOut.caretAhead = line }
+        // Not for the line still being written, which the view does not name among those it shows
+        if caretAt != nil, line != game.tailLine?.id, !laidOut.inView.contains(line) { laidOut.caretAhead = line }
         proxy.scrollTo(line)
         readLine = line
     }
