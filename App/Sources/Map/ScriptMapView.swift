@@ -17,14 +17,13 @@ struct ScriptMapView: View {
     @State private var controls = false
     @Environment(\.escapeTaken) private var escapeTaken
     @Environment(\.appMapInFront) private var appMapInFront
-    @Environment(\.besideSearchKey) private var besideSearchKey
 
     var body: some View {
         Group {
             if let corner {
                 cornered(corner)
             } else if page {
-                MapScreen(model: model, transfers: false, searchKey: besideSearchKey)
+                MapScreen(model: model, transfers: false)
                     // Two owners of a key command leave which one runs to chance
                     .disabled(appMapInFront)
                     .frame(width: rect.width, height: rect.height)

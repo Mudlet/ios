@@ -240,9 +240,9 @@ final class GameUITests: UITestCase {
         XCTAssertTrue(search.waitForNonExistence(timeout: 5))
     }
 
-    // A script's map on a page of the dock has that search too, on any device
+    // A script's map on a page of the dock covers the text, so Command-F is its room search's
     @MainActor
-    func testCommandFSearchesTheTextWithAScriptsMapOverIt() throws {
+    func testCommandFFindsARoomWithAScriptsMapOverTheText() throws {
         let app = launch(["-uiTestScreen", "dockedMapper"])
         let page = app.buttons["mapper"]
         XCTAssertTrue(page.waitForExistence(timeout: 30))
@@ -250,11 +250,10 @@ final class GameUITests: UITestCase {
         let rooms = app.textFields["Find a room"]
         XCTAssertTrue(rooms.waitForExistence(timeout: 10))
         app.pressKey("f", modifierFlags: .command)
-        XCTAssertTrue(app.textFields["Search the game's text"].waitForExistence(timeout: 5))
-        app.pressKey("f", modifierFlags: [.command, .option])
         app.typeText("hall")
-        waitForText("hall", in: rooms)
         screenshot(app, named: "command-f-docked-mapper")
+        waitForText("hall", in: rooms)
+        XCTAssertFalse(app.textFields["Search the game's text"].exists)
     }
 
     // An iPad turned upright moves the map from beside the text to over it, which is not the player opening the map

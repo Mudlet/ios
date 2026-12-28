@@ -50,12 +50,6 @@ struct GameView: View {
     private var mapInFront: Bool { map.placement.place(fits: map.fits) == .inFront }
     /// Whether lines of the console are selected, and not under the map in front
     private var selectionShown: Bool { kept.place.selection != nil && !mapInFront }
-    /// The room search's key in a map that is not in front of the text. A binding on it comes first, as on the
-    /// history's, and in the scripts over this it is the Lua field's own Find and Replace, which a key command of what
-    /// is under them could take
-    private var besideSearchKey: KeyboardShortcut? {
-        scriptsUp || game.keyBindings.contains { $0 == GameShortcuts.binding(.findRoom) } ? nil : .game(.findRoom)
-    }
     /// Whether this screen presents something over itself, which the tour waits for
     private var presenting: Bool {
         aboutShown || settingsShown || scriptsShown || extrasShown || selectingLines || filesPicking
@@ -160,7 +154,11 @@ struct GameView: View {
                     scriptMapperDrawn: scriptMapperDrawn,
                     placement: $map.placement, windows: windowsOverConsole,
                     focusRequests: mapFocusRequests, typing: lineHasFocus,
-                    besideSearchKey: besideSearchKey,
+                    // A binding on it comes first, as on the history's, and in the scripts over this it is the Lua
+                    // field's own Find and Replace, which a key command of what is under them could take
+                    besideSearchKey: scriptsUp
+                        || game.keyBindings.contains { $0 == GameShortcuts.binding(.findRoom) }
+                        ? nil : .game(.findRoom),
                     hideCorner: {
                         engine.settings.set(AppSetting.mapInCorner, false)
                         cornerHidden = true
@@ -201,7 +199,6 @@ struct GameView: View {
                     }
                     .environment(\.escapeTaken, kept.searching || selectionShown || mapInFront)
                     .environment(\.appMapInFront, mapInFront)
-                    .environment(\.besideSearchKey, besideSearchKey)
                 }
                 // For the app's own map, which is not under itself in front
                 .environment(\.escapeTaken, kept.searching || selectionShown)

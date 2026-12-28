@@ -12,9 +12,6 @@ extension EnvironmentValues {
     /// Whether the app's map is in front of the script windows, which are then only hidden, so a mapper's page of the
     /// dock still under them would share the map's key commands (zoom, search, centre) with it
     @Entry var appMapInFront = false
-    /// The room search's key on a mapper's page of the dock: the text there keeps Command-F for its own search, so this
-    /// is the key of the app's map beside the text, which never shows as well as a mapper, or none while it is bound
-    @Entry var besideSearchKey: KeyboardShortcut?
 }
 
 /// Whether a map shows what Escape closes: a corner's panel, or the Cancel of an exit waiting for its room. For the
