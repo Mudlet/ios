@@ -253,6 +253,44 @@ final class IPadUITests: UITestCase {
         screenshot(app, named: "ipad-narrow-game-menu")
     }
 
+    /// iOS leaves the title out of the bar of an iPad's narrowest window, 375 points wide
+    @MainActor
+    func testZRedNoNameInANarrowWindow() throws {
+        try landscapeOnAnIPad()
+        let app = launch(["-probeNoName"])
+        app.tapUncovered(listedGame(app, "Abandoned Realms"))
+        XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
+        // The window's corner has no handle while the keyboard is up
+        let hide = app.keyboards.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'hide'")).firstMatch
+        if hide.exists {
+            hide.tap()
+            XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+        }
+        let full = app.frame.width
+        // The next test has its window as this one leaves it
+        addTeardownBlock { @MainActor in
+            // An open menu takes the first touch outside it
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).tap()
+            for _ in 0..<3 where app.frame.width < full { Self.dragCorner(of: app, to: full) }
+            XCTAssertEqual(app.frame.width, full, "the window is as large as it was")
+        }
+        Self.dragCorner(of: app, to: 380)
+        XCTAssertLessThan(app.frame.width, 400, "the window is narrow")
+        app.navigationBars.buttons["Game"].firstMatch.tap()
+        let name = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Abandoned Realms'"))
+            .firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 5), "the menu says whose it is")
+        screenshot(app, named: "ipad-narrow-game-menu")
+    }
+
+    @MainActor
+    func testZZTheWindowIsWholeAfterwards() throws {
+        try landscapeOnAnIPad()
+        let app = launch()
+        XCTAssertGreaterThan(app.frame.width, 1000)
+        screenshot(app, named: "window-after")
+    }
+
     /// Drags the window's lower corner to where it is `width` wide. The app does not know where its window begins, which is
     /// at the screen's edge or its middle
     @MainActor

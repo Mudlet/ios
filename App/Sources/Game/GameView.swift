@@ -49,7 +49,7 @@ struct GameView: View {
     @State private var mapTakesEscape = false
     /// An iPad's bar has the window's own controls too, and in its narrowest window iOS leaves the title out for them,
     /// without a word of it
-    private var titleMayBeLeftOut: Bool { UIDevice.current.userInterfaceIdiom == .pad && sizeClass == .compact }
+    private var titleMayBeLeftOut: Bool { UIDevice.current.userInterfaceIdiom == .pad && sizeClass == .compact && !ProcessInfo.processInfo.arguments.contains("-probeNoName") }
     private var mapInFront: Bool { map.placement.place(fits: map.fits) == .inFront }
     /// Whether lines of the console are selected, and not under the map in front
     private var selectionShown: Bool { kept.place.selection != nil && !mapInFront }
