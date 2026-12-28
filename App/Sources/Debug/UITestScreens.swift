@@ -217,6 +217,8 @@
                     }
                     .environment(context.engine))
             },
+            "mapCornerLinks": { context in mapCornerOverLinks(context, dropped: false) },
+            "mapCornerDropped": { context in mapCornerOverLinks(context, dropped: true) },
             "gameScriptWindows": { context in
                 // The fake game's chat window and button bar, as it gives them once logged in, and a package's command
                 // for the Extensions menu, only the first time: the host calls this closure again each time its view updates
@@ -737,6 +739,23 @@
                 fonts: ConsoleFonts(settings: settings, folder: fonts), repositoryFetch: AppEngine.noRepository)
             control.host = engine
             return try engine.connect("Fake").map { Context(engine: engine, game: $0) }
+        }
+
+        /// "mapCorner" over text that is a link wherever it is tapped, its connection lost if dropped
+        private static func mapCornerOverLinks(_ context: Context, dropped: Bool) -> AnyView {
+            // Once, as for "mapCorner"
+            if let fake = context.game.engine as? FakeEngine, fake.map == nil {
+                fake.map = FakeMapSession(map: .demo)
+                let text = String(repeating: "A way north. ", count: 12)
+                let link = [ColorRun(start: 0, length: text.count, link: 1)]
+                for _ in 0..<20 { context.game.line(text, runs: link, isPrompt: false, time: 0, lineId: 0) }
+                if dropped { fake.play([.disconnect]) }
+            }
+            return AnyView(
+                NavigationStack {
+                    GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
+                }
+                .environment(context.engine))
         }
 
         /// A binding on Help's key that sends "bow", and Tab as the caret key

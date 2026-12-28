@@ -132,6 +132,9 @@ struct MapCornerView: View {
             .clipped()
             .background(Color.black)
             .overlay { Rectangle().strokeBorder(Color.secondary, lineWidth: 1) }
+            // Clipping leaves touches to the whole frame, which is drawn as large as the console: over the text beside
+            // this, and Reconnect above it
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(label))
