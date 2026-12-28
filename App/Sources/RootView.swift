@@ -147,9 +147,8 @@ struct RootView: View {
         .onChange(of: front == nil) { _, none in
             if none { columns = .all }
         }
-        // The player put the list away: a window narrowed then has the game, not the list
         .onChange(of: columns) { _, shown in
-            if shown == .detailOnly, sizeClass == .regular, front != nil { compactColumn = .detail }
+            if shown == .detailOnly, sizeClass == .regular { listWentAway() }
         }
         .onChange(of: listOver) { _, over in listMoved(over: over) }
         // A window as narrow as an iPhone, widened while the player is at the list, with a game still open
@@ -350,6 +349,16 @@ struct RootView: View {
         switcherKeyboard.giveBack(over: cover, listShown: listShown, closing: closing) {
             guard let front, let game = engine.game(front) else { return }
             screens.state(for: game).takesKeyboard = true
+        }
+    }
+
+    private func listWentAway() {
+        if front == nil {
+            // By a tap beside it, or as a second window opens: there is nothing else to act on
+            columns = .all
+        } else {
+            // A window narrowed then has the game, not the list
+            compactColumn = .detail
         }
     }
 
