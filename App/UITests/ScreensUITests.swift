@@ -195,12 +195,27 @@ final class ScreensUITests: UITestCase {
         let app = launch(["-uiTestScreen", "gameCaretTabFight"])
         let console = app.scrollViews.containing(.staticText, identifier: "consoleLine").firstMatch
         XCTAssertTrue(console.waitForExistence(timeout: 30))
+        let before = try newestBlow(app)
         console.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.6)).press(forDuration: 1)
         let copy = app.buttons["Copy line"]
         XCTAssertTrue(copy.waitForExistence(timeout: 10), "the line's menu")
         XCTAssertFalse(copy.waitForNonExistence(timeout: 8), "the menu closed by itself")
         copy.tap()
         XCTAssertTrue(copy.waitForNonExistence(timeout: 5))
+        XCTAssertGreaterThan(try newestBlow(app), before + 100)
+    }
+
+    /// The number of the fight's newest line on screen
+    @MainActor
+    private func newestBlow(_ app: XCUIApplication) throws -> Int {
+        var labels: [String] = []
+        var left: [any XCUIElementSnapshot] = [try app.snapshot()]
+        while let next = left.popLast() {
+            labels.append(next.label)
+            left += next.children
+        }
+        let numbers = labels.filter { $0.hasPrefix("Blow ") }.compactMap { Int($0.split(separator: " ")[1]) }
+        return try XCTUnwrap(numbers.max(), "no line of the fight shows")
     }
 
     @MainActor
@@ -212,12 +227,17 @@ final class ScreensUITests: UITestCase {
         app.pressKey(.tab)
         let left = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == false"), object: field)
         XCTAssertEqual(XCTWaiter().wait(for: [left], timeout: 5), .completed, "the caret has the keys")
+        let before = try newestBlow(app)
         // From the newest line, which the caret would follow
         app.pressKey(.upArrow)
         app.pressKey(.return)
         let copy = app.buttons["Copy line"]
         XCTAssertTrue(copy.waitForExistence(timeout: 5), "the line's menu")
         XCTAssertFalse(copy.waitForNonExistence(timeout: 8), "the menu closed by itself")
+        app.pressKey(.escape)
+        XCTAssertTrue(copy.waitForNonExistence(timeout: 5))
+        app.pressKey(.downArrow, modifierFlags: .command)
+        XCTAssertGreaterThan(try newestBlow(app), before + 100)
     }
 
     // Return on the caret's line: its menu, which Esc closes, the caret keeping the keys
