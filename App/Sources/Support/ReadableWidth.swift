@@ -30,6 +30,12 @@ extension View {
         modifier(ReadableWidth())
     }
 
+    /// A sheet of many rows as large as a page on an iPad, whose form sheet shows a third of an editor's and hides the
+    /// screen under it as much; an iPhone's sheets are the one size
+    func pageSheet() -> some View {
+        presentationSizing(.page)
+    }
+
     /// Text that is in English whatever the app's language, as the release notes and a report are: in English's locale,
     /// and left to right in a right-to-left language
     func inEnglish() -> some View {
