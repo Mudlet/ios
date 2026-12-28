@@ -302,8 +302,8 @@ struct ConsoleView: View {
     private func text(_ rows: ConsoleRows) -> some View {
         let _ = moves
         let drawn = laidOut.blocks(
-            of: game.lines, near: near, newest: following ? (screen?.rows ?? 0) + 1 : 1, read: readLine, wrap: wrap,
-            following: following)
+            of: game.lines, near: near, newest: following ? (screen?.rows ?? 0) + 1 : 1,
+            kept: [readLine, rows.look.caret], wrap: wrap, following: following)
         let wraps = laidOut.wraps
         return VStack(alignment: .leading, spacing: 0) {
             ForEach(drawn) { block in
@@ -783,10 +783,10 @@ private final class LaidOut {
     /// Where the lines are while the mouse is dragged, by their numbers
     var drawn: [Int64: DrawnLine] = [:]
 
-    /// The blocks to draw: those near what shows, those of the newest lines, and those around the line VoiceOver is on,
-    /// read, which would leave it otherwise
+    /// The blocks to draw: those near what shows, those of the newest lines, and those around the lines kept wherever
+    /// they are: VoiceOver's, which would lose its place, and the caret's, whose menu hangs from it
     func blocks(
-        of lines: [ConsoleLine], near: Range<Int>?, newest: Int, read: Int?, wrap: Wrap, following: Bool
+        of lines: [ConsoleLine], near: Range<Int>?, newest: Int, kept: [Int?], wrap: Wrap, following: Bool
     ) -> [Block] {
         var topAt: Double?
         if self.wrap != wrap {
@@ -808,8 +808,9 @@ private final class LaidOut {
         // Of the lines, not by their ids, as a script may have deleted many
         let newest = LineBlocks.block(of: lines[max(lines.count - newest, 0)].id)...LineBlocks.block(of: last.id)
         var ids = Set((near ?? newest.lowerBound..<newest.lowerBound).clamped(to: blocks.ids)).union(newest)
-        if let read = read.map(LineBlocks.block) {
-            ids.formUnion((read - 1..<read + 2).clamped(to: blocks.ids))
+        // Not the line still being written, which is in none
+        for block in kept.compactMap({ $0 }).filter({ $0 >= 0 }).map(LineBlocks.block) {
+            ids.formUnion((block - 1..<block + 2).clamped(to: blocks.ids))
         }
         for id in ids.subtracting(drawnBlocks) where !following && blocks.top(of: id + 1) <= offset { held.insert(id) }
         held.formIntersection(ids)
