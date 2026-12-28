@@ -154,7 +154,8 @@ struct ColourDialog: View {
 
     private var typedName: some View {
         SettingsRowLayout {
-            Text(.colourDialogName)
+            // The field says it
+            Text(.colourDialogName).accessibilityHidden(true)
             TextField(
                 text: Binding(
                     get: { typed },
@@ -168,6 +169,7 @@ struct ColourDialog: View {
             ) {
                 Text(.colourDialogName)
             }
+            .accessibilityLabel(Text(.colourDialogName))
             .focused($typing)
             .font(.body.monospaced())
             .textInputAutocapitalization(.never)
