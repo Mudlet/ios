@@ -131,6 +131,9 @@ struct GameMapLayers<Console: View>: View {
                     MapBehindTextView(model: model, foreground: foreground, background: background)
                 }
                 console
+                    .transformEnvironment(\.consoleSeen) { seen in
+                        if inFront, !layers.textBehind { seen = false }
+                    }
                     .opacity(inFront ? (layers.textBehind ? Double(min(textShown, style.alpha)) : 0) : 1)
                     .allowsHitTesting(!inFront)
                     .accessibilityHidden(inFront)

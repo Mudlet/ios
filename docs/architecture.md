@@ -1470,6 +1470,8 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   press opened is still open (`ConsoleView.held`), and goes on once both are over or the finger scrolls: the line pressed
   is otherwise gone from under the finger before iOS opens its menu. Android's opens on the line first touched, and its
   text goes on.
+  Behind a map in front of it, or with the app away (`consoleSeen`), the console keeps the text it last showed
+  (`ConsoleView.lastSeen`) and lays out none of the lines that come, which it goes to once it is seen again.
 - The game screen (`App/Sources/Game/GameView.swift`) shows the main console (`ConsoleView`) and sends the input
   line, masked while the game hides input (`sendHidden`). The up and down arrows of a hardware keyboard walk the input
   history (MudletCore's `HistoryPosition`), newest first, and back to what was being typed. The title holds the game's
