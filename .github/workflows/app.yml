@@ -643,6 +643,15 @@ jobs:
           # shellcheck disable=SC2086
           App/Scripts/ci-test.sh iphone "platform=iOS Simulator,name=iPhone 17,OS=$SIMULATOR_OS" $ONLY_TESTING
 
+      - name: Upload the trace
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: trace
+          path: |
+            /tmp/fight
+            build/*.log
+
       - name: The fight alone
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: bash App/Scripts/fight-alone.sh

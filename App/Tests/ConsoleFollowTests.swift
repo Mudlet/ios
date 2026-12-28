@@ -88,6 +88,8 @@ private final class HostedConsole {
         window.rootViewController = UIHostingController(rootView: Screen(context: context, space: space, bar: bar))
         window.isHidden = false
         try await Task.sleep(for: .milliseconds(200))
+        probeTraces = true
+        probeTrace("== \(Test.current?.name ?? "") \(Test.Case.current.map { String(describing: $0) } ?? "")")
         context.game.engine.send("Ann")
         context.game.engine.sendHidden("secret")
     }
@@ -591,7 +593,10 @@ struct ConsoleFollowTests {
     }
 
     private func topSettled(_ console: HostedConsole) async throws -> Int? {
-        _ = try await console.settled()
+        let scroll = try await console.settled()
+        let (offset, size) = (scroll.contentOffset.y, scroll.contentSize.height)
+        probeTrace(
+            "TOP \(console.top ?? -1) offset \(offset) of \(size) view \(scroll.bounds.height) insets \(scroll.adjustedContentInset) following \(console.following)")
         return console.top
     }
 

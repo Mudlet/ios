@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Probe: the fight played by the app itself, no test attached
 set -uo pipefail
-mkdir -p /tmp/fight
+mkdir -p /tmp/fight; mv /tmp/fight/trace.log /tmp/fight/old-trace.log 2>/dev/null || true
 log=/tmp/fight/alone.log
 : > "$log"
 udid=$(xcrun simctl list devices booted -j | python3 -c 'import json,sys

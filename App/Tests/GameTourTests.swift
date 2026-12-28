@@ -81,8 +81,8 @@ extension ScreenChecksTests {
                 try await Self.nextStep(in: window)
                 let ring = try #require(
                     ScreenAudit.first(in: window) {
-                        ($0 as? UIAccessibilityIdentification)?.accessibilityIdentifier == "tourSpotlight"
-                    }, "nothing is lit"
+                        Self.identifier(of: $0) == "tourSpotlight"
+                    }, "nothing is lit: \(Self.tree(window, 0))"
                 ).accessibilityFrame
                 print("TOUR main \(asOnMain) \(variant) ring \(ring) button \(button)")
                 #expect(
@@ -90,6 +90,19 @@ extension ScreenChecksTests {
                     "\(ring) is lit, and the button is at \(button)")
             }
         }
+    }
+
+    private static func identifier(of object: NSObject) -> String? {
+        let identifier = #selector(getter: UIAccessibilityIdentification.accessibilityIdentifier)
+        return object.responds(to: identifier) ? object.perform(identifier)?.takeUnretainedValue() as? String : nil
+    }
+
+    private static func tree(_ object: NSObject, _ depth: Int) -> String {
+        guard depth < 40 else { return "" }
+        let children = ScreenAudit.children(of: object).map { tree($0, depth + 1) }.joined()
+        let own = [identifier(of: object), object.isAccessibilityElement ? object.accessibilityLabel ?? "?" : nil]
+        let said = own.compactMap { $0 }
+        return (said.isEmpty ? "" : "\n\(depth) \(type(of: object)) \(said) \(object.accessibilityFrame)") + children
     }
 
     private static func nextStep(in window: UIWindow) async throws {

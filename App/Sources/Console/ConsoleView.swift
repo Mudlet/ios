@@ -124,6 +124,7 @@ struct ConsoleView: View {
                 WheelRoom($0)
             } action: { _, room in
                 laidOut.reported = room.offset
+                traceRoom(room)
                 if let wheelRoom, let from = laidOut.settledFrom, abs(room.offset - from) < 1 {
                     // Laid out, and not scrolled yet to where settle has it
                     self.wheelRoom = room.movedTo(wheelRoom.offset)
@@ -398,6 +399,7 @@ struct ConsoleView: View {
                 offset: room.offset, start: room.ends.lowerBound, height: consoleSize.height,
                 near: 4 * consoleSize.height, toStart: toStart)
         else { return }
+        probeTrace("settle \(room.offset) to \(there) space \(space)")
         wheelRoom = room.movedTo(there)
         laidOut.moved(by: there - room.offset)
         if abs(there - room.offset) >= 1 {
@@ -424,6 +426,11 @@ struct ConsoleView: View {
         }
         stayedPut()
         settle()
+    }
+
+    private func traceRoom(_ room: WheelRoom) {
+        probeTrace(
+            "room \(room.offset) ends \(room.ends) from \(String(describing: laidOut.settledFrom)) settling \(laidOut.settling) space \(laidOut.blocks.space) bottom \(laidOut.blocks.bottom) top \(String(describing: laidOut.top)) following \(following)")
     }
 
     /// The view is where it last said, whatever settle asked of it
@@ -708,7 +715,10 @@ struct ConsoleView: View {
     /// The lines that came since the player scrolled back
     private var unseen: Int { place.unseen(linesAdded: game.linesAdded) }
 
-    private func setFollowing(_ follows: Bool) { place.follow(follows, linesAdded: game.linesAdded) }
+    private func setFollowing(_ follows: Bool) {
+        if follows != following { probeTrace("following \(follows)") }
+        place.follow(follows, linesAdded: game.linesAdded)
+    }
 
     /// Scrolls a view made for a player scrolled back to the line that was at its top, or the next one kept after it
     private func bringBack(_ proxy: ScrollViewProxy) async {
@@ -742,6 +752,7 @@ struct ConsoleView: View {
         var inView: Set<Int> = []
         // Until the text keeps still, as a line just drawn may be higher than it was taken to be
         for _ in 0..<20 {
+            probeTrace("seek \(sought) draws \(draws(sought.line)) at \(String(describing: laidOut.blocks.top(ofLine: sought.line)))")
             if draws(sought.line) {
                 proxy.scrollTo(sought.line, anchor: sought.anchor)
             } else if let top = laidOut.blocks.top(ofLine: sought.line) {
@@ -758,6 +769,7 @@ struct ConsoleView: View {
             if shows, laidOut.inView == inView { break }
             inView = laidOut.inView
         }
+        probeTrace("sought \(sought.line) atBottom \(laidOut.atBottom) top \(String(describing: laidOut.top)) in view \(laidOut.inView.sorted())")
         leaveSought()
         // Not before, as VoiceOver finds no line that is not drawn
         if caret, caretLine == sought.line { readLine = sought.line }

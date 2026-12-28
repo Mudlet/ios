@@ -98,7 +98,7 @@ enum ScreenAudit {
         for child in children { collect(child, travels: travels, shown: shown, into: &found) }
     }
 
-    private static func children(of object: NSObject) -> [NSObject] {
+    static func children(of object: NSObject) -> [NSObject] {
         if let elements = object.accessibilityElements as? [NSObject] { return elements }
         if case let count = object.accessibilityElementCount(), count > 0, count != NSNotFound {
             return (0..<count).compactMap { object.accessibilityElement(at: $0) as? NSObject }

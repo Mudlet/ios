@@ -109,7 +109,7 @@ final class ScreensUITests: UITestCase {
     // The first lines of a long game are not drawn while the newest show
     @MainActor
     func testTheCaretGoesToTheFirstLineOfALongGameAndBack() throws {
-        let app = launch(["-uiTestScreen", "gameCaretTabLong"])
+        let app = launch(["-uiTestScreen", "gameCaretTabLong", "-probeTrace", "YES"])
         let field = app.textFields["Command"]
         XCTAssertTrue(field.waitForExistence(timeout: 30))
         field.tap()
@@ -120,6 +120,11 @@ final class ScreensUITests: UITestCase {
         XCTAssertFalse(first.exists)
         app.pressKey(.upArrow, modifierFlags: .command)
         XCTAssertTrue(first.waitForExistence(timeout: 10))
+        for _ in 0..<8 {
+            let scroll = app.scrollViews.containing(.staticText, identifier: "consoleLine").firstMatch
+            print("CARET first \(first.exists ? first.frame : .zero) hittable \(first.exists && first.isHittable) console \(scroll.frame)")
+            Thread.sleep(forTimeInterval: 0.3)
+        }
         XCTAssertTrue(first.isHittable)
         app.pressKey(.downArrow, modifierFlags: .command)
         let last = app.staticTexts["Line 1999 of a long game"]
