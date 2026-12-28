@@ -84,10 +84,6 @@ struct ConsoleView: View {
         let anchor: UnitPoint?
         /// Whether the view showed the text's end already, which then does not have it follow the newest line
         let fromEnd: Bool
-        /// Whether it is the caret's, whose leaving ends it
-        var caret = false
-        /// Whether VoiceOver goes to it, once it is drawn
-        var reads = false
     }
 
     private static let sidePadding: CGFloat = 16
@@ -200,6 +196,7 @@ struct ConsoleView: View {
             }
             .onChange(of: caretLine) {
                 caretMenu = false
+                laidOut.caretAhead = nil
                 guard caret, let caretLine else { return }
                 leaveSought()
                 // The last line is followed as new ones come; a line above it stays in view
@@ -299,8 +296,9 @@ struct ConsoleView: View {
         // A drag from the bottom is still within its slack at first: the player's scroll decides once it ends
         guard !playerScrolling, sought == nil, placed || following else { return }
         if end.atBottom {
-            // A drag of the mouse that scrolls up is within the slack at first
-            if !dragging { setFollowing(true) }
+            // A drag of the mouse that scrolls up is within the slack at first, and the view on its way to the caret says
+            // once more that it is at the end
+            if !dragging, laidOut.caretAhead == nil { setFollowing(true) }
         } else if following {
             // New lines, a keyboard or a pinch moved the bottom: still followed
             scrollToNewest(proxy)
@@ -318,6 +316,7 @@ struct ConsoleView: View {
         if new == .interacting { leaveSought() }
         if moving.contains(new) && !moving.contains(old) {
             playerScrolling = true
+            laidOut.caretAhead = nil
             leaveSought()
             placed = true
             setFollowing(false)
@@ -628,9 +627,9 @@ struct ConsoleView: View {
     private func startCaret(_ proxy: ScrollViewProxy) {
         caretAt = nil
         caretMenu = false
+        laidOut.caretAhead = nil
         guard caret else {
             readLine = nil
-            if sought?.caret == true { leaveSought() }
             return
         }
         // No line to read: the input line keeps the keys
@@ -644,13 +643,10 @@ struct ConsoleView: View {
 
     private func follow(_ line: Int, _ proxy: ScrollViewProxy) {
         probeTrace("caret goes to \(line), drawn \(draws(line)) at \(laidOut.blocks.top(ofLine: line) ?? -1)")
-        let drawn = draws(line)
-        if drawn {
-            proxy.scrollTo(line)
-            readLine = line
-        }
-        // The view may say once more that it is at the end before it has gone there, which would have it follow again
-        if !drawn || caretAt != nil { seek(line, anchor: nil, caret: true, reads: !drawn) }
+        guard draws(line) else { return seek(line, anchor: nil) }
+        if caretAt != nil, !laidOut.inView.contains(line) { laidOut.caretAhead = line }
+        proxy.scrollTo(line)
+        readLine = line
     }
 
     private func caretKey(_ press: KeyPress, _ proxy: ScrollViewProxy) -> KeyPress.Result {
@@ -729,6 +725,7 @@ struct ConsoleView: View {
     private func scrolled(_ from: WheelRoom, to offset: Double, following: Bool) {
         var room = from
         room.offset = offset
+        laidOut.caretAhead = nil
         leaveSought()
         placed = true
         setFollowing(following)
@@ -818,10 +815,11 @@ struct ConsoleView: View {
         place.shows(top: top, clears: game.clears)
     }
 
-    private func seek(_ line: Int, anchor: UnitPoint?, caret: Bool = false, reads: Bool = false) {
+    private func seek(_ line: Int, anchor: UnitPoint?) {
         // Of the first of several searches one right after the other
         let fromEnd = sought?.fromEnd ?? (placed && laidOut.atBottom)
-        sought = Sought(line: line, anchor: anchor, fromEnd: fromEnd, caret: caret, reads: reads)
+        sought = Sought(line: line, anchor: anchor, fromEnd: fromEnd)
+        laidOut.caretAhead = nil
         seeks += 1
     }
 
@@ -855,7 +853,7 @@ struct ConsoleView: View {
         )
         leaveSought()
         // Not before, as VoiceOver finds no line that is not drawn
-        if sought.reads, caret, caretLine == sought.line { readLine = sought.line }
+        if caret, caretLine == sought.line { readLine = sought.line }
         // As a player's scroll to the end. A line found in what already showed is not scrolled away by new text
         if laidOut.atBottom, !sought.fromEnd, !caret || caretAt == nil { setFollowing(true) }
         settle()
@@ -959,6 +957,8 @@ private final class LaidOut {
     var animatedFrom: CGFloat = 0
     /// Whether a finger is on the text that has not scrolled it yet
     var touched = false
+    /// The caret's line, by its id, until the view shows it
+    var caretAhead: Int?
     /// The line at the view's top, by its id
     private(set) var top: Int?
     /// The same before the layout that has just given it another: the view tells of the new line first, and only then of
@@ -1034,6 +1034,7 @@ private final class LaidOut {
         }
         self.top = top
         self.inView = inView
+        if let line = caretAhead, inView.contains(line) { caretAhead = nil }
     }
 
     /// The text is scrolled this much further with nothing in it moved, which a drag of the mouse goes by
