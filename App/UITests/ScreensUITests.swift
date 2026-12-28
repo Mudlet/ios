@@ -119,12 +119,10 @@ final class ScreensUITests: UITestCase {
         let first = app.staticTexts["Line 0 of a long game"]
         XCTAssertFalse(first.exists)
         app.pressKey(.upArrow, modifierFlags: .command)
-        XCTAssertTrue(first.waitForExistence(timeout: 10))
-        XCTAssertTrue(first.isHittable)
+        waitUntilInView(first)
         app.pressKey(.downArrow, modifierFlags: .command)
         let last = app.staticTexts["Line 1999 of a long game"]
-        XCTAssertTrue(last.waitForExistence(timeout: 10))
-        XCTAssertTrue(last.isHittable)
+        waitUntilInView(last)
         XCTAssertTrue(first.waitForNonExistence(timeout: 10))
     }
 
@@ -140,12 +138,10 @@ final class ScreensUITests: UITestCase {
         let first = app.staticTexts["Line 0 of a long game"]
         XCTAssertFalse(first.exists)
         app.pressKey(.upArrow, modifierFlags: .command)
-        XCTAssertTrue(first.waitForExistence(timeout: 10))
-        XCTAssertTrue(first.isHittable)
+        waitUntilInView(first)
         app.pressKey(.downArrow, modifierFlags: .command)
         let last = app.staticTexts["Line 1999 of a long game"]
-        XCTAssertTrue(last.waitForExistence(timeout: 10))
-        XCTAssertTrue(last.isHittable)
+        waitUntilInView(last)
         XCTAssertTrue(first.waitForNonExistence(timeout: 10))
     }
 
@@ -161,13 +157,18 @@ final class ScreensUITests: UITestCase {
         let first = app.staticTexts["Line 0 of a long game"]
         XCTAssertFalse(first.exists)
         app.pressKey(.upArrow, modifierFlags: .command)
-        XCTAssertTrue(first.waitForExistence(timeout: 10))
-        XCTAssertTrue(first.isHittable)
+        waitUntilInView(first)
         app.pressKey(.downArrow, modifierFlags: .command)
         let last = app.staticTexts["Line 1999 of a long game"]
-        XCTAssertTrue(last.waitForExistence(timeout: 10))
-        XCTAssertTrue(last.isHittable)
+        waitUntilInView(last)
         XCTAssertTrue(first.waitForNonExistence(timeout: 10))
+    }
+
+    @MainActor
+    private func waitUntilInView(_ line: XCUIElement) {
+        let inView = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == true AND isHittable == true"), object: line)
+        XCTAssertEqual(XCTWaiter().wait(for: [inView], timeout: 10), .completed, "\(line) is not in view")
     }
 
     // Older lines are drawn above as the finger moves, which must not move the text
