@@ -402,6 +402,7 @@ struct ConsoleView: View {
     /// drawn are, and again with each change, which moves the text.
     private func text(_ rows: ConsoleRows) -> some View {
         let _ = moves
+        let _ = (menuDrawn += 1)
         laidOut.drawnTo = LaidOut.DrawnTo(added: shown.added, tail: shown.tail)
         let drawn = laidOut.blocks(
             of: shown.lines, near: near, newest: following ? (screen?.rows ?? 0) + 1 : 1,
@@ -811,7 +812,7 @@ struct ConsoleView: View {
             repeat {
                 try? await Task.sleep(for: .milliseconds(100))
                 asked += 1
-                if asked == 30 || asked == 60 { menuTree() }
+                if asked == 0 { menuTree() }
             } while cover.covered && !Task.isCancelled
             menuEvent("let go \(!Task.isCancelled) copies \(UIPasteboard.general.changeCount) drawn \(menuDrawn)")
             if !Task.isCancelled { held = nil }
