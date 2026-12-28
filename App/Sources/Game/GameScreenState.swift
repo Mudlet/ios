@@ -30,6 +30,7 @@ final class GameScreenState {
 /// there, as on Android, with the new game's map.
 @MainActor @Observable
 final class WindowMap {
+    let id = UUID()
     var placement = MapPlacement()
     /// Whether it fits beside the text, as the last screen's layers measured it (`MapFitsBeside`)
     var fits = false

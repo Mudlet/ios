@@ -6,6 +6,33 @@ import UIKit
 
 @testable import Mudlet
 
+/// The game screen's map over its console, in front until put away
+private struct MapOverText: View {
+    @MainActor @Observable
+    final class Shown {
+        var placement = MapPlacement(inFront: true)
+        /// Too narrow for a map beside the text, on an iPad too
+        var width = 380.0
+        var besideText = true
+    }
+
+    /// Kept with the screen: the fake engine does not keep its game, which gives the map its frames
+    let context: UITestScreens.Context
+    let window = UUID()
+    @Bindable var shown: Shown
+
+    var body: some View {
+        GameMapLayers(
+            model: context.game.mapModel, foreground: 0xFFFFFF, background: 0, behindText: false, inCorner: true,
+            besideText: shown.besideText,
+            scriptMapper: false, scriptMapperDrawn: false, placement: $shown.placement, window: window, hideCorner: {}
+        ) {
+            Text(verbatim: "The game's text")
+        }
+        .frame(width: shown.width)
+    }
+}
+
 /// The map's words and colours, as the room card, the map info and the download and map file bars show them
 struct MapTests {
     @Test func aRoomsDistanceAndExitsReadAsWords() {
@@ -145,6 +172,127 @@ struct MapTests {
         let model = AppMapModel(engine: engine)
         model.showFound(999_999)
         #expect(model.refusal != nil)
+    }
+
+    @MainActor private func contextWithAMap() throws -> UITestScreens.Context {
+        let context = try ScreenHost.context()
+        try #require(context.game.engine as? FakeEngine).map = FakeMapSession(map: .demo)
+        return context
+    }
+
+    /// The map dragged off the player, whose room is shown
+    @MainActor private func drag(_ model: AppMapModel) async throws {
+        // Decoded off the main thread, after the screen's buttons are up
+        try await until("no frame of the map came") { model.frame != nil }
+        let frame = try #require(model.frame)
+        try model.rooms.ask(#require(model.mover.view?.playerRoom))
+        model.pan(x: 1, y: 0, centre: MapPoint(Double(frame.size.width) / 2, Double(frame.size.height) / 2))
+        #expect(!model.mover.following)
+    }
+
+    @MainActor @Test func aMapDraggedAwayAndClosedFollowsThePlayerInTheCornerAgain() async throws {
+        let context = try contextWithAMap()
+        let model = context.game.mapModel
+        let shown = MapOverText.Shown()
+        let screen = MapOverText(context: context, shown: shown)
+        _ = try await ScreenHost.show(screen, .plain, ready: "Zoom in on the map") { _ in
+            try await drag(model)
+            shown.placement = MapPlacement()
+            try await until("the closed map does not follow the player") { model.mover.following }
+            #expect(model.rooms.room == nil)
+        }
+    }
+
+    // An iPad upright has no room for the map beside the text, which nobody closed
+    @MainActor @Test func aMapBesideTheTextIsAsItWasOnceAnIPadIsTurnedAndBack() async throws {
+        let context = try contextWithAMap()
+        let model = context.game.mapModel
+        let shown = MapOverText.Shown()
+        shown.placement = MapPlacement()
+        shown.width = 1000
+        let screen = MapOverText(context: context, shown: shown)
+        _ = try await ScreenHost.show(screen, .plain, ready: "Zoom in on the map") { _ in
+            try await drag(model)
+            for width in [380.0, 1000] {
+                shown.width = width
+                try await Task.sleep(for: .milliseconds(500))
+                #expect(!model.mover.following)
+                #expect(model.rooms.room != nil)
+            }
+            // The setting's off closes it
+            shown.besideText = false
+            try await until("the map does not follow the player") { model.mover.following }
+        }
+    }
+
+    // The window's one place for the map: another game had it closed
+    @MainActor @Test func aGamesMapClosedWhileAnotherShowedFollowsThePlayerAsItComesBack() async throws {
+        let context = try contextWithAMap()
+        let model = context.game.mapModel
+        let shown = MapOverText.Shown()
+        let screen = MapOverText(context: context, shown: shown)
+        _ = try await ScreenHost.show(screen, .plain, ready: "Zoom in on the map") { _ in try await drag(model) }
+        shown.placement = MapPlacement()
+        _ = try await ScreenHost.show(screen, .plain, ready: "The game's text") { _ in
+            try await until("the map does not follow the player") { model.mover.following }
+            #expect(model.rooms.room == nil)
+        }
+    }
+
+    /// A map drawn at 300 by 200, off the player, which no frame has told the model yet
+    @MainActor private func leftMap() throws -> (FakeEngine, FakeMapSession, AppMapModel) {
+        let engine = FakeEngine()
+        let session = FakeMapSession(map: .demo)
+        engine.map = session
+        let model = AppMapModel(engine: engine)
+        model.ask(size: CGSize(width: 300, height: 200), scale: 2)
+        let view = try #require(session.frame()?.view)
+        try engine.showMapLevel(.app, level: #require(view.levels.first { $0 != view.level }))
+        #expect(session.frame()?.view?.following == false)
+        return (engine, session, model)
+    }
+
+    @MainActor @Test func aMapClosedFollowsThePlayerAndOneOnlyOnTooNarrowAScreenDoesNot() throws {
+        let window = UUID()
+        // From where it was read, with whether it is then off beside the text, to whether it was closed
+        for (place, off, follows) in [
+            (MapPlace.inFront, false, true), (.beside, true, true), (.beside, false, false), (.none, true, false),
+        ] {
+            let (_, session, model) = try leftMap()
+            model.shows(place, in: window, besideOff: false)
+            model.shows(.none, in: window, besideOff: off)
+            #expect(session.frame()?.view?.following == follows, "\(place), \(off)")
+        }
+    }
+
+    // An iPad's windows can show one game, whose map is one
+    @MainActor @Test func aMapClosedInOneWindowStaysAsItIsInAnotherUntilThatDoesNotShowIt() throws {
+        let (_, session, model) = try leftMap()
+        let (one, other) = (UUID(), UUID())
+        model.shows(.inFront, in: one, besideOff: false)
+        model.shows(.inFront, in: other, besideOff: false)
+        model.shows(.none, in: one, besideOff: false)
+        #expect(session.frame()?.view?.following == false)
+        // Nor is it closed by a window that never showed it
+        model.shows(.none, in: UUID(), besideOff: false)
+        #expect(session.frame()?.view?.following == false)
+        model.gone(other)
+        #expect(session.frame()?.view?.following == true)
+    }
+
+    @MainActor @Test(arguments: [false, true])
+    func aMapClosedWhileTheEngineHasAMapFileFollowsThePlayerAfterIt(openedAgain: Bool) throws {
+        let (engine, session, model) = try leftMap()
+        let window = UUID()
+        model.shows(.inFront, in: window, besideOff: false)
+        session.holdsFiles = true
+        try engine.saveMapFile(FileManager.default.temporaryDirectory.appending(path: "held.json").path) { _ in }
+        #expect(!engine.isFree)
+        model.shows(.none, in: window, besideOff: false)
+        #expect(session.frame()?.view?.following == false)
+        if openedAgain { model.shows(.inFront, in: window, besideOff: false) }
+        session.releaseFile()
+        #expect(session.frame()?.view?.following == !openedAgain)
     }
 
     @MainActor @Test func aMoveHeldBackLeavesTheRefusalShownAndATapGoingThroughClearsIt() {

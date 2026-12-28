@@ -883,9 +883,11 @@ copy draws once more after a change at which one missed what another found.
   in front of it (Escape, or the title bar's map button, sends it back), or else behind the text or in its corner;
   while neither the map in front nor the one beside asks for the map at its size, it asks at the console's, as
   Android's `BackgroundMap` does. As it comes in front the on-screen keyboard goes down, as Android's, and a hardware
-  keyboard's keys are the map's. `MapToggleButton` is the title bar's map button. Hiding the map in the corner from
-  its panel turns "Map in the corner" off and shows `MapCornerHiddenNotice` over the text: where to turn it on again,
-  with Undo, as Android's snackbar, read out by VoiceOver, going by itself after 10 s but not while VoiceOver runs.
+  keyboard's keys are the map's. Closed by the player, and not by an iPad turned upright, it shows no room and follows
+  the player again, as Android's (`AppMapModel.shows`). `MapToggleButton` is the title bar's map button. Hiding the
+  map in the corner from its panel turns "Map in the corner" off and shows `MapCornerHiddenNotice` over the text:
+  where to turn it on again, with Undo, as Android's snackbar, read out by VoiceOver, going by itself after 10 s but
+  not while VoiceOver runs.
   `AppMapModel` with target `.mapper` is the mapper window's map, which `ScriptMapView` draws wherever it is placed
   (in a corner with its panel on request, as a page of the dock, or under its panel), asking the engine to draw it at
   the scale shown (`setMapScale`), its rooms laid out in points. `GameSession.mapperModel` is the profile's, fed

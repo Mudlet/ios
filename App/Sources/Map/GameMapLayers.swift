@@ -25,6 +25,8 @@ struct GameMapLayers<Console: View>: View {
     let scriptMapper: Bool
     let scriptMapperDrawn: Bool
     @Binding var placement: MapPlacement
+    /// The window's own id, as the map is the game's, which another window may show too (`WindowMap.id`)
+    let window: UUID
     let windows: [CGRect]
     /// Each gives the map in front a hardware keyboard's focus
     let focusRequests: Int
@@ -46,7 +48,8 @@ struct GameMapLayers<Console: View>: View {
 
     init(
         model: AppMapModel, foreground: Int, background: Int, behindText: Bool, inCorner: Bool, besideText: Bool,
-        scriptMapper: Bool, scriptMapperDrawn: Bool, placement: Binding<MapPlacement>, windows: [CGRect] = [],
+        scriptMapper: Bool, scriptMapperDrawn: Bool, placement: Binding<MapPlacement>, window: UUID,
+        windows: [CGRect] = [],
         focusRequests: Int = 0, typing: Bool = false, besideSearchKey: KeyboardShortcut? = nil,
         hideCorner: @escaping () -> Void, toInputLine: @escaping () -> Void = {},
         @ViewBuilder console: () -> Console
@@ -60,6 +63,7 @@ struct GameMapLayers<Console: View>: View {
         self.scriptMapper = scriptMapper
         self.scriptMapperDrawn = scriptMapperDrawn
         _placement = placement
+        self.window = window
         self.windows = windows
         self.focusRequests = focusRequests
         self.typing = typing
@@ -91,6 +95,12 @@ struct GameMapLayers<Console: View>: View {
                 // In front, it stays as it was: how the map got there
                 if place != .inFront { cameFromBeside = place == .beside }
             }
+            // As the screen comes too, as the player may have closed the map over another game since
+            .onChange(of: Reading(place: layers.place, besideOff: besideOff), initial: true) { _, now in
+                model.shows(now.place, in: window, besideOff: now.besideOff)
+            }
+            .onAppear { model.shows(layers.place, in: window, besideOff: besideOff) }
+            .onDisappear { model.gone(window) }
             .onChange(of: layers.cutOut, initial: true) { _, cut in model.textBehind = cut }
             .preference(key: MapFitsBeside.self, value: layers.fits)
         }
@@ -106,6 +116,8 @@ struct GameMapLayers<Console: View>: View {
         toInputLine()
         return .handled
     }
+
+    private var besideOff: Bool { placement.besideHidden || !besideText || scriptMapper }
 
     private func consoleArea(_ layers: MapLayers) -> some View {
         let style = TextBehindMapStyle(model: model, foreground: foreground, background: background)
@@ -194,6 +206,12 @@ struct GameMapLayers<Console: View>: View {
     private static func color(_ rgb: Int) -> Color {
         Color(red: Double(rgb >> 16 & 0xFF) / 255, green: Double(rgb >> 8 & 0xFF) / 255, blue: Double(rgb & 0xFF) / 255)
     }
+}
+
+/// Where the map is to be read, and whether something other than the screen's width keeps it from beside the text
+private struct Reading: Equatable {
+    let place: MapPlace
+    let besideOff: Bool
 }
 
 /// The console's size and the screen's scale the engine is asked for the map at, while asks
