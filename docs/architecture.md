@@ -1450,7 +1450,10 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   and guesses again how high those not drawn are, which moved the text being read. `LineBlocks` keeps those heights
   itself: guessed from the characters (`LineWrap`) until a block is drawn, then as drawn. What changes above the view, a
   guess put right or the oldest lines gone, it makes up for with space above the first line, taken away again between
-  scrolls (`ConsoleView.settle`).
+  scrolls (`ConsoleView.settle`). While the newest line is followed the text holds still under a finger
+  (`ConsoleTouch`) and while what its press opened is still open (`ConsoleView.goesOn`), as the line pressed is otherwise
+  gone from under the finger before iOS opens its menu; it goes on once both are over. Android's opens on the line
+  first touched, and its text goes on.
 - The game screen (`App/Sources/Game/GameView.swift`) shows the main console (`ConsoleView`) and sends the input
   line, masked while the game hides input (`sendHidden`). The up and down arrows of a hardware keyboard walk the input
   history (MudletCore's `HistoryPosition`), newest first, and back to what was being typed. The title holds the game's
