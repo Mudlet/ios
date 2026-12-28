@@ -98,7 +98,7 @@ struct ConsoleRow: View, @MainActor Equatable {
 
 /// Makes the rows of a console's lines
 struct ConsoleRows {
-    /// What the rows show beside their lines, by which a list of lines knows whether any changed
+    /// What the rows show beside their lines, by which a block of lines knows whether any changed
     struct Look: Equatable {
         let colors: ConsoleColors
         let links: ObjectIdentifier
@@ -118,22 +118,13 @@ struct ConsoleRows {
 
     let look: Look
     let row: (ConsoleLine) -> ConsoleRow
-
-    @MainActor
-    func views(of lines: ArraySlice<ConsoleLine>) -> some View {
-        ForEach(lines) { line in
-            row(line)
-                .equatable()
-                .id(line.id)
-        }
-    }
 }
 
-/// Lines of the main console laid out only as they come into view, for a player scrolled back. It is left alone while
-/// nothing in it changed: going through thousands of lines for each one the game sends holds up the scroll.
-struct ConsoleLineList: View, @MainActor Equatable {
+/// Some lines of the main console, one below the other. It is left alone while nothing in it changed, whatever comes
+/// after it.
+struct ConsoleBlock: View, @MainActor Equatable {
     #if DEBUG
-        /// How often lists have gone through their lines, any console's, for the tests
+        /// How often blocks have gone through their lines, any console's, for the tests
         static var drawings = 0
     #endif
 
@@ -143,7 +134,7 @@ struct ConsoleLineList: View, @MainActor Equatable {
     let rows: ConsoleRows
 
     // By their ends: a line keeps its id, comes last and is changed only as rewrites counts. Line by line only then, as
-    // a script may colour each line of a fight, which is in neither list or in one
+    // a script may colour each line of a fight, which is in one block
     static func == (one: Self, other: Self) -> Bool {
         one.lines.count == other.lines.count && one.lines.first?.id == other.lines.first?.id
             && one.lines.last?.id == other.lines.last?.id && one.rows.look == other.rows.look
@@ -154,9 +145,15 @@ struct ConsoleLineList: View, @MainActor Equatable {
         #if DEBUG
             let _ = Self.drawings += 1
         #endif
-        LazyVStack(alignment: .leading, spacing: 0) {
-            rows.views(of: lines)
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(lines) { line in
+                rows.row(line)
+                    .equatable()
+                    .id(line.id)
+            }
         }
         .scrollTargetLayout()
+        // Its own height even where it is held to another, which would cut its lines short
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
