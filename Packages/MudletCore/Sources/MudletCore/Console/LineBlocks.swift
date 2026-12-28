@@ -133,14 +133,17 @@ public struct LineBlocks {
     }
 
     /// Takes `space` away where what shows is within `near` of the first line, or above it, or once there is more than
-    /// that of it, which a quick scroll would come to, or as much is missing, which one would end before: where to scroll to, which leaves the text where it is; nil where
-    /// there is nothing to do. The view is `height` high and scrolls up to
-    /// `start`, below 0 under a bar. A scroll that ended there is one to the first line if it was made `toStart`,
-    /// or only less than half a view of the text is above.
+    /// that of it, which a quick scroll would come to, or as much is missing, which one would end before: where to
+    /// scroll to, which leaves the text where it is; nil where there is nothing to do. The view is `height` high and
+    /// scrolls up to `start`, below 0 under a bar. A scroll that ended there is one to the first line if it was made
+    /// `toStart`, or only less than half a view of the text is above.
     public mutating func settle(
         offset: Double, start: Double = 0, height: Double, near: Double, toStart: Bool = false
     ) -> Double? {
-        guard space != 0, offset - space < near || abs(space) > near else { return nil }
+        // Far from the first line, not while the text that is left would end above the view's foot, or near it: the
+        // text is laid out before it is scrolled, so the view would be moved to its end
+        guard space != 0, offset - space < near || abs(space) > near && offset + 2 * height <= bottom - max(space, 0)
+        else { return nil }
         let there = offset <= start && (toStart || -space < height / 2) ? start : max(offset - space, start)
         space = 0
         return there
