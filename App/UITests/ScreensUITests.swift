@@ -225,6 +225,32 @@ final class ScreensUITests: UITestCase {
         try checkScreen(uiTestScreen: "scripts", ready: "Scripts", waiving: true)
     }
 
+    /// The audit's findings on the library's rows are passed over by their crops: never of a row that is faint, nor of
+    /// anything else
+    @MainActor
+    func testAFaintRowOfTheScriptLibraryIsStillAFinding() {
+        func row(_ grey: CGFloat) -> UIImage {
+            UIGraphicsImageRenderer(size: CGSize(width: 282, height: 44)).image { context in
+                UIColor(white: 0.98, alpha: 1).setFill()
+                context.fill(CGRect(x: 0, y: 0, width: 282, height: 44))
+                ("Variables" as NSString).draw(
+                    at: CGPoint(x: 8, y: 11),
+                    withAttributes: [
+                        .font: UIFont.systemFont(ofSize: 17), .foregroundColor: UIColor(white: grey, alpha: 1),
+                    ])
+            }
+        }
+        for label in ["Variables", "Variables Variables", "0", "12"] {
+            XCTAssertTrue(Self.isAMisreadLibraryRow(label, crop: row(0)), label)
+            // 3.2:1, then 1.5:1
+            XCTAssertFalse(Self.isAMisreadLibraryRow(label, crop: row(0.55)), label)
+            XCTAssertFalse(Self.isAMisreadLibraryRow(label, crop: row(0.8)), label)
+        }
+        for label in ["", "Variables of a script", "Pick an item to edit it."] {
+            XCTAssertFalse(Self.isAMisreadLibraryRow(label, crop: row(0)), label)
+        }
+    }
+
     @MainActor
     func testTheVariablesSayWhatIsHiddenAndThatASearchFoundNone() throws {
         let app = launch(["-uiTestScreen", "variables"])

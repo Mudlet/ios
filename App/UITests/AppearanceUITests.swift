@@ -93,7 +93,14 @@ final class AppearanceUITests: XCTestCase {
         let app = launch()
         open(app, page: "Colours")
         tap(app, row: "Foreground")
+        XCTAssertTrue(app.staticTexts["Quick picks"].waitForExistence(timeout: 10))
         let field = app.textFields.firstMatch
+        // An iPad's sheet can be too short for the list to have made it
+        if !field.waitForExistence(timeout: 2) {
+            // The dialog's own list, as Settings has two behind it
+            let list = app.collectionViews.containing(.staticText, identifier: "Quick picks").firstMatch.frame
+            for _ in 0..<6 where !field.exists { scroll(app, in: list, down: true) }
+        }
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         // Below the sheet's fold on an iPhone, where the tap at its end below would land on nothing: an element's own
         // tap scrolls it into view first, and a swipe would drag the colour field above it
@@ -205,6 +212,18 @@ final class AppearanceUITests: XCTestCase {
         app.scrollUncovered(element, swipes: 10)
     }
 
+    /// Drags the list at `frame` a third of its height, less than is in view at once, with no fling to pass a row over.
+    /// By its edge, beside the rows, as the colour field takes a drag for itself
+    @MainActor
+    private func scroll(_ app: XCUIApplication, in frame: CGRect, down: Bool) {
+        let ends = [0.75, 0.4].map {
+            app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: frame.minX + frame.width * 0.01, dy: frame.minY + frame.height * $0))
+        }
+        (down ? ends[0] : ends[1]).press(
+            forDuration: 0.05, thenDragTo: down ? ends[1] : ends[0], withVelocity: .default, thenHoldForDuration: 0.3)
+    }
+
     @MainActor
     private func check(_ app: XCUIApplication, named name: String) throws {
         let screenshot = XCTAttachment(screenshot: app.screenshot())
@@ -213,6 +232,13 @@ final class AppearanceUITests: XCTestCase {
         add(screenshot)
         // As the first screen's: a navigation bar's text is UIKit's, which caps its size
         let bars = app.navigationBars.allElementsBoundByIndex.map(\.frame)
+        // On an iPad's sheet a row can be half below the list's foot, where the audit measures its contrast against what
+        // is beyond: each is audited again below, scrolled to whole
+        let list = app.collectionViews.firstMatch.frame
+        var cut: [(type: XCUIElement.ElementType, label: String)] = []
+        func called(_ type: XCUIElement.ElementType, _ label: String) -> XCUIElementQuery {
+            app.descendants(matching: type).matching(NSPredicate(format: "label == %@", label))
+        }
         try app.performAccessibilityAuditByType { issue in
             // As the first screen's, findings that name no element leave nothing to fix
             var ignored = true
@@ -224,6 +250,10 @@ final class AppearanceUITests: XCTestCase {
                     ignored = inABar || issue.compactDescription.contains("partially")
                 case .textClipped:
                     ignored = inABar
+                case .contrast where !list.contains(element.frame) && list.intersects(element.frame):
+                    // Only one that is found again by its label
+                    ignored = !element.label.isEmpty && called(element.elementType, element.label).count == 1
+                    if ignored { cut.append((element.elementType, element.label)) }
                 default:
                     ignored = false
                 }
@@ -232,6 +262,18 @@ final class AppearanceUITests: XCTestCase {
                 "audit: \(ignored ? "ignored" : "FOUND") \(issue.compactDescription) on",
                 issue.element.map { "\($0.elementType.rawValue) '\($0.label)' \($0.frame)" } ?? "no element")
             return ignored
+        }
+        for (type, label) in cut {
+            let row = called(type, label).firstMatch
+            func whole() -> Bool { row.exists && list.intersection(app.reachable).contains(row.frame) }
+            // Down, then up past where it was, as the other audits, drawing the text larger, leave the list anywhere
+            for drag in 0..<18 where !whole() { scroll(app, in: list, down: drag < 6) }
+            XCTAssertTrue(whole(), "\(label) scrolled to whole")
+            try app.performAccessibilityAudit(for: .contrast) { issue in
+                guard let element = issue.element, element.label == label else { return true }
+                print("audit: FOUND \(issue.compactDescription) on '\(label)' \(element.frame), scrolled to whole")
+                return false
+            }
         }
     }
 

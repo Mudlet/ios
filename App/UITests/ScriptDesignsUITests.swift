@@ -526,11 +526,11 @@ final class ScriptDesignsUITests: UITestCase {
     }
 
     /// The audit takes these for cut in the folders' list, where each one's crop and the screen show it whole (runs
-    /// 52103695014, 52110453989 and 52115565103)
+    /// 52103695014, 52110453989 and 52115565103, and on an iPad 52137398432)
     private static let misreadFolders = [
         "Combat", "synced",
         "In a module. Mudlet forgets changes there when the game is next opened, unless the module is synced.",
-    ].map { Misread(type: .textClipped, label: $0) }
+    ].map { Misread(type: .textClipped, label: $0, onAnIPadToo: true) }
 
     // A touch held on a row, in the current design and in Workbench, whose rows are the ones that open in place
     @MainActor
@@ -624,10 +624,21 @@ final class ScriptDesignsUITests: UITestCase {
         seconds.tap()
         seconds.typeText("2")
         waitForText("2", in: seconds)
-        app.textFields["Minutes"].tap()
-        app.textFields["Minutes"].typeText("15")
-        waitForText("15", in: app.textFields["Minutes"])
+        // An iPad's number pad floats over the rows above the field; a tap outside it puts it away
+        func showAgain(_ field: XCUIElement) {
+            guard UIDevice.current.userInterfaceIdiom == .pad, !field.isHittable else { return }
+            // At a point, as nothing but the pad is hittable while it is there
+            app.staticTexts["Command"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).tap()
+            let shown = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: field)
+            XCTAssertEqual(XCTWaiter.wait(for: [shown], timeout: 5), .completed, "the number pad stayed over it")
+        }
+        let minutes = app.textFields["Minutes"]
+        showAgain(minutes)
+        minutes.tap()
+        minutes.typeText("15")
+        waitForText("15", in: minutes)
         // Come back to, it is replaced whole
+        showAgain(seconds)
         seconds.tap()
         seconds.typeText("30")
         waitForText("30", in: seconds)
