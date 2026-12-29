@@ -108,7 +108,7 @@ struct AboutView: View {
                 }
             }
         }
-        .navigationTitle(Text(.aboutTitle))
+        .screenTitle(Text(.aboutTitle))
     }
 
     static var version: String {

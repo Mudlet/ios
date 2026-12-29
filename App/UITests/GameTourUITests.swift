@@ -127,6 +127,7 @@ final class GameTourUITests: XCTestCase {
             sleep(1)
         }
         XCTAssertLessThanOrEqual(progress.frame.maxY, next.frame.minY)
+        try check(app, named: "tour-largest-text-scrolled")
         for _ in 0..<12 where app.staticTexts[titles[2]].frame.minY < card(app).frame.minY {
             app.pressKey(.upArrow)
             sleep(1)
@@ -171,11 +172,29 @@ final class GameTourUITests: XCTestCase {
         add(screenshot)
         // The card alone: the gallery's stand-ins under it are no screen of the app's, and VoiceOver skips them
         let cardFrame = card(app).frame
+        let standIns = Set(lit.values)
+        // The words of a step taller than the card, which scroll over its buttons
+        let words = app.scrollViews.allElementsBoundByIndex.map(\.frame).filter {
+            cardFrame.insetBy(dx: -1, dy: -1).contains($0)
+        }
         try app.performAccessibilityAuditByType { issue in
-            let onCard = issue.element.map { cardFrame.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) }
+            let onCard = issue.element.map {
+                cardFrame.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) && !standIns.contains($0.label)
+            }
+            // The contrast of a line partly scrolled out of them is measured with what lies past their edge (run
+            // 52521199763's picture of "Step 2 of 6", black on white, cut across). testAStepAtTheLargestTextSize audits
+            // that line whole too, scrolled up
+            let cut =
+                issue.auditType == .contrast
+                && issue.element.map { element in
+                    words.contains {
+                        element.frame.intersects($0)
+                            && (element.frame.minY < $0.minY - 1 || element.frame.maxY > $0.maxY + 1)
+                    }
+                } == true
             // Text that grows but not without limit is "partially" unsupported, as the first screen's tests leave it;
             // the screenshots at the largest size show it
-            let ignored = onCard != true || issue.compactDescription.contains("partially")
+            let ignored = onCard != true || cut || issue.compactDescription.contains("partially")
             print(
                 "audit: \(ignored ? "ignored" : "FOUND") \(issue.compactDescription) on",
                 issue.element.map { "\($0.elementType.rawValue) '\($0.label)' \($0.frame)" } ?? "no element")

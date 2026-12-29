@@ -22,8 +22,7 @@ struct RemotePlayView: View {
                 RemotePairingForm(remote: remote) { forgetting = true }
             }
         }
-        .navigationTitle(Text(.remoteTitle))
-        .navigationBarTitleDisplayMode(.inline)
+        .barTitle(Text(.remoteTitle), short: true)
         .toolbar {
             if remote.play.pairing != nil {
                 ToolbarItem(placement: .primaryAction) {

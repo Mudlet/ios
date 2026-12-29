@@ -241,6 +241,7 @@ private struct PageLink: View {
             } icon: {
                 Image(systemName: SettingsText.symbol(page))
             }
+            .labelStyle(WholeWordsLabelStyle())
         }
         // A page beside the list may change as the arrows go down it; one pushed over it takes the list away
         .opensOnReturn(pushes)
