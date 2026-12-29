@@ -16,6 +16,8 @@ struct ConsoleSearchBar: View {
     var focusRequests = 0
     /// Whether Escape closes it, rather than the selection bar over it
     var takesEscape = true
+    /// One row, what it says beside the field: what the keyboard leaves of a phone on its side holds no more
+    var oneRow = false
 
     @FocusState private var focused: Bool
     @State private var announced: LocalizedStringResource?
@@ -48,6 +50,12 @@ struct ConsoleSearchBar: View {
                 // Return may end editing, and a second Return is to step again
                 focused = true
             }
+            if oneRow {
+                said
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                    .padding(.trailing, 4)
+            }
             Group {
                 button("chevron.up", .searchUp) { step(up: true) }
                     .keyboardShortcut("g", modifiers: .command)
@@ -62,10 +70,8 @@ struct ConsoleSearchBar: View {
         }
         .padding(.horizontal)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if let announced {
-                Text(announced)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+            if !oneRow, announced != nil {
+                said
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding([.horizontal, .bottom])
             }
@@ -83,6 +89,14 @@ struct ConsoleSearchBar: View {
             if typed || focusRequests > 0 { say(matches) } else { announced = matches }
         }
         .accessibilityIdentifier("consoleSearch")
+    }
+
+    @ViewBuilder private var said: some View {
+        if let announced {
+            Text(announced)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
     }
 
     private func step(up: Bool) {

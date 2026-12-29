@@ -104,6 +104,8 @@ struct GameView: View {
     /// sheet has gone
     @State private var settingsOpening: SettingsDestination?
     @AccessibilityFocusState private var bannerFocused: Bool
+    /// A banner came that VoiceOver has not been taken to yet
+    @State private var bannerUnread = false
     /// Whether Connect shows in the banner's place (`NotConnectedBar`)
     @State private var offersConnect = false
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
@@ -159,6 +161,13 @@ struct GameView: View {
     /// Whether the game's address and Connect are in the banner's place
     private var offersToConnect: Bool { notConnected && (offersConnect || engine.connectWaits(game.name)) }
 
+    /// A phone on its side with the keyboard up, which leaves some 90 points: two rows, the input line's one of them
+    private var twoRows: Bool { verticalSizeClass == .compact && PadConditions.shared.keyboardUp }
+
+    /// The search has the banner's row there: the title says what the connection is, and its menu reconnects
+    private var searchTakesRow: Bool { twoRows && kept.searching }
+    private var bannerShown: Bool { game.banner != nil && !searchTakesRow }
+
     /// The largest text of the bars for a search and for the selected lines: with a banner over them, the input line and
     /// the keyboard, they are more than a small phone holds at the largest
     private var besideABanner: DynamicTypeSize {
@@ -180,17 +189,17 @@ struct GameView: View {
             onCaretTyped: { leaveCaret("") }
         ) {
             VStack(spacing: 0) {
-                if let banner = game.banner {
+                if let banner = game.banner, bannerShown {
                     ConnectionBannerView(
-                        name: game.name, banner: banner, focused: $bannerFocused, leaves: leftByBanner,
+                        name: game.name, banner: banner, focused: $bannerFocused, leaves: leftByBanner, low: twoRows,
                         reconnect: { game.reconnect(to: profile) }, stop: { game.disconnect() }
                     )
                     // The game's text gives its room to the banner, not half of it alone, as the input line's below
                     .layoutPriority(1)
-                } else if offersToConnect {
+                } else if offersToConnect, !searchTakesRow {
                     NotConnectedBar(
                         name: game.name, profile: profile, waits: engine.connectWaits(game.name),
-                        refusals: engine.connectRefusals(game.name), connect: connect
+                        refusals: engine.connectRefusals(game.name), low: twoRows, connect: connect
                     )
                     .layoutPriority(1)
                 }
@@ -200,8 +209,10 @@ struct GameView: View {
                         onFound: { found in
                             kept.searchFound = found
                             searchSteps += 1
-                        }, onClose: closeSearch, focusRequests: searchFocusRequests, takesEscape: !selectionShown
+                        }, onClose: closeSearch, focusRequests: searchFocusRequests, takesEscape: !selectionShown,
+                        oneRow: twoRows
                     )
+                    .dynamicTypeSize(...(twoRows ? DynamicTypeSize.accessibility1 : .accessibility5))
                     .dynamicTypeSize(...besideABanner)
                     // As tall as it is, as the input line
                     .fixedSize(horizontal: false, vertical: true)
@@ -294,6 +305,8 @@ struct GameView: View {
                     onSelectAllLines: selectingLines && linesSheetUp ? { sheetSelectAlls += 1 } : nil,
                     padFitsOverText: padFitsOverText && !mapInFront,
                     padHeight: $padUnderLine, fromCaret: $fromCaret,
+                    // Alone it has the room for larger text
+                    oneRow: twoRows && (game.banner != nil || offersToConnect || kept.searching),
                     // A caret still waiting for the focus would take it back
                     onFocused: { focused in
                         lineHasFocus = focused
@@ -518,7 +531,7 @@ struct GameView: View {
         // The game's own status rather than `OpenGames`', which would draw the screen again for every line of every game
         .onChange(of: game.connectionState) { _, now in
             if let text = GameSwitcherText.connectionAnnouncement(
-                name: game.name, was: heardConnection, now: now, bannerShown: game.banner != nil)
+                name: game.name, was: heardConnection, now: now, bannerShown: bannerShown)
             {
                 GameSession.post(text, assertive: false)
             }
@@ -530,10 +543,19 @@ struct GameView: View {
         // Reconnect is the next swipe: an announcement alone would be cut off by the game's text that follows. A turn
         // after the banner changes, as focus set in the update that adds an element can find it not there yet
         .onChange(of: game.banner) { _, banner in
-            if banner == nil {
-                bannerFocused = false
-            } else {
-                Task { if game.banner != nil { bannerFocused = true } }
+            bannerUnread = banner != nil
+            if banner == nil { bannerFocused = false }
+        }
+        // Once it shows, where the search has its row at first, and not again as it goes and comes with the keyboard
+        .onChange(of: [bannerShown, bannerUnread]) { was, _ in
+            guard bannerShown, bannerUnread else { return }
+            let waited = was[1]
+            Task {
+                // The keyboard may be gone for a moment alone, and the search still in use
+                if waited { try? await Task.sleep(for: .milliseconds(500)) }
+                guard bannerShown else { return }
+                bannerFocused = true
+                bannerUnread = false
             }
         }
         // As the screen shows too, for a clear while another game's showed
@@ -952,6 +974,8 @@ struct NotConnectedBar: View {
     let waits: Bool
     /// How many of the game's connects have been refused after they were asked for
     let refusals: Int
+    /// As the banner's
+    let low: Bool
     /// False where that was refused, which the player is told
     let connect: () -> Bool
     /// Just tapped, or its wait just over: the engine tells that it connects a moment later, in which a second tap would
@@ -959,20 +983,34 @@ struct NotConnectedBar: View {
     @State private var tapped = false
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack {
-                address
-                Spacer()
-                button
-            }
-            VStack(alignment: .leading, spacing: 8) {
-                address
-                button
+        Group {
+            if low {
+                HStack {
+                    // Cut in its middle where it is too long, as its port tells games apart too
+                    address
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .truncationMode(.middle)
+                    Spacer()
+                    button.fixedSize()
+                }
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        address
+                        Spacer()
+                        button
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        address
+                        button
+                    }
+                }
             }
         }
-        .modifier(PhoneBarTextSize())
+        .modifier(PhoneBarTextSize(largest: low ? .xLarge : .accessibility1))
         .padding(.horizontal)
-        .padding(.vertical, 8)
+        .padding(.vertical, low ? 2 : 8)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(.secondarySystemBackground))
         // Its wait over, wherever it was asked for, it is about to be dialled, unless it was refused
@@ -1019,6 +1057,8 @@ struct ConnectionBannerView: View {
     let focused: AccessibilityFocusState<Bool>.Binding
     /// The height the words leave what is under the banner, scrolling where they are taller
     let leaves: CGFloat
+    /// One row, as low as its button makes it
+    let low: Bool
     let reconnect: () -> Void
     let stop: () -> Void
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -1049,9 +1089,9 @@ struct ConnectionBannerView: View {
                     .fixedSize(horizontal: verticalSizeClass == .compact, vertical: false)
             }
         }
-        .modifier(PhoneBarTextSize())
+        .modifier(PhoneBarTextSize(largest: low ? .xLarge : .accessibility1))
         .padding(.horizontal)
-        .padding(.vertical, textSize.isAccessibilitySize ? 8 : 16)
+        .padding(.vertical, low ? 2 : textSize.isAccessibilitySize ? 8 : 16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(.secondarySystemBackground))
     }

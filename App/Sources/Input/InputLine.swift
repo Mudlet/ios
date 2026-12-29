@@ -80,6 +80,8 @@ struct InputLine: View {
     /// that one had: not under a screen, which the keyboard would come up over
     var passesFocusOn: () -> Bool = { true }
     var historyKey = true
+    /// The buttons stay beside the field, however little they leave it: there is no room for a row under it
+    var oneRow = false
     /// One of its fields took the keyboard's focus, or none has it any more
     var onFocused: (Bool) -> Void = { _ in }
 
@@ -171,7 +173,7 @@ struct InputLine: View {
     }
 
     private var commandField: some View {
-        FieldAndButtonsLayout(spacing: 4) {
+        FieldAndButtonsLayout(spacing: 4, oneRow: oneRow) {
             field
                 .frame(minHeight: 44)
             // Large, the row has no room for the note beside its buttons
@@ -556,9 +558,10 @@ struct InputLine: View {
 }
 
 /// The field, and its buttons at the trailing end: beside it while they leave it half the line, else on a row of their
-/// own under it (`InputLineRow`)
+/// own under it (`InputLineRow`), unless there is `oneRow` alone
 private struct FieldAndButtonsLayout: Layout {
     let spacing: CGFloat
+    let oneRow: Bool
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         guard let field = subviews.first, let buttons = subviews.last, subviews.count == 2 else { return .zero }
@@ -593,7 +596,7 @@ private struct FieldAndButtonsLayout: Layout {
     }
 
     private func beside(_ width: CGFloat, _ buttons: CGSize) -> Bool {
-        InputLineRow.beside(width: width, buttons: buttons.width, spacing: spacing)
+        oneRow || InputLineRow.beside(width: width, buttons: buttons.width, spacing: spacing)
     }
 }
 
