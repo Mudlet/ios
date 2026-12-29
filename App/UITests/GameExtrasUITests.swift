@@ -92,6 +92,8 @@ final class GameExtrasUITests: UITestCase {
         field.typeText("welcome\n")
         XCTAssertTrue(app.staticTexts["Found"].waitForExistence(timeout: 5))
         XCTAssertTrue(marked(welcome), "the match is marked in the text")
+        let jump = app.buttons["Jump to newest"]
+        XCTAssertTrue(jump.exists, "new text does not scroll the match away")
         app.buttons["Find older"].tap()
         XCTAssertTrue(app.staticTexts["No more above"].waitForExistence(timeout: 5))
         screenshot(app, named: "console-search")
@@ -99,6 +101,7 @@ final class GameExtrasUITests: UITestCase {
         app.buttons["Close the search"].tap()
         XCTAssertTrue(field.waitForNonExistence(timeout: 5))
         XCTAssertFalse(marked(welcome), "the marks go with the search")
+        XCTAssertTrue(jump.waitForNonExistence(timeout: 5), "the text's end, in view, is followed again")
     }
 
     /// Whether the line has a search's match in it, by a stretch of yellow longer than any stroke of its own yellow text
