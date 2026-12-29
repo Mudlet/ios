@@ -143,6 +143,12 @@ struct ConsoleView: View {
         }
     }
 
+    private func letGo() {
+        (place.touched, laidOut.touched) = (false, false)
+        laidOut.lifted?.cancel()
+        held = nil
+    }
+
     private func withMouse(_ content: some View) -> some View {
         content
             .gesture(
@@ -151,17 +157,16 @@ struct ConsoleView: View {
             .coordinateSpace(.named(Self.space))
             .gesture(ConsoleTouch { place.touched = $0 })
             .onChange(of: place.touched) { touched(place.touched) }
-            .onAppear { HeldProbe.log("appear held=\(held != nil) touched=\(place.touched) laidTouched=\(laidOut.touched)") }
+            .onAppear { HeldProbe.log("appear held=\(held != nil) touched=\(place.touched)") }
             .onChange(of: held == nil) { HeldProbe.log("held now \(held != nil)") }
-            .onChange(of: following) { HeldProbe.log("following now \(following)") }
             .onDisappear {
-                HeldProbe.log("disappear held=\(held != nil) touched=\(place.touched) laidTouched=\(laidOut.touched)")
-                (place.touched, laidOut.touched) = (false, false)
-                // A view that has gone is not told that the finger is up
-                laidOut.lifted?.cancel()
-                held = nil
+                HeldProbe.log("disappear held=\(held != nil) touched=\(place.touched)")
+                if !HeldProbe.fixed { letGo() }
             }
-            .coverProbe(cover)
+            .coverProbe(cover) {
+                HeldProbe.log("left held=\(held != nil) touched=\(place.touched)")
+                if HeldProbe.fixed { letGo() }
+            }
             .gesture(
                 ConsoleMouseDrag(width: consoleSize.width, onPress: { laidOut.pressedAt = scrolledTo }) {
                     from, to, state in

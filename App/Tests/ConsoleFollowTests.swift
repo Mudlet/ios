@@ -162,6 +162,17 @@ private final class HostedConsole {
 
     func lift() { context.kept.place.touched = false }
 
+    /// A page opens over the console and closes as soon as the console has left the window
+    func pageOpensAndCloses() async throws {
+        space.pages = [1]
+        let end = ContinuousClock.now + .seconds(30)
+        while Self.scrollView(in: window) != nil, ContinuousClock.now < end {
+            try await Task.sleep(for: .milliseconds(1))
+        }
+        try #require(Self.scrollView(in: window) == nil, "the page is not open")
+        try await page(false)
+    }
+
     /// The size the game has been told its screen has
     var screenSize: Size? { (context.game.engine as? FakeEngine)?.screenSize }
 
@@ -652,7 +663,7 @@ struct ConsoleFollowTests {
     }
 
     // As a hint's page, or a script's, may open by itself
-    @Test func aPageThatOpensUnderAFingerLeavesNoTextHeld() async throws {
+    @Test(arguments: [false, true]) func aPageThatOpensUnderAFingerLeavesNoTextHeld(atOnce: Bool) async throws {
         let console = try await HostedConsole(inPages: true)
         defer { console.close() }
         console.fight(0..<1000)
@@ -660,9 +671,13 @@ struct ConsoleFollowTests {
         try await console.touch(true)
         console.fight(1000..<1040)
         #expect(try await topSettled(console) == top, "under the finger")
-        try await console.page(true)
+        if atOnce {
+            try await console.pageOpensAndCloses()
+        } else {
+            try await console.page(true)
+        }
         console.fight(1040..<1060)
-        try await console.page(false)
+        if !atOnce { try await console.page(false) }
         try await until("the newest line is not gone to") { (console.top ?? 0) > top + 50 }
         let below = try await console.belowTheView()
         #expect(abs(below) < 1, "\(below) pt from the end")
@@ -1059,12 +1074,12 @@ struct ConsolePulseTests {
 @MainActor
 @Suite(.serialized)
 struct PageHeldTests {
-    /// The finger is never up; up as the page is open; up as it has closed
-    enum Lift: String, CaseIterable { case never, open, closed }
-
-    @Test(arguments: 0..<360) func aPageOpens(number: Int) async throws {
-        let lift = Lift.allCases[number % 3]
-        HeldProbe.round = "\(number)-\(lift)"
+    /// Every fifth without the fix, half of each with a page that closes at once; the finger is never up
+    @Test(arguments: 0..<500) func aPageOpens(number: Int) async throws {
+        HeldProbe.fixed = number % 5 != 0
+        let atOnce = number % 2 == 0
+        HeldProbe.round = "\(number)-\(HeldProbe.fixed ? "fixed" : "base")-\(atOnce ? "once" : "page")"
+        defer { HeldProbe.fixed = true }
         let console = try await HostedConsole(inPages: true)
         defer { console.close() }
         console.fight(0..<1000)
@@ -1072,15 +1087,12 @@ struct PageHeldTests {
         let top = try #require(console.top)
         try await console.touch(true)
         console.fight(1000..<1040)
-        if number % 2 == 0 { _ = try await console.settled() }
+        if number % 3 != 0 { _ = try await console.settled() }
         HeldProbe.log("open")
-        try await console.page(true)
-        HeldProbe.log("is open")
+        if atOnce { try await console.pageOpensAndCloses() } else { try await console.page(true) }
         console.fight(1040..<1060)
-        if lift == .open { console.lift() }
-        try await console.page(false)
+        if !atOnce { try await console.page(false) }
         HeldProbe.log("is closed")
-        if lift == .closed { console.lift() }
         let end = ContinuousClock.now + .seconds(6)
         while (console.top ?? 0) <= top + 50, ContinuousClock.now < end { try await Task.sleep(for: .milliseconds(50)) }
         let ok = (console.top ?? 0) > top + 50
