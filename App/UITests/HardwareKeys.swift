@@ -89,6 +89,12 @@ extension XCUIApplication {
         hold(modifierFlags) { self.send(Self.usage(key), file: file, line: line) }
     }
 
+    /// Command-R held for `seconds`
+    @MainActor
+    func holdReconnect(for seconds: Double, file: StaticString = #filePath, line: UInt = #line) {
+        hold(.command) { self.send(0x15, for: seconds, file: file, line: line) }
+    }
+
     @MainActor
     private func hold(_ flags: XCUIElement.KeyModifierFlags, _ press: () -> Void) {
         XCUIElement.perform(withKeyModifiers: flags) {

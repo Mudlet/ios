@@ -84,6 +84,23 @@
                     }
                     .environment(context.engine))
             },
+            // The fight with a binding on Up
+            "gameBoundFight": { context in
+                BindingProbe.start()
+                caretOnTab(context)
+                if let fake = context.game.engine as? FakeEngine, fake.keyBindings.isEmpty {
+                    let up = KeyBinding(key: QtKeys.up)
+                    fake.keyBindings = [up]
+                    fake.boundCommand = "bow"
+                    context.game.keyBindings([up])
+                }
+                if !UserDefaults.standard.bool(forKey: "quietGame") { fight(context) }
+                return AnyView(
+                    NavigationStack {
+                        GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
+                    }
+                    .environment(context.engine))
+            },
             // The same, begun ten seconds after a finger was first on the text
             "gameFightOnceTouched": { context in
                 fight(context) {

@@ -229,6 +229,10 @@ struct InputLine: View {
             }
         }
         // Before the key reaches the field, so that what it types replaces the kept line
+        .onKeyPress(phases: .all) { press in
+            BindingProbe.log("field \(press.phase)")
+            return .ignored
+        }
         .onKeyPress(phases: .down) { _ in
             selectKeptNow()
             return .ignored

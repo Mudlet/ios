@@ -142,7 +142,30 @@ private final class BoundKeysController: UIViewController {
         guard let pair = sender.propertyList as? [Int], pair.count == 2,
             let command = commands.first(where: { $0.binding == KeyBinding(key: pair[0], modifiers: pair[1]) })
         else { return }
+        BindingProbe.log("BOUND")
+        // Once what the app has not seen yet has had its turn
+        DispatchQueue.main.async { BindingProbe.log("a turn later") }
         onPress(command)
+    }
+
+    override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        BindingProbe.log("controller began")
+        super.pressesBegan(presses, with: event)
+    }
+
+    override func pressesEnded(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        BindingProbe.log("controller ended")
+        super.pressesEnded(presses, with: event)
+    }
+
+    override func pressesCancelled(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        BindingProbe.log("controller cancelled")
+        super.pressesCancelled(presses, with: event)
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        BindingProbe.spy(on: view.window)
     }
 
     // No title, so the bindings stay out of the list of shortcuts the system shows while Command is held
