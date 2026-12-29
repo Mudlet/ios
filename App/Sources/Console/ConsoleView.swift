@@ -630,6 +630,9 @@ struct ConsoleView: View {
     /// it from the console, shows. Asked again until it does: a request made while a text field, or the menu's popover,
     /// is still giving the focus up is dropped.
     private func focusCaret() async -> Bool? {
+        // On an iPad whose keyboard was attached before the field was typed in, the field keeps the focus from whatever
+        // asks for it
+        cover.typing?.resignFirstResponder()
         for _ in 0..<10 {
             caretFocused = true
             guard (try? await Task.sleep(for: .milliseconds(100))) != nil, !caretMenu else { return nil }
