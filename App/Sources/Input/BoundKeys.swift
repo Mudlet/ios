@@ -80,9 +80,8 @@ final class KeysAbove {
             return true
         }
         if let name = names[key] { return commands.contains { $0.input == name && $0.held == held } }
-        // With Shift a letter's command is still the letter's, and another key's what it types, as "+"
-        let shifted = held.contains(.shift) && !key.character.isLetter
-        let character = shifted ? typed : String(key.character).lowercased()
+        // A command is named by what its key types with Shift, as "+", but a letter's by its lower case
+        let character = (held.contains(.shift) ? typed : String(key.character)).lowercased()
         // The number pad's Enter types a character of its own
         let input = BoundKeyCommand.Input.character(character == "\u{3}" ? "\r" : character)
         let keypad = modifiers.contains(.numericPad)
