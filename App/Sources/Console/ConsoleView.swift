@@ -637,7 +637,10 @@ struct ConsoleView: View {
         while true {
             // In no window: under what covers the whole screen
             if !cover.covered, cover.inWindow {
-                if caretFocused { return true }
+                if caretFocused {
+                    taker.handedOver()
+                    return true
+                }
                 guard asked < 10 else { return false }
                 asked += 1
                 taker.take(unless: cover)
