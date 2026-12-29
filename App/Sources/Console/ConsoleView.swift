@@ -316,19 +316,15 @@ struct ConsoleView: View {
 
     private func endMoved(from old: TextEnd, to end: TextEnd, _ proxy: ScrollViewProxy) {
         laidOut.atBottom = end.atBottom
-        let came = shown.added - (laidOut.addedAtEnd ?? shown.added)
-        laidOut.addedAtEnd = shown.added
         // A drag from the bottom is still within its slack at first: the player's scroll decides once it ends
         guard !playerScrolling, sought == nil, placed || following else { return }
         if !following, old.atBottom || laidOut.goesBackToEnd {
             // Still at the end is not come to it: one more row is within the slack, and what is being read stays. The
-            // keyboard, which would cover it, does take the end up with it, but not past a screen of lines that came while
-            // the console was not seen.
-            if end.view < old.view, came <= laidOut.inView.count || laidOut.goesBackToEnd {
+            // keyboard, which would cover it, does take the end up with it.
+            if end.view < old.view {
                 laidOut.goesBackToEnd = !end.atBottom
                 scrollToNewest(proxy)
-            } else if end.atBottom || end.shownTo > old.shownTo {
-                // Short of the end too, where lines came meanwhile: from there on it stays
+            } else if end.atBottom {
                 laidOut.goesBackToEnd = false
             }
         } else if end.atBottom {
@@ -860,16 +856,15 @@ struct ConsoleView: View {
 
     /// What kept the view from going on with new text, at its end, is over
     private func followAtEnd(_ proxy: ScrollViewProxy) {
-        guard placed, laidOut.atBottom, sought == nil, !playerScrolling, !laidOut.hasMatch, !caret || caretAt == nil
-        else { return }
+        guard laidOut.atBottom, sought == nil, !playerScrolling, !laidOut.hasMatch, !caret || caretAt == nil else {
+            return
+        }
         setFollowing(true)
         // A line within the slack may have come meanwhile
-        if following { scrollToNewest(proxy) }
+        scrollToNewest(proxy)
     }
 
     private func setFollowing(_ follows: Bool) {
-        // Where the text not seen ends is no longer the game's end once lines have come, which the player has yet to see
-        let follows = follows && (following || isSeen || shown.added == game.linesAdded)
         // Gone on from, though the search is still open
         if follows { laidOut.hasMatch = false }
         laidOut.goesBackToEnd = false
@@ -1073,8 +1068,6 @@ private final class LaidOut {
     var hasMatch = false
     /// Whether the view is on its way back to the text's end, which the keyboard has covered, with the text not followed
     var goesBackToEnd = false
-    /// How many lines had come as the text's end was last told of
-    var addedAtEnd: Int?
     var drag: MouseSelection?
     /// Where the text was scrolled to as the mouse's button last went down
     var pressedAt: MouseSelection.ScrolledTo?
