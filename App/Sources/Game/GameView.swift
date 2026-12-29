@@ -185,7 +185,7 @@ struct GameView: View {
     private var everything: some View {
         BoundKeys(
             game: game, caret: caret, caretReachable: !mapInFront,
-            onCaretKey: { if caret { leaveCaret("") } else { caret = true } },
+            onCaretKey: { KeyProbe.log("CARETKEY caret=\(caret)"); if caret { leaveCaret("") } else { caret = true } },
             onCaretTyped: { leaveCaret("") }
         ) {
             VStack(spacing: 0) {
@@ -759,6 +759,7 @@ struct GameView: View {
     /// The caret gives the keyboard back: to the input line, with what was typed if anything, or, for nil, nowhere:
     /// whatever has the focus keeps it (a tapped field, or the input line when there was no line to read)
     private func leaveCaret(_ typed: String?) {
+        KeyProbe.log("LEAVE \(String(describing: typed)) \(KeyProbe.first)")
         caret = false
         guard let typed else { return }
         fromCaret = typed.isEmpty ? .focus : .typed(typed)
