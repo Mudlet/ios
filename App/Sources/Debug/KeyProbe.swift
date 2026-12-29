@@ -7,6 +7,7 @@
         nonisolated(unsafe) static var path: String?
         nonisolated(unsafe) static var began = Date()
         nonisolated(unsafe) static var fieldOn = false
+        static let way = UserDefaults.standard.string(forKey: "caretWay") ?? "main"
 
         static func log(_ text: String) {
             guard let path else { return }
