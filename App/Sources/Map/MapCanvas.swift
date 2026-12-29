@@ -16,6 +16,8 @@ import UIKit
 struct MapCanvas: View {
     let model: AppMapModel
     var takesFocus = false
+    /// Also from a field typed in, with a hardware keyboard
+    var takesKeys = false
     /// Each asks for the hardware keyboard's focus, as of the room found that was picked, whose row has gone
     var focusRequests = 0
 
@@ -41,6 +43,10 @@ struct MapCanvas: View {
     @GestureState private var moving = false
     // A hardware keyboard's keys reach the map only while it has the focus, which it takes as it shows
     @FocusState private var focused: Bool
+    @Environment(\.mapYieldsKeys) private var yields
+    /// It had the focus as something came over the game
+    @State private var yielded = false
+    @State private var takingAgain: Task<Void, Never>?
     @State private var cover = CoverProbe()
     /// A drag that began on the room shown of an edited map: where it began, and how many places it has moved the room
     @State private var roomDrag: RoomDrag?
@@ -51,6 +57,26 @@ struct MapCanvas: View {
         var start: MapPoint
         var east = 0
         var north = 0
+    }
+
+    /// At once, or as what is over the game has gone
+    private func takeFocus() {
+        if yields { yielded = true } else { focused = true }
+    }
+
+    /// Until the map keeps it: iOS drops a request made while what was over the game is still going
+    private func takeFocusAgain() async {
+        var held = 0
+        for _ in 0..<20 where held < 2 {
+            if cover.typingInWindow != nil || UIAccessibility.isVoiceOverRunning { return }
+            if focused {
+                held += 1
+            } else {
+                held = 0
+                if !cover.covered { takeFocus() }
+            }
+            guard (try? await Task.sleep(for: .milliseconds(100))) != nil else { return }
+        }
     }
 
     var body: some View {
@@ -109,24 +135,43 @@ struct MapCanvas: View {
             .gesture(MapRightClick { location in rightClick(location, fit) })
             // With a hardware keyboard alone, as a script's labels (`LabelClick`): else iOS puts its on-screen keyboard
             // up for the map as a menu opens
-            .focusable(PadConditions.shared.hardwareKeyboard)
+            //
+            // Nor as a field gives its focus up to the open games' list, say: UIKit would give it to the game's screen for
+            // the map, whatever is over it, and the list would have no Escape and no arrows
+            .focusable(PadConditions.shared.hardwareKeyboard && !yields)
             .focused($focused)
+            .onChange(of: focused) { _, now in
+                if !yields { yielded = now }
+            }
+            .onChange(of: yields) { _, now in
+                takingAgain?.cancel()
+                guard !now, yielded else { return }
+                takingAgain = Task { await takeFocusAgain() }
+            }
             .onAppear {
                 guard takesFocus else { return }
-                focused = true
+                takeFocus()
                 // The map gets the room the on-screen keyboard took, as on Android
-                Task {
-                    if !PadConditions.shared.hardwareKeyboard { cover.typing?.resignFirstResponder() }
+                takingAgain = Task {
+                    // With a hardware keyboard the line of the game just opened is typed in, and would keep its keys
+                    guard PadConditions.shared.hardwareKeyboard else {
+                        cover.typing?.resignFirstResponder()
+                        return
+                    }
+                    guard !UIAccessibility.isVoiceOverRunning else { return }
+                    // Not from the search of an iPad's list, over the game
+                    if takesKeys, !(cover.typing is UISearchTextField) { cover.typing?.resignFirstResponder() }
+                    await takeFocusAgain()
                 }
             }
             .coverProbe(cover)
             // One connected while the map shows, or back from its sleep: a turn later, once the map can take the focus
             .onChange(of: PadConditions.shared.hardwareKeyboard) { _, attached in
                 guard attached && takesFocus else { return }
-                Task { if cover.typingInWindow == nil { focused = true } }
+                Task { if cover.typingInWindow == nil { takeFocus() } }
             }
             .onChange(of: focusRequests) {
-                Task { if cover.typingInWindow == nil { focused = true } }
+                Task { if cover.typingInWindow == nil { takeFocus() } }
             }
             .onKeyPress(keys: [.upArrow, .downArrow, .leftArrow, .rightArrow]) { press in
                 guard let fit else { return .ignored }

@@ -42,6 +42,9 @@ final class CoverProbe {
 
     var inWindow: Bool { view?.window != nil }
 
+    /// Whether the probe's screen is still there, in a window or under what covers the whole one
+    var exists: Bool { view != nil }
+
     /// Whether the probe's screen is being pushed over, or comes back
     var moving: Bool {
         var responder: UIResponder? = view
@@ -54,6 +57,22 @@ final class CoverProbe {
 
     /// Whether anything in the probe's window has the keyboard: a field typed in, or a row or button the arrows came to
     var hasFocus: Bool { typingInWindow != nil || view?.window?.windowScene?.focusSystem?.focusedItem != nil }
+
+    /// Whether anything of the probe's own screen has the keys, typed in or not: a list's row, text selected, or a button
+    /// the arrows came to, which the focus system alone tells of
+    var keysHere: Bool {
+        if let view = screen?.view, Self.first(in: view) { return true }
+        var place: (any UIFocusEnvironment)? = view?.window?.windowScene?.focusSystem?.focusedItem
+        while let now = place {
+            if let screen, now === screen { return true }
+            place = now.parentFocusEnvironment
+        }
+        return false
+    }
+
+    private static func first(in view: UIView) -> Bool {
+        view.isFirstResponder || view.subviews.contains { first(in: $0) }
+    }
 
     /// Looked for in the views, as an action with no target finds only the first responder of the window with the keys,
     /// not that of an iPad's other one
@@ -79,6 +98,11 @@ extension View {
     /// Puts the probe in this view's background, for it to find the controller that presents over it
     func coverProbe(_ probe: CoverProbe) -> some View {
         background(CoverProbeView(probe: probe).accessibilityHidden(true))
+    }
+
+    /// Put on what a presentation shows: `tell` is called with true as it comes up and with false as it has gone
+    func tellsWhetherUp(_ tell: @escaping (Bool) -> Void) -> some View {
+        onAppear { tell(true) }.onDisappear { tell(false) }
     }
 }
 

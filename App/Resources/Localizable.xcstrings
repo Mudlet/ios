@@ -1135,6 +1135,18 @@
         }
       }
     },
+    "certificateWaits" : {
+      "comment" : "Under the button that accepts a refused certificate, or opens the game's settings, while it is greyed out: with a hardware keyboard, until no key was pressed for a second and a half, as the question came up by itself while the player may have been typing to the game",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop typing for a moment to answer this: keys meant for the game do not count."
+          }
+        }
+      }
+    },
     "changelogLoading" : {
       "comment" : "Changelog: shown while the release notes are read",
       "extractionState" : "manual",

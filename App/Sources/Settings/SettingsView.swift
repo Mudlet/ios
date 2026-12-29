@@ -367,15 +367,17 @@ extension View {
     /// Opens the settings over the whole screen while `isPresented`, whatever the width: they adapt to it inside, and
     /// a size class change neither closes them nor starts them again. Not a sheet, whose iPad form sheet is compact.
     /// They are those of `games`, of "New games" unless `newGames` is false, and the app's; with `opening`, they open at
-    /// that row.
+    /// that row. `up` is told as they come up and as they have gone.
     func settingsScreen(
         isPresented: Binding<Bool>, settings: AppSettings, games: [ProfileSettings], newGames: Bool = true,
-        opening: SettingsDestination? = nil
+        opening: SettingsDestination? = nil, up: @escaping (Bool) -> Void = { _ in }
     ) -> some View {
         fullScreenCover(isPresented: isPresented) {
             SettingsView(
                 settings: settings, games: games, newGames: newGames, opening: opening,
-                close: { isPresented.wrappedValue = false })
+                close: { isPresented.wrappedValue = false }
+            )
+            .tellsWhetherUp(up)
         }
     }
 }

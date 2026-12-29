@@ -13,6 +13,15 @@ final class GameScreenState {
     /// the switcher goes from over it (`SwitcherKeyboard`). Not `GameSession.switchedTo`, which the next game after a
     /// close is too, though the player is elsewhere then.
     @ObservationIgnored var takesKeyboard = false
+    /// The times the player opened the game from elsewhere than another's screen, as from the start screen's list, and
+    /// how many of them the input line has had its chance of a hardware keyboard for
+    private(set) var opened = 0
+    @ObservationIgnored private var openedTaken = 0
+    /// The field typed in as the game was opened, which is giving the focus up: the list's search, or the last game's line
+    @ObservationIgnored private(set) weak var openedFrom: UIView?
+    /// Whether the game's question for a password is to have it too: it came in the line's place while an iPad's list had
+    /// the line's keys
+    @ObservationIgnored private(set) var openedToPassword = false
     var searching = false
     var search = ConsoleSearch()
     /// The line the search last scrolled to
@@ -24,6 +33,19 @@ final class GameScreenState {
     init(map: WindowMap = WindowMap()) {
         self.map = map
     }
+
+    /// Whether the input line is still to have a hardware keyboard, the player having opened the game
+    var openedOwed: Bool { openedTaken != opened }
+
+    /// field is the one typed in at the time: another typed in later is where the player went
+    func openedByPlayer(from field: UIView?, toPassword: Bool = false) {
+        opened += 1
+        openedFrom = field
+        openedToPassword = toPassword
+    }
+
+    /// The line had it, or its chance
+    func openedDone() { openedTaken = opened }
 }
 
 /// Where a window's map is, in front of the console or put away beside it. Not each game's own: a switch leaves it

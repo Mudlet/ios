@@ -206,10 +206,12 @@ extension View {
     /// Opens Help and about over this view while `isPresented`: from the start screen's top bar and from the game menu,
     /// as on Android, so help is in reach from inside a game. Done, or Escape, puts it away. `showTour`, once the tour
     /// was asked for and this has closed, makes it due over the screen it is of, where this view is not that screen.
+    /// `up` is told as this comes up and as it has gone.
     func aboutScreen(
-        isPresented: Binding<Bool>, engine: AppEngine, showTour: (() -> Void)? = nil
+        isPresented: Binding<Bool>, engine: AppEngine, showTour: (() -> Void)? = nil,
+        up: @escaping (Bool) -> Void = { _ in }
     ) -> some View {
-        modifier(AboutScreen(isPresented: isPresented, engine: engine, showTour: showTour))
+        modifier(AboutScreen(isPresented: isPresented, engine: engine, showTour: showTour, up: up))
     }
 }
 
@@ -217,6 +219,7 @@ private struct AboutScreen: ViewModifier {
     @Binding var isPresented: Bool
     let engine: AppEngine
     let showTour: (() -> Void)?
+    let up: (Bool) -> Void
 
     @State private var tourAsked = false
 
@@ -235,6 +238,7 @@ private struct AboutScreen: ViewModifier {
                         }
                     }
             }
+            .tellsWhetherUp(up)
         }
     }
 

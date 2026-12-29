@@ -15,10 +15,10 @@ struct ConsoleLineActions {
 /// The menu of a line of the main console: Copy line, Share, Make a trigger from this line and Search the text. A right
 /// click with a mouse or trackpad opens it, as desktop's console opens its own menu off a link (`RightClick.lineMenu`),
 /// and so does a long press, as on Android, where a long press does what a right click does; with the console's caret,
-/// Return opens its items in a popover. On a line selected with the mouse that click's Copy copies the selection, as desktop's does, in
-/// place of Copy line and of Share, which the selection's bar has for all of them. VoiceOver has Copy line and Make a trigger from this line as actions of the
-/// line, as TalkBack has on Android. A blank line has none, as on Android: there is nothing on it to copy, and alone it
-/// matches nothing.
+/// Return opens its items in a popover. On a line selected with the mouse that click's Copy copies the selection, as
+/// desktop's does, in place of Copy line and of Share, which the selection's bar has for all of them. VoiceOver has
+/// Copy line and Make a trigger from this line as actions of the line, as TalkBack has on Android. A blank line has
+/// none, as on Android: there is nothing on it to copy, and alone it matches nothing.
 struct ConsoleLineMenu: ViewModifier {
     let text: String
     let actions: ConsoleLineActions

@@ -164,29 +164,32 @@ struct GameMapLayers<Console: View>: View {
 
     private func inFrontMap(_ layers: MapLayers) -> some View {
         // An iPad turned or a window's new size, not the player, put it there: the line under it goes on being typed
-        MapScreen(model: model, takesFocus: !(cameFromBeside && typing), focusRequests: focusRequests)
-            // The console under it is hidden from VoiceOver, so it starts again on the map
-            .onAppear { AccessibilityNotification.ScreenChanged().post() }
-            .background {
-                if !layers.textBehind { Color.black }
+        MapScreen(
+            model: model, takesFocus: !(cameFromBeside && typing), takesKeys: !cameFromBeside,
+            focusRequests: focusRequests
+        )
+        // The console under it is hidden from VoiceOver, so it starts again on the map
+        .onAppear { AccessibilityNotification.ScreenChanged().post() }
+        .background {
+            if !layers.textBehind { Color.black }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(.escape) { sendBack(layers) }
+        .overlay {
+            // Escape, as Back on Android: a button no one sees, for its key command alone
+            Button {
+                sendBack(layers)
+            } label: {
+                Text(.appMapSendBack)
             }
-            .accessibilityElement(children: .contain)
-            .accessibilityAction(.escape) { sendBack(layers) }
-            .overlay {
-                // Escape, as Back on Android: a button no one sees, for its key command alone
-                Button {
-                    sendBack(layers)
-                } label: {
-                    Text(.appMapSendBack)
-                }
-                .keyboardShortcut(.cancelAction)
-                // An exit waiting for its room has Escape for its own Cancel (ExitLinkBanner), and an open search bar
-                // for its close
-                .disabled(model.rooms.linking != nil || escapeTaken)
-                .frame(width: 0, height: 0)
-                .opacity(0)
-                .accessibilityHidden(true)
-            }
+            .keyboardShortcut(.cancelAction)
+            // An exit waiting for its room has Escape for its own Cancel (ExitLinkBanner), and an open search bar
+            // for its close
+            .disabled(model.rooms.linking != nil || escapeTaken)
+            .frame(width: 0, height: 0)
+            .opacity(0)
+            .accessibilityHidden(true)
+        }
     }
 
     private func sendBack(_ layers: MapLayers) {
