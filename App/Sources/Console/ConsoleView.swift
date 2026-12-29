@@ -151,7 +151,11 @@ struct ConsoleView: View {
             .coordinateSpace(.named(Self.space))
             .gesture(ConsoleTouch { place.touched = $0 })
             .onChange(of: place.touched) { touched(place.touched) }
+            .onAppear { HeldProbe.log("appear held=\(held != nil) touched=\(place.touched) laidTouched=\(laidOut.touched)") }
+            .onChange(of: held == nil) { HeldProbe.log("held now \(held != nil)") }
+            .onChange(of: following) { HeldProbe.log("following now \(following)") }
             .onDisappear {
+                HeldProbe.log("disappear held=\(held != nil) touched=\(place.touched) laidTouched=\(laidOut.touched)")
                 (place.touched, laidOut.touched) = (false, false)
                 // A view that has gone is not told that the finger is up
                 laidOut.lifted?.cancel()
@@ -329,6 +333,7 @@ struct ConsoleView: View {
         // After the following ends, which counts the lines that came meanwhile as new
         defer { if moving.contains(new) { held = nil } }
         laidOut.phase = new
+        HeldProbe.log("phase \(old) -> \(new)")
         if new == .animating { laidOut.animatedFrom = geometry.contentOffset.y }
         // A finger that catches a scroll slowing down too
         if new == .interacting { leaveSought() }
@@ -805,6 +810,7 @@ struct ConsoleView: View {
     private var isTouchNew: Bool { place.touched && !laidOut.touched && laidOut.phase != .interacting }
 
     private func touched(_ down: Bool) {
+        HeldProbe.log("touched \(down) held=\(held != nil) new=\(isTouchNew)")
         laidOut.lifted?.cancel()
         if isTouchNew { held = shown }
         laidOut.touched = down
@@ -812,6 +818,7 @@ struct ConsoleView: View {
         laidOut.lifted = Task {
             // UIKit tells no one that a menu closes, so it is asked
             repeat { try? await Task.sleep(for: .milliseconds(100)) } while cover.covered && !Task.isCancelled
+            HeldProbe.log("lifted, cancelled=\(Task.isCancelled)")
             if !Task.isCancelled { held = nil }
         }
     }
@@ -909,6 +916,7 @@ struct ConsoleView: View {
     }
 
     private func scrollToNewest(_ proxy: ScrollViewProxy) {
+        HeldProbe.log("to newest, held=\(held != nil) last=\(shown.lines.last?.id ?? -1)")
         guard let last = shown.tail?.id ?? shown.lines.last?.id else { return }
         Self.still { proxy.scrollTo(last, anchor: .bottom) }
     }

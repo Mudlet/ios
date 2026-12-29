@@ -151,6 +151,17 @@ private final class HostedConsole {
         }
     }
 
+    /// What the round ended with
+    var state: String {
+        let place = context.kept.place
+        let scroll = Self.scrollView(in: window)
+        return "touched=\(place.touched) following=\(place.following) top=\(top ?? -1) last=\(context.game.lines.last?.id ?? -1)"
+            + " offset=\(scroll?.contentOffset.y ?? -1) height=\(scroll?.contentSize.height ?? -1)"
+            + " inWindow=\(scroll?.window != nil) frames=\(frames.shown)"
+    }
+
+    func lift() { context.kept.place.touched = false }
+
     /// The size the game has been told its screen has
     var screenSize: Size? { (context.game.engine as? FakeEngine)?.screenSize }
 
@@ -1041,5 +1052,39 @@ struct ConsolePulseTests {
             try await until("the line in view is not drawn again") { drawn.times[0, default: 0] >= 5 }
         }
         #expect(drawn.times[1, default: 0] == 0, "the line below it")
+    }
+}
+
+/// A probe, never to merge
+@MainActor
+@Suite(.serialized)
+struct PageHeldTests {
+    /// The finger is never up; up as the page is open; up as it has closed
+    enum Lift: String, CaseIterable { case never, open, closed }
+
+    @Test(arguments: 0..<360) func aPageOpens(number: Int) async throws {
+        let lift = Lift.allCases[number % 3]
+        HeldProbe.round = "\(number)-\(lift)"
+        let console = try await HostedConsole(inPages: true)
+        defer { console.close() }
+        console.fight(0..<1000)
+        _ = try await console.settled()
+        let top = try #require(console.top)
+        try await console.touch(true)
+        console.fight(1000..<1040)
+        if number % 2 == 0 { _ = try await console.settled() }
+        HeldProbe.log("open")
+        try await console.page(true)
+        HeldProbe.log("is open")
+        console.fight(1040..<1060)
+        if lift == .open { console.lift() }
+        try await console.page(false)
+        HeldProbe.log("is closed")
+        if lift == .closed { console.lift() }
+        let end = ContinuousClock.now + .seconds(6)
+        while (console.top ?? 0) <= top + 50, ContinuousClock.now < end { try await Task.sleep(for: .milliseconds(50)) }
+        let ok = (console.top ?? 0) > top + 50
+        HeldProbe.log("\(ok ? "OK" : "STUCK") from=\(top) \(console.state)")
+        #expect(ok)
     }
 }
