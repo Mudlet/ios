@@ -267,6 +267,11 @@ final class ScreensUITests: UITestCase {
         let left = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == false"), object: field)
         XCTAssertEqual(XCTWaiter().wait(for: [left], timeout: 5), .completed, "the caret has the keys")
         XCTAssertEqual(field.value as? String, "zz")
+        // Held, it may still be down as the line gets the keys back
+        app.holdKey(.tab, for: 1)
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertTrue(hasKeys(field), "the line has the keys back")
+        XCTAssertEqual(field.value as? String, "zz")
     }
 
     @MainActor
@@ -278,6 +283,22 @@ final class ScreensUITests: UITestCase {
         app.pressKey(.upArrow)
         XCTAssertTrue(app.staticTexts["bow"].waitForExistence(timeout: 10), "the binding's command")
         XCTAssertNotEqual(field.value as? String, "wave", "the history's last line")
+    }
+
+    @MainActor
+    func testABindingOnALetterRunsFromTheCaret() throws {
+        let app = launch(["-uiTestScreen", "gameCaretTabAndUpBound"])
+        let field = app.textFields["Command"]
+        XCTAssertTrue(field.waitForExistence(timeout: 30))
+        field.tap()
+        app.pressKey(.tab)
+        let left = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == false"), object: field)
+        XCTAssertEqual(XCTWaiter().wait(for: [left], timeout: 5), .completed, "the caret has the keys")
+        app.pressKey("b")
+        XCTAssertTrue(app.staticTexts["bow"].waitForExistence(timeout: 10), "the binding's command")
+        let back = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: field)
+        XCTAssertEqual(XCTWaiter().wait(for: [back], timeout: 5), .completed, "the line has the keys back")
+        XCTAssertNotEqual(field.value as? String, "b")
     }
 
     @MainActor

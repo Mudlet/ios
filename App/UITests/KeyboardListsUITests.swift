@@ -502,6 +502,29 @@ final class KeyboardListsUITests: UITestCase {
     }
 
     @MainActor
+    func testABindingOnAnArrowRunsWithTheMapInFront() throws {
+        let app = try openScreen("startWithMapAndRightBound")
+        profileRow(app, "Fake").tap()
+        XCTAssertTrue(app.textFields["Command"].waitForExistence(timeout: 10))
+        let map = app.navigationBars.buttons["Map"]
+        map.tap()
+        XCTAssertTrue(app.textFields["Find a room"].waitForExistence(timeout: 10))
+        // The map has the keys once an arrow no binding takes has moved it
+        let follow = app.buttons["Centre the map on you"].firstMatch
+        for _ in 0..<6 where !follow.exists {
+            app.pressKey(.leftArrow)
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        XCTAssertTrue(follow.exists, "the map has the arrows")
+        follow.tap()
+        XCTAssertTrue(follow.waitForNonExistence(timeout: 5))
+        app.pressKey(.rightArrow)
+        XCTAssertFalse(follow.waitForExistence(timeout: 2), "the map stays where it is")
+        map.tap()
+        XCTAssertTrue(app.staticTexts["bow"].waitForExistence(timeout: 10), "the binding's command")
+    }
+
+    @MainActor
     func testATurnWithTheMapInFrontLeavesTheTextsSearchTheKeys() throws {
         let app = try openScreen("startWithMap")
         profileRow(app, "Fake").tap()

@@ -74,16 +74,16 @@
                     }
                     .environment(context.engine))
             },
-            // With a word Tab would complete, and a binding on Up, the history's
+            // With a word Tab would complete, and bindings on Up, the history's, and on a letter
             "gameCaretTabAndUpBound": { context in
                 caretOnTab(context)
                 if let fake = context.game.engine as? FakeEngine, fake.keyBindings.isEmpty {
                     fake.send("wave")
                     fake.completions = ["zz": "zzyzx"]
-                    let up = KeyBinding(key: QtKeys.up)
-                    fake.keyBindings = [up]
+                    let bound = [KeyBinding(key: QtKeys.up), KeyBinding(key: 0x42)]
+                    fake.keyBindings = Set(bound)
                     fake.boundCommand = "bow"
-                    context.game.keyBindings([up])
+                    context.game.keyBindings(bound)
                 }
                 return AnyView(
                     NavigationStack {
@@ -134,6 +134,16 @@
             "startWithMap": { context in
                 if let fake = context.game.engine as? FakeEngine, fake.map == nil {
                     fake.map = FakeMapSession(map: .demo)
+                }
+                return AnyView(RootView(engine: context.engine))
+            },
+            "startWithMapAndRightBound": { context in
+                if let fake = context.game.engine as? FakeEngine, fake.map == nil {
+                    fake.map = FakeMapSession(map: .demo)
+                    let right = KeyBinding(key: QtKeys.right)
+                    fake.keyBindings = [right]
+                    fake.boundCommand = "bow"
+                    context.game.keyBindings([right])
                 }
                 return AnyView(RootView(engine: context.engine))
             },
