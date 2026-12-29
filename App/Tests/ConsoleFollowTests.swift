@@ -62,6 +62,8 @@ private final class HostedConsole {
         var pages: [Int] = []
         var searchFound: Int?
         var caret = false
+        /// Whether the console gave the keys back, as nothing here takes the caret from it
+        var caretLeft = false
     }
 
     private struct Screen: View {
@@ -91,7 +93,8 @@ private final class HostedConsole {
                 ConsoleView(
                     game: context.game, place: context.kept.place, atBottom: $atBottom, searchFound: space.searchFound,
                     searchSteps: space.searchFound ?? 0,
-                    lineActions: ConsoleLineActions(search: endSearch), caret: space.caret
+                    lineActions: ConsoleLineActions(search: endSearch), caret: space.caret,
+                    onCaretLeft: { _ in space.caretLeft = true }
                 )
                 .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: bar) }
                 .padding(.vertical, 100)
@@ -336,6 +339,9 @@ private final class HostedConsole {
 
     /// The text's caret has the keys, on the newest line
     func giveTheTextTheCaret() { space.caret = true }
+
+    /// Whether the text gave the keys back to the input line, as where it cannot have them
+    var gaveTheKeysBack: Bool { space.caretLeft }
 
     /// Something opens over the console, as a line's menu does, or closes
     func cover(_ covered: Bool) async throws {
@@ -652,6 +658,22 @@ struct ConsoleFollowTests {
         try await until("the newest line is not gone to") { (console.top ?? 0) > top + 150 }
         let below = try await console.belowTheView()
         #expect(abs(below) < 1, "\(below) pt from the end")
+    }
+
+    // As Settings opened by a key just after the caret's: the input line would have the keys under it
+    @Test func theCaretWaitsForTheKeysUnderASheet() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<20)
+        _ = try await console.settled()
+        try await console.cover(true)
+        console.giveTheTextTheCaret()
+        // Longer than the text asks for the keys where nothing covers it
+        try await Task.sleep(for: .seconds(3))
+        #expect(!console.gaveTheKeysBack, "under the sheet")
+        try await console.cover(false)
+        // The test's window has no keys to give
+        try await until("the text asks for the keys no more") { console.gaveTheKeysBack }
     }
 
     @Test func onlyAStandstillIsNoTimeToAct() {
