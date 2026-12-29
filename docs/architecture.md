@@ -1488,7 +1488,8 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   Control+R takes it from the history, as Android's bindings come before its Control keys.
 - The game's caret key (`AppSetting.caretKey`: Tab, Control+Tab or F6) is a key command of its own on that controller,
   before the bindings, as desktop's beats a binding on it, and before Tab's completion; the Game menu drops its
-  Control+Tab while that is the caret key, as a menu's key would beat it. It moves the keyboard's focus from the input
+  Control+Tab while that is the caret key, as a menu's key would beat it. From iOS 26 it does not repeat while held: iOS
+  repeats a short press too while the app is too slow to see it end, and the second takes the keys back. It moves the keyboard's focus from the input
   line to the main console (`ConsoleView`'s caret) and back. There a frame marks one line, the last until it moves,
   which VoiceOver's focus follows, and Up and Down, Page Up and Page Down, Control with Home or End, and Command with Up
   or Down move it (`HardwareKeys.caretTarget`); a key that types goes back to the input line and is typed there
