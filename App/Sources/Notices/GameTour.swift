@@ -234,6 +234,7 @@ private struct GameTourHost: ViewModifier {
     // Not kept with the scene: a tour left partway ends, as desktop's does, and is marked shown as it starts
     @State private var step = -1
     @State private var targets = TourTargets()
+    @State private var scroll = TourScroll()
 
     private var showing: TourStep? { TourStep(rawValue: step) }
     private var waiting: Bool { held || waits || heldAbove || targets.readyScreens.isEmpty }
@@ -254,6 +255,7 @@ private struct GameTourHost: ViewModifier {
                                 step: showing,
                                 spotlight: showing.target.flatMap { targets.frame(of: $0) },
                                 height: proxy.size.height,
+                                scroll: scroll,
                                 onStep: { step = $0.rawValue },
                                 onClose: { step = -1 }
                             )
@@ -271,7 +273,8 @@ private struct GameTourHost: ViewModifier {
             }
     }
 
-    /// Return for the next step, the left arrow for the one before, and Escape, which leaves the tour or finishes it.
+    /// Return for the next step, the left arrow for the one before, Escape, which leaves the tour or finishes it, and
+    /// the up and down arrows for words that scroll, which hold nothing a keyboard could otherwise move to.
     /// Here rather than on the card's buttons, which come and go with the steps: SwiftUI kept a shortcut's action from
     /// an earlier step, so that Return, or the arrow, did nothing. These read the step as the key is pressed
     private var keys: some View {
@@ -297,6 +300,18 @@ private struct GameTourHost: ViewModifier {
                 EmptyView()
             }
             .keyboardShortcut(.cancelAction)
+            Button {
+                scroll.by(pages: -1)
+            } label: {
+                EmptyView()
+            }
+            .keyboardShortcut(.upArrow, modifiers: [])
+            Button {
+                scroll.by(pages: 1)
+            } label: {
+                EmptyView()
+            }
+            .keyboardShortcut(.downArrow, modifiers: [])
         }
         // Clear rather than .hidden(), which takes a button's keyboard shortcut away with it
         .opacity(0)
@@ -305,16 +320,58 @@ private struct GameTourHost: ViewModifier {
     }
 }
 
+/// Where a step's words that scroll are, for the keys above, which stay while the steps come and go
+@MainActor
+private final class TourScroll {
+    struct Place: Equatable {
+        var top: CGFloat = 0
+        var foot: CGFloat = 0
+        var page: CGFloat = 0
+    }
+
+    var place = Place()
+    var move: ((CGFloat) -> Void)?
+
+    /// Most of a page, so that the line last read stays in sight
+    func by(pages: CGFloat) {
+        move?(min(max(place.top + pages * place.page * 0.75, 0), max(place.foot, 0)))
+    }
+}
+
+/// A step's words, taller than their room
+private struct TourWords<Content: View>: View {
+    let scroll: TourScroll
+    @ViewBuilder let content: Content
+    @State private var position = ScrollPosition()
+
+    var body: some View {
+        ScrollView { content }
+            .scrollPosition($position)
+            .scrollIndicatorsFlash(onAppear: true)
+            .onScrollGeometryChange(for: TourScroll.Place.self) {
+                TourScroll.Place(
+                    top: $0.contentOffset.y, foot: $0.contentSize.height - $0.containerSize.height,
+                    page: $0.containerSize.height)
+            } action: { _, now in
+                scroll.place = now
+            }
+            .onAppear { scroll.move = { position.scrollTo(y: $0) } }
+    }
+}
+
 private struct TourCard: View {
     let step: TourStep
     let spotlight: CGRect?
     let height: CGFloat
+    let scroll: TourScroll
     let onStep: (TourStep) -> Void
     let onClose: () -> Void
 
     // VoiceOver moves to each step's title as it comes, and reads on from there
     @AccessibilityFocusState private var titleFocused: Bool
     @Environment(\.tourSpotlightForTests) private var spotlightForTests
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var textSize
 
     // Desktop's spotlightMargin
     private static let margin: CGFloat = 6
@@ -356,20 +413,44 @@ private struct TourCard: View {
                 .padding()
         }
         .task(id: step) {
+            // Off first: the title of a step that scrolls is a new one, and VoiceOver on the last one's would have left
+            // this set, so that setting it moved nothing
+            titleFocused = false
+            try? await Task.sleep(for: .milliseconds(100))
+            // A step gone already leaves this to the next one's task
+            guard !Task.isCancelled else { return }
             titleFocused = true
         }
     }
 
     private var card: some View {
         ViewThatFits(in: .vertical) {
-            content
-            ScrollView { content }
+            VStack(spacing: 0) {
+                words
+                buttons
+            }
+            // Too tall, the words scroll, over buttons that stay in sight, small enough for one row to leave them the room
+            VStack(spacing: 0) {
+                scrolling { words }
+                Divider()
+                buttons
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            }
         }
         // Opaque, so its text keeps its contrast over the dimmed screen; the shadow is the card's, not its text's
         .background {
             RoundedRectangle(cornerRadius: 16)
-                .fill(Color(.systemBackground))
+                // Dark's own background is black, as the dimmed screen around the card is
+                .fill(Color(colorScheme == .dark ? .secondarySystemBackground : .systemBackground))
                 .shadow(radius: 6)
+        }
+        .overlay {
+            // The shadow is the light appearance's edge, and none on black
+            RoundedRectangle(cornerRadius: 16)
+                .strokeBorder(Color(.systemGray), lineWidth: 1)
+                .opacity(colorScheme == .dark ? 1 : 0)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(.tourName))
@@ -377,9 +458,14 @@ private struct TourCard: View {
         .accessibilityAddTraits(.isModal)
     }
 
-    private var content: some View {
-        let last = step == TourStep.allCases.last
-        return VStack(alignment: .leading, spacing: 8) {
+    private func scrolling(@ViewBuilder _ content: () -> some View) -> some View {
+        TourWords(scroll: scroll, content: content)
+            // Each step from its top, not from where the last one was scrolled to
+            .id(step)
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 8) {
             // Each as tall as its lines: the card's room, which a long step fills, would else take a little off the
             // last line, which the audit finds clipped
             Text(step.title)
@@ -392,16 +478,24 @@ private struct TourCard: View {
             Text(.tourProgress(step.rawValue + 1, TourStep.allCases.count))
                 .font(.footnote)
                 .fixedSize(horizontal: false, vertical: true)
-            ViewThatFits(in: .horizontal) {
-                HStack { buttons(last: last) }
-                VStack(alignment: .trailing) { buttons(last: last) }
-            }
-            .frame(maxWidth: .infinity, alignment: .trailing)
         }
-        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding([.top, .horizontal], 20)
+        .padding(.bottom, 8)
     }
 
-    @ViewBuilder private func buttons(last: Bool) -> some View {
+    private var buttons: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack { eachButton }
+            VStack(alignment: .trailing) { eachButton }
+        }
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .padding([.bottom, .horizontal], 20)
+        .padding(.top, 8)
+    }
+
+    @ViewBuilder private var eachButton: some View {
+        let last = step == TourStep.allCases.last
         if !last {
             Button(action: onClose) { Text(.tourSkip) }
         }
@@ -417,15 +511,16 @@ private struct TourCard: View {
         } label: {
             Text(last ? LocalizedStringResource.tourFinish : .tourNext)
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(FilledButtonStyle())
     }
 
     /// How tall the card may be: the room on its side of the spotlight, or, where the spotlight leaves little, as a
-    /// console does, at least two fifths of the screen, over the spotlight's edge; the card scrolls past that
+    /// console does, at least two fifths of the screen, over the spotlight's edge, or three quarters where large text
+    /// needs it; the words scroll past that
     private func room(_ around: CGRect?) -> CGFloat {
         guard let around else { return height * 0.8 }
         let side = around.midY > height / 2 ? around.minY : height - around.maxY
-        return max(side - 32, height * 0.4)
+        return max(side - 32, height * (textSize.isAccessibilitySize ? 0.75 : 0.4))
     }
 
     /// Where the card goes: the other half of the screen from the spotlight, or the middle without one

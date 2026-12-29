@@ -83,4 +83,6 @@ to the app though ⌘H is its own; on a Mac, Simulator.app has it too, for Devic
 | ⌥⌘F | Find a room, with the map beside the text, whose search has ⌘F there, unless the profile binds ⌥⌘F | map (map lane) |
 | Return, ↓ | From the search for a room to the first found | map (map lane) |
 | ⌘L | Follow the player again, once the map was moved away | map (map lane) |
+| Return, ←, Esc | The next step, the one before, and out of the tour | the game screen's tour |
+| ↑, ↓ | A step's words up or down, where large text makes them taller than the card | the game screen's tour |
 | Return, Esc | A sheet's default and cancel buttons, where it has them, and Esc a map file's Cancel | sheets, a map file's progress |
