@@ -11,22 +11,28 @@ final class KeysTaker {
     /// Whether the keys may be taken: false once what asked for them has ended, though it may ask once more. The view
     /// can be focused no longer then, or the arrows and Tab of Full Keyboard Access would stop at it
     var takes = false {
-        didSet { view?.takes = takes }
+        didSet {
+            view?.takes = takes
+            view?.focusable = KeyProbe.way != "handed" && takes
+        }
     }
+    func handedOver() { view?.focusable = false }
 
     /// Only where there is a focus to move, on an iPad: an iPhone's field gives the keys up by itself. Not from what is
     /// over the screen, nor from another window.
     func take(unless cover: CoverProbe) {
+        view?.focusable = takes
         guard takes, let view, !view.isFirstResponder, !cover.covered, view.window?.isKeyWindow == true,
             UIFocusSystem.focusSystem(for: view) != nil
         else { return }
-        view.becomeFirstResponder()
+        KeyProbe.log("take \(view.becomeFirstResponder()) \(KeyProbe.first)")
     }
 
     fileprivate final class TakerView: UIView {
         var takes = false
         override var canBecomeFirstResponder: Bool { takes }
-        override var canBecomeFocused: Bool { takes }
+        var focusable = false
+        override var canBecomeFocused: Bool { focusable }
         // A view that takes no touches cannot be focused either
         override func point(inside point: CGPoint, with event: UIEvent?) -> Bool { false }
     }

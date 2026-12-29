@@ -214,6 +214,7 @@ struct ConsoleView: View {
             // The oldest lines went, which may have the space they leave show
             .onChange(of: shown.lines.first?.id) { settle() }
             .onChange(of: caretFocused) { wasFocused, focused in
+                KeyProbe.log("FOCUS \(focused) caret=\(caret) menu=\(caretMenu) \(KeyProbe.first)")
                 // The line's menu takes the focus while it shows
                 if caret && wasFocused && !focused && !caretMenu { onCaretLeft(nil) }
             }
@@ -637,11 +638,21 @@ struct ConsoleView: View {
         while true {
             // In no window: under what covers the whole screen
             if !cover.covered, cover.inWindow {
-                if caretFocused { return true }
-                guard asked < 10 else { return false }
+                if caretFocused {
+                    KeyProbe.log("GOT after \(asked) \(KeyProbe.first)")
+                    if KeyProbe.way == "handed" { taker.handedOver() }
+                    return true
+                }
+                guard asked < (KeyProbe.way == "ten" ? 10 : 60) else {
+                    KeyProbe.log("GIVEUP \(KeyProbe.first)")
+                    return false
+                }
                 asked += 1
                 taker.take(unless: cover)
                 caretFocused = true
+                KeyProbe.log("ask \(asked) \(KeyProbe.first)")
+            } else {
+                KeyProbe.log("covered \(cover.covered) window \(cover.inWindow)")
             }
             // The taker's, as a task reads the caret as it was
             guard (try? await Task.sleep(for: .milliseconds(100))) != nil, !caretMenu, taker.takes else { return nil }
@@ -675,6 +686,7 @@ struct ConsoleView: View {
     }
 
     private func caretKey(_ press: KeyPress, _ proxy: ScrollViewProxy) -> KeyPress.Result {
+        KeyProbe.log("press \(press.phase.rawValue) \(press.characters.unicodeScalars.map(\.value)) caret=\(caret)")
         guard caret else { return .ignored }
         let held = HardwareKeys.Held(press.modifiers)
         if HardwareKeys.opensCaretLineMenu(held, press.characters) {
