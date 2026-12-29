@@ -213,6 +213,8 @@ private final class HostedConsole {
     /// The keyboard opens, animated as the system's
     func openKeyboard() { withAnimation(.easeOut(duration: 0.25)) { space.keyboard = 290 } }
 
+    func closeKeyboard() { withAnimation(.easeOut(duration: 0.25)) { space.keyboard = 0 } }
+
     /// The connection is lost, or back
     func showBanner(_ shown: Bool) { space.banner = shown }
 
@@ -511,6 +513,27 @@ struct ConsoleFollowTests {
         console.unevenLines(1)
         #expect(try await topSettled(console) == top)
         #expect(!console.following)
+    }
+
+    // The view goes back to where the text ended as the keyboard opened, short of where it ends by then
+    @Test(arguments: [4, 8, 12, 20]) func aMatchReadAsLinesComeStaysAsTheKeyboardOpensAgain(apart: Int) async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.unevenLines(600)
+        _ = try await console.settled()
+        console.find(604)
+        _ = try await console.settled()
+        console.openKeyboard()
+        for _ in 0..<20 {
+            try await Task.sleep(for: .milliseconds(apart))
+            console.unevenLines(3)
+        }
+        let top = try #require(try await topSettled(console))
+        #expect(!console.following)
+        console.closeKeyboard()
+        #expect(try await topSettled(console) == top)
+        console.openKeyboard()
+        #expect(try await topSettled(console) == top)
     }
 
     // It gives all the lines above other heights
