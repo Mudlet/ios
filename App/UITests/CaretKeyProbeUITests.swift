@@ -37,6 +37,27 @@ final class CaretKeyProbeUITests: UITestCase {
             if looks.last == "F" { kept[way + " " + screen, default: 0] += 1 }
             XCTContext.runActivity(named: "KEYPROBE \(number) \(way) \(screen) field \(looks.joined()): \(log)") { _ in }
         }
+        for (number, way) in ["hold", "holdOnce", "hold", "holdOnce"].enumerated() {
+            let path = NSTemporaryDirectory() + "keyprobe-hold-\(number).txt"
+            let app = launch(["-uiTestScreen", "gameCaretTab", "-keyProbe", path, "-caretWay", way])
+            let field = app.textFields["Command"]
+            guard field.waitForExistence(timeout: 30) else { continue }
+            field.tap()
+            Thread.sleep(forTimeInterval: 1)
+            for key in ["l", "o"] { app.pressKey(key) }
+            let state = {
+                let has = NSPredicate(format: "hasKeyboardFocus == true").evaluate(with: field)
+                return "\(has ? "F" : "-") \(field.value ?? "nothing")"
+            }
+            var looks = [state()]
+            for seconds in [1.0, 0.05, 1.0, 1.0] {
+                app.holdKey(.tab, for: seconds)
+                Thread.sleep(forTimeInterval: 1.5)
+                looks.append("\(seconds): " + state())
+            }
+            let log = (try? String(contentsOfFile: path, encoding: .utf8)) ?? "no file"
+            XCTContext.runActivity(named: "KEYPROBE hold\(number) \(way) \(looks): \(log)") { _ in }
+        }
         XCTFail("KEYPROBE total: the field kept the keys \(kept) of 3 each")
     }
 }
