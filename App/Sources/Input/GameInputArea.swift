@@ -40,7 +40,7 @@ struct GameInputArea: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if game.replay.playing, !oneRow {
+            if game.replay.playing, !oneRow || game.banner != nil {
                 ReplayBar(
                     replay: game.replay,
                     onPaused: { try? game.engine.setReplayPaused($0) },
@@ -75,13 +75,13 @@ struct GameInputArea: View {
                 passesFocusOn: passesFocusOn,
                 // A binding on its key comes first, as on Android
                 historyKey: !game.keyBindings.contains { $0 == GameShortcuts.binding(.history) },
-                oneRow: oneRow,
+                oneRow: false,
                 onFocused: onFocused
             )
             // Below the accessibility sizes, whose note that nothing completes is a row of its own
             .dynamicTypeSize(...(oneRow ? DynamicTypeSize.xxxLarge : .accessibility5))
             .padding(.horizontal)
-            if !oneRow {
+            if !oneRow || game.banner != nil {
                 QuickBar(pinned: game.hidesInput ? [] : suggestions?.pinned ?? [], onSend: send) {
                     // Only where the pad would show once unfolded, or the tap would bring nothing back
                     if movementPadShown(

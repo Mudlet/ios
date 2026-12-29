@@ -984,7 +984,7 @@ struct NotConnectedBar: View {
 
     var body: some View {
         Group {
-            if low {
+            if low, name.isEmpty {
                 HStack {
                     // Cut in its middle where it is too long, as its port tells games apart too
                     address
