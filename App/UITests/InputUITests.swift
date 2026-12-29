@@ -315,6 +315,27 @@ final class InputUITests: UITestCase {
         XCTAssertGreaterThan(app.staticTexts.matching(identifier: "The Square").count, 1, "the pin sends at once")
     }
 
+    // The on-screen keyboard leaves a phone on its side no room for a command under the search field
+    @MainActor
+    func testTheHistoryShowsItsCommandsWithThePhoneOnItsSide() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "a phone on its side")
+        let app = openGame(Self.noHardwareKeyboard)
+        logIn(app)
+        send(app, "look")
+        addTeardownBlock { @MainActor in XCUIDevice.shared.orientation = .portrait }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        app.buttons["History"].tap()
+        XCTAssertTrue(app.navigationBars["Command history"].waitForExistence(timeout: 10))
+        // Longer than the keyboard takes to come up
+        Thread.sleep(forTimeInterval: 2)
+        screenshot(app, named: "history-sheet-on-its-side")
+        let row = app.buttons["look"].firstMatch
+        XCTAssertTrue(row.isHittable, "a command is in sight")
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "the keyboard is down until the search is tapped")
+        app.searchFields.firstMatch.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "the search takes the keyboard")
+    }
+
     // A phone has no gesture that lowers the keyboard, and the pad shows only once it is down; the line's buttons fit
     // the screen with Hide the keyboard among them, at the largest text size too
     @MainActor

@@ -6,7 +6,8 @@ import SwiftUI
 /// with `onPick`; its button sends it at once with `onSend`, and its swipe actions, context menu and VoiceOver actions
 /// pin or unpin it and forget it. Picking or sending closes the sheet.
 ///
-/// The search field takes the focus as the sheet opens, so typing, and VoiceOver, start there.
+/// The search field takes the focus as the sheet opens, so typing, and VoiceOver, start there, unless `searchesAtOnce`
+/// is false.
 struct HistorySheet: View {
     let state: SuggestionState
     let onPick: (String) -> Void
@@ -15,8 +16,18 @@ struct HistorySheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var query = ""
-    @State private var searching = true
+    @State private var searching: Bool
     @State private var full = false
+
+    init(
+        state: SuggestionState, searchesAtOnce: Bool = true, onPick: @escaping (String) -> Void,
+        onSend: @escaping (String) -> Void
+    ) {
+        self.state = state
+        self.onPick = onPick
+        self.onSend = onSend
+        _searching = State(initialValue: searchesAtOnce)
+    }
 
     var body: some View {
         let typed = query.trimmingCharacters(in: .whitespaces)
