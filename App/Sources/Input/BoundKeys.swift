@@ -66,6 +66,20 @@ private struct BoundKeysHost: UIViewControllerRepresentable {
     }
 }
 
+/// Tells a key command's repeats from its presses, which UIKit does not: it repeats one while its key is held, and one
+/// pressed briefly too while the app is too slow to see the key let go of.
+struct KeyRepeats {
+    private var last: (released: Int, at: ContinuousClock.Instant)?
+
+    /// Whether a command called at `now` repeats the call before it, with `released` keys let go of so far. A key let go
+    /// of in another app is not counted, so none repeats a call long before it.
+    mutating func isRepeat(released: Int, at now: ContinuousClock.Instant) -> Bool {
+        defer { last = (released, now) }
+        guard let last else { return false }
+        return released == last.released && now - last.at < .seconds(3)
+    }
+}
+
 private final class BoundKeysController: UIViewController {
     let hosted: UIHostingController<AnyView>
     var onPress: (BoundKeyCommand) -> Void = { _ in }
@@ -82,6 +96,7 @@ private final class BoundKeysController: UIViewController {
         }
     }
     private var caretKeys: [UIKeyCommand] = []
+    private var caretRepeats = KeyRepeats()
 
     init(content: AnyView) {
         hosted = UIHostingController(rootView: content)
@@ -112,8 +127,10 @@ private final class BoundKeysController: UIViewController {
         hosted.presentedViewController == nil && presentedViewController == nil ? caretKeys + keys : []
     }
 
+    // A repeat would take the keys back again. It ends here, not in `repeatBehavior`, which would leave a Tab held to go
+    // back to the input line to repeat in its field, completing words
     @objc private func pressCaret(_ sender: UIKeyCommand) {
-        onCaretKey()
+        if !caretRepeats.isRepeat(released: PadConditions.shared.keysReleased, at: .now) { onCaretKey() }
     }
 
     // Each way of pressing the key that `HardwareKeys.caretKeyMatches` takes for it, as a key command matches its flags

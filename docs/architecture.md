@@ -1488,10 +1488,12 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   Control+R takes it from the history, as Android's bindings come before its Control keys.
 - The game's caret key (`AppSetting.caretKey`: Tab, Control+Tab or F6) is a key command of its own on that controller,
   before the bindings, as desktop's beats a binding on it, and before Tab's completion; the Game menu drops its
-  Control+Tab while that is the caret key, as a menu's key would beat it. It moves the keyboard's focus from the input
-  line to the main console (`ConsoleView`'s caret) and back. There a frame marks one line, the last until it moves,
-  which VoiceOver's focus follows, and Up and Down, Page Up and Page Down, Control with Home or End, and Command with Up
-  or Down move it (`HardwareKeys.caretTarget`); a key that types goes back to the input line and is typed there
+  Control+Tab while that is the caret key, as a menu's key would beat it. iOS repeats it while it is held, and after a
+  short press too while the app is too slow to see it end; only the first counts, by the keys `PadConditions` has seen
+  let go of (`KeyRepeats`). It moves the keyboard's focus from the input line to the main console (`ConsoleView`'s
+  caret) and back. There a frame marks one line, the last until it moves, which VoiceOver's focus follows, and Up and
+  Down, Page Up and Page Down, Control with Home or End, and Command with Up or Down move it
+  (`HardwareKeys.caretTarget`); a key that types goes back to the input line and is typed there
   (`InputLine.Request.typed`), as Android's `Console.kt` does, and Esc goes back, as Android's Back; a binding on such a
   key runs instead. The focus is asked for until the console has it, as SwiftUI drops a request made while the input
   line is still giving it up; after a second without it the caret goes back to the input line. Return or the keypad's
