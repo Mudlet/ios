@@ -40,27 +40,42 @@ private final class HostedConsole {
     @MainActor @Observable
     final class Space {
         var keyboard: CGFloat = 0
+        /// Whether the connection's banner is over the console
+        var banner = false
+        /// How much narrower than the window the console is
+        var beside: CGFloat = 0
         /// Whether this game shows, rather than another in its place
         var shown = true
         var searchFound: Int?
+        var caret = false
     }
 
     private struct Screen: View {
         let context: UITestScreens.Context
         let space: Space
+        let bar: CGFloat
         @State private var atBottom = true
 
         var body: some View {
+            // As a game screen made again while the game goes on, which gives the console other actions each time
+            let _ = (context.game.statuses["health"], context.game.statuses["lag"])
             if space.shown {
                 ConsoleView(
                     game: context.game, place: context.kept.place, atBottom: $atBottom, searchFound: space.searchFound,
-                    searchSteps: space.searchFound ?? 0
+                    searchSteps: space.searchFound ?? 0,
+                    lineActions: ConsoleLineActions(search: endSearch), caret: space.caret
                 )
+                .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: bar) }
                 .padding(.vertical, 100)
+                .padding(.top, space.banner ? 90 : 0)
                 .padding(.bottom, space.keyboard)
+                .padding(.trailing, space.beside)
                 .environment(context.engine)
             }
         }
+
+        // This view's own, as the game screen's are, which SwiftUI takes for others each time the view is made
+        private func endSearch() { space.searchFound = nil }
     }
 
     private let window: UIWindow
@@ -68,8 +83,8 @@ private final class HostedConsole {
     private let space = Space()
     private let frames = Frames()
 
-    /// height is the window's, the screen's by default
-    init(height: CGFloat? = nil) async throws {
+    /// height is the window's, the screen's by default; bar is that of one over the console's top, under which it scrolls
+    init(height: CGFloat? = nil, bar: CGFloat = 0) async throws {
         context = try ScreenHost.context()
         let scene = try #require(
             UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
@@ -77,7 +92,7 @@ private final class HostedConsole {
         window = UIWindow(windowScene: scene)
         window.frame = scene.screen.bounds
         if let height { window.frame.size.height = height }
-        window.rootViewController = UIHostingController(rootView: Screen(context: context, space: space))
+        window.rootViewController = UIHostingController(rootView: Screen(context: context, space: space, bar: bar))
         window.isHidden = false
         try await Task.sleep(for: .milliseconds(200))
         context.game.engine.send("Ann")
@@ -103,6 +118,18 @@ private final class HostedConsole {
 
     func choose(_ font: ConsoleFontChoice) { context.engine.fonts.choose(font) }
 
+    /// The player makes the text half as large
+    func halveText() { context.engine.settings[AppSetting.textSize] /= 2 }
+
+    /// The text four points larger
+    func enlargeText() { context.engine.settings[AppSetting.textSize] += 4 }
+
+    /// The text of this many points
+    func setText(points: Int) { context.engine.settings[AppSetting.textSize] = points }
+
+    /// The console is as much narrower as this leaves beside it, as a turn of the phone or a split window has it
+    func leave(beside: CGFloat) { space.beside = beside }
+
     /// A search finds the line, which scrolls to it
     func find(_ line: Int) { space.searchFound = line }
 
@@ -116,6 +143,47 @@ private final class HostedConsole {
 
     /// 55 lines of art that a phone wraps, in one batch, then a question and the prompt
     func burst() { context.game.engine.send("burst") }
+
+    /// The line at the top of what shows
+    var top: Int? { context.kept.place.top(clears: context.game.clears) }
+
+    var linesAdded: Int { context.game.linesAdded }
+
+    var firstKept: Int? { context.game.lines.first?.id }
+
+    /// Lines of a fight, in the colours of one, some of them of more rows than others
+    func fight(_ numbers: Range<Int>) {
+        for number in numbers {
+            let text =
+                "You hit the city guard with your steel longsword for \(number % 97) damage."
+                + String(repeating: " Blood runs down the guard's armour.", count: number % 3)
+            context.game.line(
+                text,
+                runs: [
+                    ColorRun(start: 0, length: 8, fg: 2), ColorRun(start: 8, length: 14, fg: 11),
+                    ColorRun(start: 22, length: text.utf16.count - 22, fg: 7),
+                ], isPrompt: false, time: 0, lineId: Int64(number))
+        }
+    }
+
+    /// Text from the game, every third line of which wraps over several rows
+    func unevenLines(_ count: Int) {
+        for number in 1...count {
+            let text = "Line \(number)" + (number % 3 == 0 ? String(repeating: " and more of it", count: 20) : "")
+            context.game.line(text, runs: [], isPrompt: false, time: 0, lineId: 0)
+        }
+    }
+
+    /// A script colours the line, which fight made
+    func colour(_ number: Int) {
+        guard let line = context.game.lines.last(where: { $0.lineId == Int64(number) }) else { return }
+        context.game.lineUpdated(
+            Int64(number), text: line.text,
+            runs: [ColorRun(start: 0, length: line.text.utf16.count, fg: number % 7 + 1)],
+            isPrompt: false, deleted: false)
+    }
+
+    func status(_ name: String, _ value: String) { context.game.status(name, value: value) }
 
     /// Lines from the game of one link each, numbered as the line
     func linkedLines(_ numbers: Range<Int>) throws {
@@ -139,6 +207,9 @@ private final class HostedConsole {
     /// The keyboard opens, animated as the system's
     func openKeyboard() { withAnimation(.easeOut(duration: 0.25)) { space.keyboard = 290 } }
 
+    /// The connection is lost, or back
+    func showBanner(_ shown: Bool) { space.banner = shown }
+
     /// The console's scroll view, once it has kept still for half a second of the frames shown
     func settled() async throws -> UIScrollView {
         try await until("the console has no scroll view") { Self.scrollView(in: window) != nil }
@@ -157,10 +228,71 @@ private final class HostedConsole {
         return scroll
     }
 
+    /// Until the screen has shown what changed: the frame under way may have been made before it
+    func shown() async throws {
+        let from = frames.shown
+        try await until("the screen shows no frames") { frames.shown >= from + 3 }
+    }
+
     /// How far the text's end is below what shows
     func belowTheView() async throws -> CGFloat {
         let scroll = try await settled()
         return scroll.contentSize.height + scroll.adjustedContentInset.bottom - scroll.bounds.maxY
+    }
+
+    /// Taps the clock, which scrolls to the text's start
+    func scrollToStart() async throws {
+        let scroll = try await settled()
+        scroll.setContentOffset(CGPoint(x: 0, y: -scroll.adjustedContentInset.top), animated: true)
+        try await until("the console still follows the newest line") { !following }
+    }
+
+    /// Scrolls up by distance as a keyboard or VoiceOver does, which animate
+    func scrollUp(by distance: CGFloat) async throws {
+        let scroll = try await settled()
+        let start = -scroll.adjustedContentInset.top
+        scroll.setContentOffset(CGPoint(x: 0, y: max(scroll.contentOffset.y - distance, start)), animated: true)
+        try await until("the console still follows the newest line") { !following }
+    }
+
+    /// Scrolls up a screen at a time to the text's start, each before the last has come to rest, as a key held down does;
+    /// the line at the top as the last begins
+    func pageUpToStart() async throws -> Int? {
+        let scroll = try await settled()
+        let start = -scroll.adjustedContentInset.top
+        for _ in 0..<200 where scroll.contentOffset.y > start {
+            let next = max(start, scroll.contentOffset.y - scroll.bounds.height)
+            let from = top
+            scroll.setContentOffset(CGPoint(x: 0, y: next), animated: true)
+            if next == start { return from }
+            try await Task.sleep(for: .milliseconds(150))
+        }
+        return top
+    }
+
+    /// A finger goes down on the text, or up
+    func touch(_ down: Bool) async throws {
+        context.kept.place.touched = down
+        try await shown()
+    }
+
+    /// The line still being written, which an empty text takes away, as a script deletes it
+    func write(_ text: String) { context.game.tail(text, runs: [], isPrompt: false, time: 0) }
+
+    /// The lines selected with the mouse
+    var selection: LineSelection? {
+        get { context.kept.place.selection }
+        set { context.kept.place.selection = newValue }
+    }
+
+    /// The text's caret has the keys, on the newest line
+    func giveTheTextTheCaret() { space.caret = true }
+
+    /// Something opens over the console, as a line's menu does, or closes
+    func cover(_ covered: Bool) async throws {
+        let root = try #require(window.rootViewController)
+        if covered { root.present(UIViewController(), animated: false) } else { root.dismiss(animated: false) }
+        try await until("it is not \(covered ? "open" : "closed")") { (root.presentedViewController != nil) == covered }
     }
 
     private static func scrollView(in view: UIView) -> UIScrollView? {
@@ -195,6 +327,24 @@ struct ConsoleFollowTests {
         console.burst()
         let below = try await console.belowTheView()
         #expect(below < 24, "\(below) pt short")
+    }
+
+    // The game's last words come with the banner, or the game is silent
+    @Test(arguments: [0, 3], [false, true])
+    func theConnectionsBannerLeavesTheNewestLineInView(words: Int, keyboard: Bool) async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<3000)
+        if keyboard { console.openKeyboard() }
+        _ = try await console.settled()
+        for (round, shown) in [true, false, true, false].enumerated() {
+            console.showBanner(shown)
+            let from = 3000 + round * words
+            console.fight(from..<from + words)
+            let below = try await console.belowTheView()
+            #expect(abs(below) < 1, "\(below) pt from the end, the banner \(shown ? "there" : "gone")")
+            #expect(console.following)
+        }
     }
 
     @Test func aGameSwitchedBackToIsWhereThePlayerScrolledBackTo() async throws {
@@ -245,17 +395,452 @@ struct ConsoleFollowTests {
         #expect(console.following)
     }
 
+    @Test(arguments: [2, 1000, 5000])
+    func aSearchScrollsToTheLineFoundInALongGame(_ line: Int) async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.unevenLines(6000)
+        _ = try await console.settled()
+        console.find(line)
+        let top = try #require(try await topSettled(console), "nothing at the top")
+        #expect(top <= line && line < top + 40, "\(line) was found, and \(top) is at the top")
+        #expect(!console.following)
+    }
+
+    // The lines above those being read are then higher than the space there is for them
+    @Test func aSearchScrollsToTheFirstLinesOnceTheTextIsLarger() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<1_000)
+        _ = try await console.settled()
+        console.find(100)
+        // On its way to the first: the lines above have grown, and the text has not been moved down for it
+        try await Task.sleep(for: .milliseconds(70))
+        console.enlargeText()
+        try await Task.sleep(for: .milliseconds(30))
+        console.find(2)
+        let top = try await topSettled(console)
+        #expect(top == console.firstKept)
+    }
+
+    // One with a screen of lines after it, and one with too few to be brought to the view's middle
+    @Test(arguments: [500, 597]) func aMatchNearTheEndIsNotScrolledAwayByNewLines(_ line: Int) async throws {
+        let alone = try await HostedConsole()
+        defer { alone.close() }
+        alone.unevenLines(600)
+        _ = try await alone.settled()
+        alone.find(line)
+        let expected = try #require(try await topSettled(alone))
+        #expect(expected <= line && line < expected + 40, "\(expected) is at the top")
+
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.unevenLines(600)
+        _ = try await console.settled()
+        console.find(line + 1)
+        // Another before the view has come to rest at the first
+        try await Task.sleep(for: .milliseconds(20))
+        console.find(line)
+        let top = try await topSettled(console)
+        #expect(top == expected)
+        #expect(!console.following)
+        console.unevenLines(20)
+        let now = try await topSettled(console)
+        #expect(now == top)
+    }
+
+    // It gives all the lines above other heights
+    @Test func aFontPickedLeavesTheLineBeingReadAtTheTop() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<3000)
+        _ = try await console.settled()
+        console.find(1500)
+        let top = try #require(try await topSettled(console))
+        let height = try await console.settled().contentSize.height
+        for font in [ConsoleFontChoice.ubuntuMono, .device] {
+            console.choose(font)
+            let now = try await topSettled(console)
+            #expect(now == top, "in \(font)")
+            let anew = try await console.settled().contentSize.height
+            #expect((abs(anew - height) > 100) == (font == .ubuntuMono), "from \(height) high to \(anew)")
+        }
+    }
+
+    // As that does, and the lines in view have moved by the time the columns that fit are known
+    @Test func aTurnOfThePhoneLeavesTheLineBeingReadAtTheTop() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<3000)
+        _ = try await console.settled()
+        console.find(1500)
+        let top = try #require(try await topSettled(console))
+        let height = try await console.settled().contentSize.height
+        for beside: CGFloat in [180, 0] {
+            console.leave(beside: beside)
+            let now = try await topSettled(console)
+            #expect(now == top, "with \(beside) beside it")
+            let anew = try await console.settled().contentSize.height
+            #expect((anew > height + 100) == (beside > 0), "from \(height) high to \(anew)")
+        }
+    }
+
+    @Test func aTurnOfThePhoneAndAnotherGameLeaveTheLineBeingReadAtTheTop() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<3000)
+        _ = try await console.settled()
+        console.find(1500)
+        let top = try #require(try await topSettled(console))
+        console.leave(beside: 180)
+        try await Task.sleep(for: .milliseconds(20))
+        try await console.show(false)
+        try await console.show(true)
+        let now = try await topSettled(console)
+        #expect(now == top)
+    }
+
+    // For longer than one search for a line goes on
+    @Test func aWindowsDividerDraggedLeavesTheLineBeingReadAtTheTop() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<3000)
+        _ = try await console.settled()
+        console.find(1500)
+        let top = try #require(try await topSettled(console))
+        for step in 1...50 {
+            console.leave(beside: CGFloat(step * 4))
+            try await Task.sleep(for: .milliseconds(40))
+        }
+        let now = try await topSettled(console)
+        #expect(now == top)
+    }
+
+    @Test func aGameClearedAsASearchScrollsIsAtItsNewestLine() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.unevenLines(6000)
+        _ = try await console.settled()
+        console.find(2)
+        try await Task.sleep(for: .milliseconds(20))
+        console.clear()
+        try await Task.sleep(for: .milliseconds(20))
+        console.unevenLines(200)
+        #expect(try await console.belowTheView() < 24)
+        #expect(console.following)
+    }
+
+    // A few points that wrap no line elsewhere: the line's top is above the view, and stays there
+    @Test func aWidthThatWrapsNothingElsewhereMovesNothing() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.unevenLines(3000)
+        let view = try await console.settled()
+        console.find(1500)
+        _ = try #require(try await topSettled(console), "nothing at the top")
+        view.contentOffset.y += 7
+        _ = try await topSettled(console)
+        let offset = view.contentOffset.y
+        console.leave(beside: 1)
+        _ = try await topSettled(console)
+        #expect(abs(view.contentOffset.y - offset) < 1, "moved by \(view.contentOffset.y - offset)")
+    }
+
+    @Test func aGameLeftAsASearchScrollsIsAtTheLineFound() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.unevenLines(6000)
+        _ = try await console.settled()
+        console.find(2000)
+        try await Task.sleep(for: .milliseconds(20))
+        try await console.show(false)
+        try await console.show(true)
+        let top = try #require(try await topSettled(console), "nothing at the top")
+        #expect(top <= 2000 && 2000 < top + 40, "\(top) is at the top")
+    }
+
+    // The older lines are drawn as the player gets near them, above those being read
+    @Test func aPlayerWhoScrollsBackInALongGameStaysWhereTheyScrolledTo() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<3000)
+        let newest = try #require(try await topSettled(console))
+        try await console.scrollUp(by: 400)
+        let below = try await console.belowTheView()
+        #expect(abs(below - 400) < 2, "\(below) pt from the end")
+        let top = try #require(console.top)
+        #expect((newest - 20..<newest).contains(top), "line \(top), and \(newest) before")
+        console.fight(3000..<3010)
+        #expect(try await topSettled(console) == top)
+        #expect(console.unseen == 10)
+    }
+
+    // In a fight the line pressed would otherwise be gone before its menu opens
+    @Test(arguments: [false, true]) func theTextHoldsStillUnderAFingerAndWhatItOpens(caret: Bool) async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        if caret { console.giveTheTextTheCaret() }
+        console.fight(0..<10_000)
+        let top = try #require(try await topSettled(console))
+        try await console.touch(true)
+        console.fight(10_000..<10_100)
+        #expect(try await topSettled(console) == top, "under the finger")
+        try await console.cover(true)
+        try await console.touch(false)
+        console.fight(10_100..<10_200)
+        #expect(try await topSettled(console) == top, "under the menu")
+        #expect(console.following)
+        try await console.cover(false)
+        try await until("the newest line is not gone to") { (console.top ?? 0) > top + 150 }
+        let below = try await console.belowTheView()
+        #expect(abs(below) < 1, "\(below) pt from the end")
+    }
+
+    @Test func theLinesThatComeAsAFingerLandsAreNotShownUnderIt() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<1000)
+        let top = try #require(try await topSettled(console))
+        // Before the view has drawn them
+        console.fight(1000..<1040)
+        try await console.touch(true)
+        #expect(try await topSettled(console) == top)
+        try await console.touch(false)
+        try await until("the newest line is not gone to") { (console.top ?? 0) > top + 30 }
+    }
+
+    @Test(arguments: [false, true]) func theLinesThatCameUnderAFingerAreNewOnceItScrolls(caret: Bool) async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        if caret { console.giveTheTextTheCaret() }
+        console.fight(0..<1000)
+        _ = try await console.settled()
+        try await console.touch(true)
+        console.fight(1000..<1040)
+        try await console.scrollUp(by: 400)
+        _ = try await console.settled()
+        #expect(console.unseen == 40)
+        #expect(!console.following)
+    }
+
+    @Test func aSelectedLineDeletedUnderAFingerLeavesTheSelection() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.write("half a line")
+        try await console.shown()
+        let last = Int64(console.linesAdded)
+        console.selection = LineSelection(last - 1, last)
+        try await console.touch(true)
+        console.write("")
+        try await console.shown()
+        console.fight(0..<5)
+        try await console.touch(false)
+        // For the text to go on
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(console.selection == LineSelection(last - 1, last - 1))
+    }
+
+    @Test func thePinchOfTheTextKeepsTheNewestLineInView() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<1000)
+        _ = try await console.settled()
+        try await console.touch(true)
+        // A second finger ends the first's hold
+        try await console.touch(false)
+        console.enlargeText()
+        let below = try await console.belowTheView()
+        #expect(abs(below) < 1, "\(below) pt from the end")
+    }
+
+    @Test func aTouchOfTheTextIsOneFingerUntilItLiftsOrAnotherLands() {
+        let watch = ConsoleTouch.Recognizer()
+        var told: [Bool] = []
+        watch.onTouch = { told.append($0) }
+        let (first, second) = (UITouch(), UITouch())
+        watch.touchesBegan([first], with: UIEvent())
+        watch.touchesEnded([first], with: UIEvent())
+        #expect(told == [true, false], "a finger that lifts")
+        watch.touchesBegan([first], with: UIEvent())
+        watch.touchesBegan([second], with: UIEvent())
+        #expect(told == [true, false, true, false], "a pinch")
+        watch.touchesEnded([first], with: UIEvent())
+        watch.touchesEnded([second], with: UIEvent())
+        watch.touchesBegan([first, second], with: UIEvent())
+        #expect(told == [true, false, true, false], "two fingers at once")
+    }
+
+    // The largest text the setting takes, too
+    @Test(arguments: [14, 32]) func theOldestLinesGoWithoutMovingThoseBeingRead(points: Int) async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.setText(points: points)
+        console.fight(0..<10_000)
+        _ = try await console.settled()
+        try await console.scrollUp(by: 400)
+        let top = try #require(try await topSettled(console))
+        let first = try #require(console.firstKept)
+        console.fight(10_000..<10_200)
+        #expect(try await topSettled(console) == top)
+        #expect(try #require(console.firstKept) > first, "none have gone")
+    }
+
+    // A low view, so that the lines that go at once are more than it draws above what shows
+    @Test func theOldestLinesGoAsTheNextComeWithoutMovingSomeoneNearTheEnd() async throws {
+        let console = try await HostedConsole(height: 500)
+        defer { console.close() }
+        console.fight(0..<10_040)
+        _ = try await console.settled()
+        try await console.scrollUp(by: 400)
+        let top = try #require(try await topSettled(console))
+        let first = try #require(console.firstKept)
+        for number in 10_040..<10_160 {
+            console.fight(number..<number + 1)
+            if number % 5 == 0 { try await console.shown() }
+        }
+        #expect(try await topSettled(console) == top)
+        #expect(!console.following)
+        #expect(try #require(console.firstKept) >= first + 100, "too few have gone")
+    }
+
+    // The text is then much shorter than how far down it was scrolled
+    @Test func aSmallerTextLeavesSomeoneNearTheEndOfAShortGameThere() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<150)
+        _ = try await console.settled()
+        // Further than the lines of twice as many that then fit in the view
+        try await console.scrollUp(by: 2_700)
+        let top = try #require(try await topSettled(console))
+        console.halveText()
+        let now = try await topSettled(console)
+        #expect(now == top)
+        #expect(!console.following)
+        #expect(try await console.belowTheView() > 100)
+        try await console.scrollToStart()
+        let start = try await topSettled(console)
+        #expect(start == console.firstKept)
+        let offset = try await console.settled().contentOffset.y
+        #expect(offset < 1)
+    }
+
+    @Test func theOldestLinesGoWithoutMovingAMatch() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<10_000)
+        _ = try await console.settled()
+        console.find(9_000)
+        let top = try #require(try await topSettled(console))
+        for start in [10_000, 10_200, 10_400] {
+            console.fight(start..<start + 200)
+            #expect(try await topSettled(console) == top)
+        }
+        // Lines never drawn come from below
+        var last = top
+        for _ in 0..<5 {
+            try await console.scrollUp(by: -300)
+            let next = try #require(try await topSettled(console))
+            #expect((last..<last + 20).contains(next), "from line \(last) to \(next)")
+            last = next
+        }
+    }
+
+    @Test func theOldestLinesGoWithoutMovingAGameComeBackTo() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<10_000)
+        _ = try await console.settled()
+        console.find(9_000)
+        _ = try await console.settled()
+        try await console.show(false)
+        try await console.show(true)
+        let top = try #require(try await topSettled(console))
+        #expect(abs(top - 9_000) < 40, "line \(top) at the top")
+        for start in [10_000, 10_200, 10_400] {
+            console.fight(start..<start + 200)
+            #expect(try await topSettled(console) == top)
+        }
+    }
+
+    // As when someone reads back through a long fight: the space of the lines gone does not stay empty above
+    @Test func theSpaceOfTheOldestLinesGoesWithThem() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<10_000)
+        _ = try await console.settled()
+        try await console.scrollUp(by: 400)
+        let top = try #require(try await topSettled(console))
+        for start in stride(from: 10_000, to: 19_900, by: 1_100) {
+            console.fight(start..<start + 1_100)
+            _ = try await console.settled()
+        }
+        #expect(try await topSettled(console) == top)
+        #expect(!console.following)
+        let scroll = try await console.settled()
+        let above = CGFloat(top - (try #require(console.firstKept)))
+        #expect(above < 200, "\(above) lines are left above")
+        #expect(scroll.contentOffset.y < above * 80 + 4 * scroll.bounds.height, "\(scroll.contentOffset.y) pt above")
+    }
+
+    // A screen at a time, as VoiceOver's three fingers do
+    @Test(arguments: [(14, 500), (32, 150)])
+    func theLinesAreReadUpToTheFirst(points: Int, lines: Int) async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.setText(points: points)
+        console.fight(0..<lines)
+        var top = try #require(try await topSettled(console))
+        for _ in 0..<80 where top != console.firstKept {
+            try await console.scrollUp(by: console.settled().bounds.height * 0.9)
+            let next = try #require(try await topSettled(console))
+            #expect((top - 30..<top).contains(next), "from line \(top) to \(next)")
+            top = next
+        }
+        #expect(top == console.firstKept)
+        #expect(try await console.settled().contentOffset.y < 1)
+    }
+
+    @Test(arguments: [0, 100])
+    func theStartOfALongGameIsScrolledTo(under bar: CGFloat) async throws {
+        let console = try await HostedConsole(bar: bar)
+        defer { console.close() }
+        console.fight(0..<3000)
+        _ = try await console.settled()
+        try await console.scrollToStart()
+        #expect(try await topSettled(console) == console.firstKept)
+        let scroll = try await console.settled()
+        #expect(scroll.adjustedContentInset.top == bar)
+        #expect(abs(scroll.contentOffset.y + bar) < 1, "at \(scroll.contentOffset.y)")
+    }
+
+    @Test func pagesUpInQuickSuccessionSkipNoLines() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        // More rows to a line further up
+        console.fight(0..<900)
+        try console.linkedLines(900..<1050)
+        let last = try #require(try await console.pageUpToStart())
+        let top = try #require(try await topSettled(console))
+        #expect((last - 40...last).contains(top), "from line \(last) to \(top)")
+    }
+
+    private func topSettled(_ console: HostedConsole) async throws -> Int? {
+        _ = try await console.settled()
+        return console.top
+    }
+
     // Each question waits for the engine on the main thread, but an answer missing has VoiceOver read a concealed link
     @Test func changedLinksAreAskedAboutAgainOnlyInView() async throws {
         let console = try await HostedConsole()
         defer { console.close() }
-        try console.linkedLines(1..<181)
+        // Of which about 40 are in view, and those of two screens above are drawn
+        try console.linkedLines(1..<101)
         _ = try await console.settled()
-        #expect((1..<181).allSatisfy { console.told($0) == "first" })
-        try console.nameLinks(1..<181, "second")
+        #expect((1..<101).allSatisfy { console.told($0) == "first" })
+        try console.nameLinks(1..<101, "second")
         _ = try await console.settled()
-        #expect(console.told(180) == "second")
-        #expect((1..<181).count { console.told($0) == "second" } < 90)
+        #expect(console.told(100) == "second")
+        #expect((1..<101).count { console.told($0) == "second" } < 60)
         #expect(console.told(1) == "first")
     }
 }
@@ -289,6 +874,72 @@ struct ConsoleLinkAskingTests {
         #expect(ConsoleLineView.asks(inView: false, voiceOver: false, last: nil))
         #expect(!ConsoleLineView.asks(inView: false, voiceOver: false, last: ConsoleLink()))
         #expect(ConsoleLineView.asks(inView: true, voiceOver: false, last: ConsoleLink()))
+    }
+}
+
+/// What a console that keeps many lines draws as the game goes on
+@MainActor
+@Suite(.serialized)
+struct ConsoleDrawingTests {
+    /// How many lines are drawn as change is shown: the least of ten, as other suites' tests draw lines of theirs between
+    private static func drawn(in console: HostedConsole, by change: () -> Void) async throws -> Int {
+        var least = Int.max
+        for _ in 0..<10 {
+            let before = ConsoleRow.drawings
+            change()
+            try await console.shown()
+            least = min(least, ConsoleRow.drawings - before)
+        }
+        return least
+    }
+
+    // In a fight a game sends some thirty lines a second, and 10,000 are kept: where each line drew those before it
+    // again, the app stood still for as long as the fight went on
+    @Test func aLineFromTheGameIsDrawnAlone() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<500)
+        _ = try await console.settled()
+        var next = 500
+        let drawn = try await Self.drawn(in: console) {
+            console.fight(next..<next + 1)
+            console.status("health", "\(next)")
+            next += 1
+        }
+        #expect((1..<10).contains(drawn), "\(drawn) lines drawn for one")
+    }
+
+    @Test func aStatusFromTheGameDrawsNoLine() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<500)
+        _ = try await console.settled()
+        var lag = 0
+        let drawn = try await Self.drawn(in: console) {
+            lag += 1
+            console.status("lag", "\(lag)")
+        }
+        #expect(drawn == 0)
+    }
+
+    // A block goes through each of its lines when it is drawn
+    @Test func aLineFromTheGameLeavesTheOtherBlocksAlone() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<500)
+        try await console.scrollUp(by: 400)
+        _ = try await console.settled()
+        var next = 500
+        var least = Int.max
+        for _ in 0..<10 {
+            let before = ConsoleBlock.drawings
+            console.fight(next..<next + 1)
+            console.colour(next)
+            next += 1
+            try await console.shown()
+            least = min(least, ConsoleBlock.drawings - before)
+        }
+        #expect(least == 1)
     }
 }
 

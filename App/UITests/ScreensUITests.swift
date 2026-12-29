@@ -106,6 +106,107 @@ final class ScreensUITests: UITestCase {
             XCTWaiter().wait(for: [back], timeout: 5), .completed, "the field holds \(field.value ?? "nothing")")
     }
 
+    // The first lines of a long game are not drawn while the newest show
+    @MainActor
+    func testTheCaretGoesToTheFirstLineOfALongGameAndBack() throws {
+        let app = launch(["-uiTestScreen", "gameCaretTabLong"] + Self.lastingKeyboard)
+        let field = app.textFields["Command"]
+        XCTAssertTrue(field.waitForExistence(timeout: 30))
+        field.tap()
+        app.pressKey(.tab)
+        let left = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == false"), object: field)
+        XCTAssertEqual(XCTWaiter().wait(for: [left], timeout: 5), .completed, "the caret has the keys")
+        let first = app.staticTexts["Line 0 of a long game"]
+        XCTAssertFalse(first.exists)
+        app.pressKeyKeepingFocus(.upArrow, modifierFlags: .command)
+        // Drawn before the view gets there
+        waitUntilInView(first)
+        app.pressKeyKeepingFocus(.downArrow, modifierFlags: .command)
+        let last = app.staticTexts["Line 1999 of a long game"]
+        waitUntilInView(last)
+        XCTAssertTrue(first.waitForNonExistence(timeout: 10))
+    }
+
+    @MainActor
+    private func waitUntilInView(_ line: XCUIElement) {
+        let inView = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == true AND isHittable == true"), object: line)
+        XCTAssertEqual(XCTWaiter().wait(for: [inView], timeout: 10), .completed, "\(line) is not in view")
+    }
+
+    // Older lines are drawn above as the finger moves, which must not move the text
+    @MainActor
+    func testAFlickBackInALongGameGoesAsFarAsItGoes() throws {
+        let app = launch(["-uiTestScreen", "gameCaretTabLong"])
+        let last = app.staticTexts["Line 1999 of a long game"]
+        XCTAssertTrue(last.waitForExistence(timeout: 30))
+        let console = app.scrollViews.containing(.staticText, identifier: "consoleLine").firstMatch
+        let middle = console.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        middle.press(
+            forDuration: 0.05, thenDragTo: console.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)),
+            withVelocity: .slow, thenHoldForDuration: 0.5)
+        XCTAssertTrue(app.buttons["Jump to newest"].waitForExistence(timeout: 5))
+        let shown = app.staticTexts.matching(identifier: "consoleLine").allElementsBoundByIndex
+            .filter { console.frame.intersects($0.frame) }
+            .compactMap { $0.label.split(separator: " ").dropFirst().first.flatMap { Int($0) } }
+        XCTAssertGreaterThan(try XCTUnwrap(shown.min()), 1900)
+        XCTAssertLessThan(try XCTUnwrap(shown.max()), 1999)
+    }
+
+    // The line is far above the view by then, and only those near it are drawn
+    @MainActor
+    func testALinesMenuStaysOpenInAFight() throws {
+        let app = launch(["-uiTestScreen", "gameFightOnceTouched"])
+        let console = app.scrollViews.containing(.staticText, identifier: "consoleLine").firstMatch
+        XCTAssertTrue(console.waitForExistence(timeout: 30))
+        let before = try newestBlow(app)
+        console.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.6)).press(forDuration: 1)
+        let copy = app.buttons["Copy line"]
+        XCTAssertTrue(copy.waitForExistence(timeout: 5), "the line's menu")
+        // XCUITest tells no frame of the menu's once the fight is on, though it stays where it is and takes taps
+        let frame = copy.frame
+        XCTAssertTrue(app.frame.contains(frame), "the item is at \(frame)")
+        XCTAssertFalse(copy.waitForNonExistence(timeout: 20), "the menu closed by itself")
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY)).tap()
+        XCTAssertTrue(copy.waitForNonExistence(timeout: 5), "the item took no tap")
+        XCTAssertGreaterThan(try newestBlow(app), before + 100)
+    }
+
+    /// The number of the fight's newest line on screen
+    @MainActor
+    private func newestBlow(_ app: XCUIApplication) throws -> Int {
+        var labels: [String] = []
+        var left: [any XCUIElementSnapshot] = [try app.snapshot()]
+        while let next = left.popLast() {
+            labels.append(next.label)
+            left += next.children
+        }
+        let numbers = labels.filter { $0.hasPrefix("Blow ") }.compactMap { Int($0.split(separator: " ")[1]) }
+        return try XCTUnwrap(numbers.max(), "no line of the fight shows")
+    }
+
+    @MainActor
+    func testTheCaretsMenuStaysOpenInAFight() throws {
+        let app = launch(["-uiTestScreen", "gameCaretTabFight"] + Self.lastingKeyboard)
+        let field = app.textFields["Command"]
+        XCTAssertTrue(field.waitForExistence(timeout: 30))
+        field.tap()
+        app.pressKey(.tab)
+        let left = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == false"), object: field)
+        XCTAssertEqual(XCTWaiter().wait(for: [left], timeout: 5), .completed, "the caret has the keys")
+        let before = try newestBlow(app)
+        // From the newest line, which the caret would follow
+        app.pressKey(.upArrow)
+        app.pressKey(.return)
+        let copy = app.buttons["Copy line"]
+        XCTAssertTrue(copy.waitForExistence(timeout: 5), "the line's menu")
+        XCTAssertFalse(copy.waitForNonExistence(timeout: 8), "the menu closed by itself")
+        app.pressKey(.escape)
+        XCTAssertTrue(copy.waitForNonExistence(timeout: 5))
+        app.pressKeyKeepingFocus(.downArrow, modifierFlags: .command)
+        XCTAssertGreaterThan(try newestBlow(app), before + 100)
+    }
+
     // Return on the caret's line: its menu, which Esc closes, the caret keeping the keys
     @MainActor
     func testEnterOnTheCaretsLineOpensItsMenuAndEscapeKeepsTheCaret() throws {

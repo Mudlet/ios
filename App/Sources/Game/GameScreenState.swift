@@ -103,6 +103,8 @@ final class ConsolePlace {
     /// The lines selected with the mouse, numbered by their ids, the line still being written by the one it takes once
     /// ended (`SelectedLines.shown`)
     var selection: LineSelection?
+    /// Whether a finger is on the text, or a mouse's button held on it (`ConsoleTouch`)
+    var touched = false
 
     func follow(_ follows: Bool, linesAdded: Int) {
         guard follows != following else { return }

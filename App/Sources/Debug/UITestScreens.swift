@@ -67,15 +67,42 @@
                     .environment(context.engine))
             },
             "gameCaretTab": { context in
-                // Logged in once only, as the host makes the screen again on each update; Tab made the caret key, and
-                // the settings read again, as the game read them as it loaded
-                if let fake = context.game.engine as? FakeEngine {
-                    if fake.sent.isEmpty {
-                        fake.send("Ann")
-                        fake.sendHidden("secret")
+                caretOnTab(context)
+                return AnyView(
+                    NavigationStack {
+                        GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
                     }
-                    fake.configValues[AppSetting.caretKey.key] = .string(CaretKey.tab.mudletValue)
-                    try? context.game.settings.refresh()
+                    .environment(context.engine))
+            },
+            // As many lines as are kept, and 30 more each second, for which the oldest go
+            "gameCaretTabFight": { context in
+                caretOnTab(context)
+                fight(context)
+                return AnyView(
+                    NavigationStack {
+                        GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
+                    }
+                    .environment(context.engine))
+            },
+            // The same, begun ten seconds after a finger was first on the text
+            "gameFightOnceTouched": { context in
+                fight(context) {
+                    while !context.kept.place.touched { try await Task.sleep(for: .milliseconds(50)) }
+                    try await Task.sleep(for: .seconds(10))
+                }
+                return AnyView(
+                    NavigationStack {
+                        GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
+                    }
+                    .environment(context.engine))
+            },
+            "gameCaretTabLong": { context in
+                caretOnTab(context)
+                if context.game.linesAdded < 2000 {
+                    for number in 0..<2000 {
+                        context.game.line(
+                            "Line \(number) of a long game", runs: [], isPrompt: false, time: 0, lineId: 0)
+                    }
                 }
                 return AnyView(
                     NavigationStack {
@@ -756,6 +783,36 @@
                     GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
                 }
                 .environment(context.engine))
+        }
+
+        /// Logged in once only, as the host makes the screen again on each update; Tab made the caret key, and the
+        /// settings read again, as the game read them as it loaded
+        private static func caretOnTab(_ context: Context) {
+            guard let fake = context.game.engine as? FakeEngine else { return }
+            if fake.sent.isEmpty {
+                fake.send("Ann")
+                fake.sendHidden("secret")
+            }
+            fake.configValues[AppSetting.caretKey.key] = .string(CaretKey.tab.mudletValue)
+            try? context.game.settings.refresh()
+        }
+
+        /// As many lines as are kept, and 30 more each second once `begins` is over
+        private static func fight(_ context: Context, once begins: @escaping @MainActor () async throws -> Void = {}) {
+            let game = context.game
+            // Once only, as the host makes the screen again on each update
+            guard game.linesAdded < game.settings.screenLines else { return }
+            let line = { (number: Int) in
+                game.line("Blow \(number) of a long fight", runs: [], isPrompt: false, time: 0, lineId: 0)
+            }
+            for number in 0..<game.settings.screenLines { line(number) }
+            Task {
+                try await begins()
+                while true {
+                    try await Task.sleep(for: .milliseconds(33))
+                    line(game.linesAdded)
+                }
+            }
         }
 
         /// A binding on Help's key that sends "bow", and Tab as the caret key
