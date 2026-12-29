@@ -8,16 +8,20 @@ import UIKit
 @MainActor
 final class KeysTaker {
     fileprivate weak var view: TakerView?
-
-    /// Only where there is a focus to move, on an iPad: an iPhone's field gives the keys up by itself
-    func take() {
-        guard let view, !view.isFirstResponder, UIFocusSystem.focusSystem(for: view) != nil else { return }
-        view.takes = true
-        view.becomeFirstResponder()
+    /// Whether the keys may be taken: false once what asked for them has ended, though it may ask once more. The view
+    /// can be focused no longer then, or the arrows and Tab of Full Keyboard Access would stop at it
+    var takes = false {
+        didSet { view?.takes = takes }
     }
 
-    /// Else the arrows and Tab of Full Keyboard Access would stop at it
-    func letGo() { view?.takes = false }
+    /// Only where there is a focus to move, on an iPad: an iPhone's field gives the keys up by itself. Not from what is
+    /// over the screen, nor from another window.
+    func take(unless cover: CoverProbe) {
+        guard takes, let view, !view.isFirstResponder, !cover.covered, view.window?.isKeyWindow == true,
+            UIFocusSystem.focusSystem(for: view) != nil
+        else { return }
+        view.becomeFirstResponder()
+    }
 
     fileprivate final class TakerView: UIView {
         var takes = false
@@ -40,9 +44,12 @@ private struct KeysTakerView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> KeysTaker.TakerView {
         let view = KeysTaker.TakerView()
-        taker.view = view
+        updateUIView(view, context: context)
         return view
     }
 
-    func updateUIView(_ view: KeysTaker.TakerView, context: Context) { taker.view = view }
+    func updateUIView(_ view: KeysTaker.TakerView, context: Context) {
+        taker.view = view
+        view.takes = taker.takes
+    }
 }
