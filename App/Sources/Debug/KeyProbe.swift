@@ -1,6 +1,5 @@
 #if DEBUG
     import GameController
-    import OSLog
     import UIKit
 
     /// A probe, never to merge: what of a key reached the app, in a file the UI test reads
@@ -22,23 +21,38 @@
             }
         }
 
-        @MainActor static weak var catcher: UIView?
+        @MainActor private static var window: UIWindow? {
+            UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
+        }
 
-        /// What UIKit's focus has to say of itself
-        @MainActor static func status() {
-            let dump = UserDefaults.standard.string(forKey: "focusDump") ?? "none"
-            if dump == "debugger" {
-                log("asking the debugger")
-                log("status \(UIFocusDebugger.status())")
+        /// UIKit asked itself, for the window's own choice where there is no item
+        @MainActor static func updateFocus(to item: (any UIFocusItem)?) {
+            guard let window, let system = UIFocusSystem.focusSystem(for: window) else { return log("no system") }
+            if let item { system.requestFocusUpdate(to: item) } else { system.requestFocusUpdate(to: window) }
+            system.updateFocusIfNeeded()
+        }
+
+        /// What can take the focus and is as large as `size`, by UIKit's own look
+        @MainActor static func items(size: CGSize, log told: Bool) -> [any UIFocusItem] {
+            guard let window else { return [] }
+            var found: [any UIFocusItem] = []
+            var seen = 0
+            func look(_ container: any UIFocusItemContainer, _ depth: Int) {
+                guard depth < 30, seen < 400 else { return }
+                for item in container.focusItems(in: container.coordinateSpace.bounds) {
+                    seen += 1
+                    let large = abs(item.frame.width - size.width) < 2 && abs(item.frame.height - size.height) < 2
+                    let kind = "\(type(of: item))"
+                    if told, large || kind.contains("Focusable") || item.canBecomeFocused {
+                        log("item \(depth) \(kind) \(item.frame) can=\(item.canBecomeFocused)")
+                    }
+                    if item.canBecomeFocused, large { found.append(item) }
+                    if let inner = item.focusItemContainer { look(inner, depth + 1) }
+                }
             }
-            guard dump == "store" else { return }
-            log("asking the store")
-            guard let store = try? OSLogStore(scope: .currentProcessIdentifier),
-                let entries = try? store.getEntries(at: store.position(date: Date(timeIntervalSinceNow: -4)))
-            else { return log("no store") }
-            for case let entry as OSLogEntryLog in entries where entry.category.contains("Focus") {
-                log("os[\(entry.category)] \(entry.composedMessage)")
-            }
+            if let container = window.focusItemContainer { look(container, 0) } else { log("no container") }
+            if told { log("seen \(seen), found \(found.count) of \(size)") }
+            return found
         }
 
         /// Who has the keys as UIKit sees it

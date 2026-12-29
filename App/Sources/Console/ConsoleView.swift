@@ -631,20 +631,28 @@ struct ConsoleView: View {
     /// is still giving the focus up is dropped.
     private func focusCaret() async -> Bool? {
         let way = KeyProbe.way
-        if ["once", "fresh", "behindOnce", "behindKept"].contains(way) { cover.typing?.resignFirstResponder() }
-        KeyProbe.log("before \(KeyProbe.first)")
-        if way == "responder" { KeyProbe.log("became \(KeyProbe.catcher?.becomeFirstResponder() ?? false)") }
-        for _ in 0..<10 {
-            if way != "responder" { caretFocused = true }
-            guard (try? await Task.sleep(for: .milliseconds(100))) != nil, !caretMenu else { return nil }
-            let has = way == "responder" ? KeyProbe.catcher?.isFirstResponder == true : caretFocused
-            KeyProbe.log("asked, has=\(has) first=\(KeyProbe.first)")
-            if has {
-                if way != "responder" { KeyProbe.status() }
-                return true
-            }
+        if way.hasPrefix("order") {
+            caretFocused = true
+            if way == "orderLate" { try? await Task.sleep(for: .milliseconds(50)) }
         }
-        KeyProbe.status()
+        cover.typing?.resignFirstResponder()
+        KeyProbe.log("before \(KeyProbe.first)")
+        if way == "wait" { try? await Task.sleep(for: .milliseconds(400)) }
+        for round in 0..<10 {
+            if way == "toggle", round > 0 {
+                caretFocused = false
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+            caretFocused = true
+            if way == "window" || way == "default" { KeyProbe.updateFocus(to: nil) }
+            if way.hasPrefix("item") {
+                try? await Task.sleep(for: .milliseconds(20))
+                KeyProbe.updateFocus(to: KeyProbe.items(size: consoleSize, log: round == 0).last)
+            }
+            guard (try? await Task.sleep(for: .milliseconds(100))) != nil, !caretMenu else { return nil }
+            KeyProbe.log("asked, has=\(caretFocused) first=\(KeyProbe.first)")
+            if caretFocused { return true }
+        }
         return false
     }
 
@@ -1172,30 +1180,9 @@ private struct CaretWay: ViewModifier {
 
     func body(content: Content) -> some View {
         switch KeyProbe.way {
-        case "behindOnce": content.background { Color.clear.focusable(caret).focused(focused) }
-        case "behindKept": content.background { Color.clear.focusable().focused(focused) }
-        case "fresh", "freshMain":
-            content.overlay {
-                if caret { Color.clear.contentShape(.rect).focusable().focused(focused) }
-            }
-        case "responder": content.background { KeyCatcher() }
+        case "itemLeaf": content.background { Color.clear.focusable(caret).focused(focused) }
+        case "default": content.focusable(caret).focused(focused).defaultFocus(focused, true, priority: .userInitiated)
         default: content.focusable(caret).focused(focused)
         }
     }
-}
-
-private struct KeyCatcher: UIViewRepresentable {
-    final class Catcher: UIView {
-        override var canBecomeFirstResponder: Bool { true }
-        override var canBecomeFocused: Bool { true }
-        override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
-            KeyProbe.log("caught \(presses.map { $0.key?.keyCode.rawValue ?? -1 })")
-        }
-    }
-    func makeUIView(context: Context) -> Catcher {
-        let view = Catcher()
-        KeyProbe.catcher = view
-        return view
-    }
-    func updateUIView(_ view: Catcher, context: Context) {}
 }
