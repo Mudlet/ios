@@ -1,0 +1,48 @@
+import SwiftUI
+import UIKit
+
+/// Takes the keys from the field typed in, for a SwiftUI view's focus to be asked for after it. On an iPad whose
+/// keyboard was attached before the field was tapped, iPadOS keeps the focus in the field whatever SwiftUI asks, and
+/// once the field alone has resigned, nothing has the focus and SwiftUI's requests are dropped until the next key. From
+/// a UIKit view that is the first responder and can be focused, the focus goes on to where SwiftUI asks.
+@MainActor
+final class KeysTaker {
+    fileprivate weak var view: TakerView?
+
+    /// Only where there is a focus to move, on an iPad: an iPhone's field gives the keys up by itself
+    func take() {
+        guard let view, !view.isFirstResponder, UIFocusSystem.focusSystem(for: view) != nil else { return }
+        view.takes = true
+        view.becomeFirstResponder()
+    }
+
+    /// Else the arrows and Tab of Full Keyboard Access would stop at it
+    func letGo() { view?.takes = false }
+
+    fileprivate final class TakerView: UIView {
+        var takes = false
+        override var canBecomeFirstResponder: Bool { takes }
+        override var canBecomeFocused: Bool { takes }
+        // A view that takes no touches cannot be focused either
+        override func point(inside point: CGPoint, with event: UIEvent?) -> Bool { false }
+    }
+}
+
+extension View {
+    /// Puts the taker in this view's background, as it takes the keys only from within a window
+    func keysTaker(_ taker: KeysTaker) -> some View {
+        background(KeysTakerView(taker: taker).accessibilityHidden(true))
+    }
+}
+
+private struct KeysTakerView: UIViewRepresentable {
+    let taker: KeysTaker
+
+    func makeUIView(context: Context) -> KeysTaker.TakerView {
+        let view = KeysTaker.TakerView()
+        taker.view = view
+        return view
+    }
+
+    func updateUIView(_ view: KeysTaker.TakerView, context: Context) { taker.view = view }
+}

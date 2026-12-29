@@ -74,6 +74,7 @@ struct ConsoleView: View {
     // The text as a finger came down on it, until that is up again and what it opened has closed
     @State private var held: Shown?
     @State private var cover = CoverProbe()
+    @State private var taker = KeysTaker()
 
     private struct CaretPlace: Equatable {
         let line: Int?
@@ -189,6 +190,7 @@ struct ConsoleView: View {
         content
             .focusable(caret)
             .focused($caretFocused)
+            .keysTaker(taker)
             .onKeyPress(phases: [.down, .repeat, .up]) { press in caretKey(press, proxy) }
             .onChange(of: caret, initial: true) { startCaret(proxy) }
             // The focus asked for once the console is focusable, after the update that made it so. Where it never comes,
@@ -631,6 +633,7 @@ struct ConsoleView: View {
     /// is still giving the focus up is dropped.
     private func focusCaret() async -> Bool? {
         for _ in 0..<10 {
+            taker.take()
             caretFocused = true
             guard (try? await Task.sleep(for: .milliseconds(100))) != nil, !caretMenu else { return nil }
             if caretFocused { return true }
@@ -643,6 +646,7 @@ struct ConsoleView: View {
         caretMenu = false
         laidOut.caretAhead = nil
         guard caret else {
+            taker.letGo()
             readLine = nil
             return
         }
