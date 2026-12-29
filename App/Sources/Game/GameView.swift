@@ -1113,13 +1113,14 @@ struct ConnectionBannerView: View {
 /// the input line leave there. One size whatever the room, as what the banner leaves decides where the movement pad goes,
 /// and that the room
 struct PhoneBarTextSize: ViewModifier {
+    var largest = DynamicTypeSize.accessibility1
     @Environment(\.verticalSizeClass) private var height
     @Environment(\.horizontalSizeClass) private var width
 
     func body(content: Content) -> some View {
         // Or as narrow a window of an iPad
         let phone = width == .compact || height == .compact
-        content.dynamicTypeSize(...(phone ? DynamicTypeSize.accessibility1 : .accessibility5))
+        content.dynamicTypeSize(...(phone ? largest : .accessibility5))
     }
 }
 
