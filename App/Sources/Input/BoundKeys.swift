@@ -134,6 +134,9 @@ private final class BoundKeysController: UIViewController {
                 action: #selector(BoundKeysController.pressCaret(_:)), input: way.0, modifierFlags: way.1)
             // Else the text field's Tab, or Tab's completion, beats it
             key.wantsPriorityOverSystemBehavior = true
+            // A repeat would take the keys back again, and a short press repeats too while the app is too slow to see
+            // the key let go of. Before iOS 26 a key command always repeats
+            if #available(iOS 26.0, *) { key.repeatBehavior = .nonRepeatable }
             return key
         }
     }
