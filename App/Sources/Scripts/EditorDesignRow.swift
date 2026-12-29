@@ -43,6 +43,7 @@ struct EditorDesignRow: View {
             } icon: {
                 Image(systemName: "wand.and.stars")
             }
+            .labelStyle(WholeWordsLabelStyle())
         }
         // In the primary colour: a menu's label takes the tint, and the tint's lighter shades, as the secondary
         // colour's, fall short of the contrast the accessibility audit asks

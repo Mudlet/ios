@@ -243,6 +243,7 @@ struct ErrorConsoleRowLabel: View {
             } icon: {
                 Image(systemName: "exclamationmark.bubble")
             }
+            .labelStyle(WholeWordsLabelStyle())
         }
         .accessibilityElement(children: .combine)
         .accessibilityValue(errors.unseen > 0 ? Text(.errorsUnseen(errors.unseen)) : Text(verbatim: ""))
