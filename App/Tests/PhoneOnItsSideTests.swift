@@ -1,0 +1,97 @@
+import MudletCore
+import MudletCoreTesting
+import SwiftUI
+import Testing
+
+@testable import Mudlet
+
+/// The game's screen in what its title and the keyboard leave of the smallest iPhone on its side
+private struct GameOverAKeyboardOnItsSide: View {
+    static let size = CGSize(width: 667, height: 90)
+    let context: UITestScreens.Context
+    /// At an address longer than a row holds beside Connect
+    private var profile: Profile? {
+        var profile = context.engine.profiles.first
+        profile?.host = String(repeating: "a-long-name.", count: 8) + "example.com"
+        return profile
+    }
+
+    var body: some View {
+        GameView(game: context.game, profile: profile, kept: context.kept)
+            .environment(context.engine)
+            .environment(\.horizontalSizeClass, .compact)
+            .environment(\.verticalSizeClass, .compact)
+            .frame(width: Self.size.width, height: Self.size.height)
+    }
+}
+
+private enum OverTheText: CaseIterable {
+    case banner, search, connect
+
+    var labels: [String] {
+        switch self {
+        case .banner: ["Connection to Fake lost.", "Reconnect to Fake"]
+        case .search: ["Find older", "Close the search"]
+        case .connect: ["Connect to Fake"]
+        }
+    }
+}
+
+// Of that suite, which runs its tests one at a time: ScreenHost reads a screen's elements with a setting of the whole
+// process
+extension ScreenChecksTests {
+    // At the usual text size too, where the banner and the input line were more than there is
+    @Test(.takesKeyboardTurn, arguments: [ScreenHost.Variant.plain, .largestText], OverTheText.allCases)
+    fileprivate func theInputLineIsOverTheKeyboardWithThePhoneOnItsSide(
+        _ variant: ScreenHost.Variant, _ above: OverTheText
+    ) async throws {
+        let context = try ScreenHost.context()
+        // The game's end is a drop, the player's own offers Connect
+        if above == .connect {
+            context.game.disconnect()
+        } else {
+            try #require(context.game.engine as? FakeEngine).play([.disconnect])
+        }
+        if above == .search {
+            context.game.line("The wind moves the leaves.", runs: [], isPrompt: false, time: 0, lineId: 0)
+            context.kept.searching = true
+            context.kept.search.queryChanged("wind")
+        }
+        // Nothing completes it, which has a note beside the buttons
+        context.kept.typed.put("zzz", whole: false)
+        // What has rows over and under the input line where there is room
+        context.game.replay(Replay(playing: true, paused: false, speed: 1))
+        let suggestions = CommandSuggestions.state(for: context.game.name)
+        suggestions.pin("look")
+        defer { CommandSuggestions.forget(context.game.name) }
+        try await until("the command is not pinned") { suggestions.pinned == ["look"] }
+        // What is told of the keyboard is asked for first, as it listens from then
+        #expect(!PadConditions.shared.keyboardUp)
+        NotificationCenter.default.post(name: UIResponder.keyboardWillShowNotification, object: nil)
+        defer { NotificationCenter.default.post(name: UIResponder.keyboardWillHideNotification, object: nil) }
+        let screen = GameOverAKeyboardOnItsSide(context: context)
+        _ = try await ScreenHost.show(screen, variant, ready: above.labels[0]) { _ in
+            // The search counts its lines half a second after it is asked for
+            try await Task.sleep(for: .seconds(1))
+            let windows = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }
+            let window = try #require(windows.first)
+            let complete = try #require(
+                ScreenAudit.first(in: window) {
+                    $0.isAccessibilityElement && $0.accessibilityLabel == "Complete the word"
+                })
+            #expect(complete.accessibilityActivate())
+            try await Task.sleep(for: .milliseconds(700))
+            let elements = ScreenAudit.elements(in: window)
+            let safe = window.bounds.inset(by: window.safeAreaInsets)
+            let size = GameOverAKeyboardOnItsSide.size
+            let room = (safe.midY - size.height / 2 - 1)...(safe.midY + size.height / 2 + 1)
+            let line = try #require(elements.first { $0.label == "Command" }).frame
+            let send = try #require(elements.first { $0.label == "Send" }).frame
+            #expect(abs(line.midY - send.midY) < 4, "Send at \(send), not beside the line at \(line)")
+            for label in above.labels + ["Command", "Send", String(localized: .inputNoCompletion)] {
+                let frame = try #require(elements.first { $0.label == label }, "no \(label) among \(elements)").frame
+                #expect(room.contains(frame.minY) && room.contains(frame.maxY), "\(label) at \(frame), not in \(room)")
+            }
+        }
+    }
+}
