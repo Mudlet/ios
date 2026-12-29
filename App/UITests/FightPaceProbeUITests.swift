@@ -1,38 +1,52 @@
 import XCTest
 
-/// A probe, never to merge: the lines a second that a fight puts on screen while XCUITest looks at nothing
+/// A probe, never to merge: the lines a second that a fight brings, by turns as on main and as on this branch
 final class FightPaceProbeUITests: UITestCase {
     @MainActor
-    func testThePace() throws {
+    func testThePaceFollowed() throws { try pace(back: false) }
+
+    @MainActor
+    func testThePaceScrolledBack() throws { try pace(back: true) }
+
+    @MainActor
+    private func pace(back: Bool) throws {
         continueAfterFailure = true
-        for number in 0..<6 {
-            let lasting = number % 2 == 0
-            let app = launch(["-uiTestScreen", "gameCaretTabFight"] + (lasting ? Self.lastingKeyboard : []))
+        for number in 0..<10 {
+            let main = [true, false, false, true][number % 4]
+            let app = launch(
+                ["-uiTestScreen", "gameCaretTabFight", "-paceMain", main ? "YES" : "NO"] + Self.lastingKeyboard)
             XCTAssertTrue(app.textFields["Command"].waitForExistence(timeout: 60))
-            var told: [String] = []
-            for pause in [1.0, 15.0, 1.0, 15.0] {
-                let from = Date()
-                let was = try newest(app)
-                let mid = Date()
-                Thread.sleep(forTimeInterval: pause)
-                let now = try newest(app)
-                told.append(
-                    String(
-                        format: "%.0f: %d lines in %.1f s, a look %.1f s", pause, now - was,
-                        Date().timeIntervalSince(from), mid.timeIntervalSince(from)))
+            if back {
+                app.scrollViews.containing(.staticText, identifier: "consoleLine").firstMatch.swipeDown()
             }
-            XCTContext.runActivity(named: "PACE \(number) lasting=\(lasting) \(told)") { _ in }
+            let from = Date()
+            let was = try newest(app, back: back)
+            Thread.sleep(forTimeInterval: 20)
+            let mid = Date()
+            let now = try newest(app, back: back)
+            let told = String(
+                format: "%d lines in %.1f s, a look %.1f s", now - was, Date().timeIntervalSince(from),
+                Date().timeIntervalSince(mid))
+            XCTContext.runActivity(named: "PACE \(number) \(back ? "back" : "followed") \(main ? "main" : "506") \(told)") {
+                _ in
+            }
         }
         XCTFail("PACE done")
     }
 
+    /// The newest line on screen, or scrolled back how many the button says have come
     @MainActor
-    private func newest(_ app: XCUIApplication) throws -> Int {
+    private func newest(_ app: XCUIApplication, back: Bool) throws -> Int {
         var labels: [String] = []
         var left: [any XCUIElementSnapshot] = [try app.snapshot()]
         while let next = left.popLast() {
             labels.append(next.label)
             left += next.children
+        }
+        if back {
+            return labels.filter { $0.hasSuffix("new lines") }.compactMap {
+                Int($0.filter(\.isNumber))
+            }.max() ?? -1
         }
         return labels.filter { $0.hasPrefix("Blow ") }.compactMap { Int($0.split(separator: " ")[1]) }.max() ?? -1
     }

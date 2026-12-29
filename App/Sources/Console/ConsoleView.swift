@@ -127,7 +127,7 @@ struct ConsoleView: View {
         .background { Color(colors.background).ignoresSafeArea(edges: .horizontal) }
         .defaultScrollAnchor(.bottom)
         // A view at the text's very end would go on with it as new lines come, though a search has found a line there
-        .defaultScrollAnchor(following ? .bottom : .top, for: .sizeChanges)
+        .modifier(PaceAnchor(following: following))
         .scrollPosition($scroll)
         .onScrollGeometryChange(for: WheelRoom.self) {
             WheelRoom($0)
@@ -232,7 +232,7 @@ struct ConsoleView: View {
             .onScrollGeometryChange(for: TextEnd.self) {
                 TextEnd(
                     atBottom: Self.atBottom($0), height: $0.contentSize.height,
-                    shownTo: $0.visibleRect.maxY.rounded(), view: $0.containerSize.height)
+                    shownTo: $0.visibleRect.maxY.rounded(), view: PaceAnchor.main ? 0 : $0.containerSize.height)
             } action: { old, end in
                 endMoved(from: old, to: end, proxy)
             }
@@ -312,7 +312,7 @@ struct ConsoleView: View {
         laidOut.atBottom = end.atBottom
         // A drag from the bottom is still within its slack at first: the player's scroll decides once it ends
         guard !playerScrolling, sought == nil, placed || following else { return }
-        if !following, old.atBottom || laidOut.goesBackToEnd {
+        if !PaceAnchor.main, !following, old.atBottom || laidOut.goesBackToEnd {
             // Still at the end is not come to it: one more row is within the slack, and what is being read stays. The
             // keyboard, which would cover it, does take the end up with it.
             if end.view < old.view {
@@ -841,6 +841,7 @@ struct ConsoleView: View {
 
     /// What kept the view from going on with new text, at its end, is over
     private func followAtEnd(_ proxy: ScrollViewProxy) {
+        if PaceAnchor.main { return }
         guard placed, laidOut.atBottom, sought == nil, !playerScrolling, !laidOut.hasMatch, !caret || caretAt == nil
         else { return }
         setFollowing(true)
@@ -1196,5 +1197,15 @@ private struct WheelRoom: Equatable {
         var room = self
         room.offset = offset
         return room
+    }
+}
+
+/// A probe's: with `-paceMain YES`, new lines pass what `main` has them pass
+private struct PaceAnchor: ViewModifier {
+    static let main = UserDefaults.standard.bool(forKey: "paceMain")
+    let following: Bool
+
+    func body(content: Content) -> some View {
+        if Self.main { content } else { content.defaultScrollAnchor(following ? .bottom : .top, for: .sizeChanges) }
     }
 }
