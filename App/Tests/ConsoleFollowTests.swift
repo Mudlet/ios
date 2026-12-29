@@ -134,8 +134,15 @@ private final class HostedConsole {
     /// A page opens over the console, which keeps its view, or closes
     func page(_ open: Bool) async throws {
         space.pages = open ? [1] : []
+        let from = (ContinuousClock.now, frames.shown)
+        var asked = false
         try await until("the page is not \(open ? "open" : "closed")") {
-            (Self.scrollView(in: window) == nil) == open
+            if !asked, ContinuousClock.now - from.0 > .seconds(6) {
+                asked = true
+                StallProbe.log("page \(open) not after 6 s, frames \(frames.shown - from.1)")
+                StallProbe.sample("page-\(StallProbe.doing)")
+            }
+            return (Self.scrollView(in: window) == nil) == open
         }
     }
 
@@ -323,6 +330,75 @@ private final class HostedConsole {
 
     private static func scrollView(in view: UIView) -> UIScrollView? {
         (view as? UIScrollView) ?? view.subviews.lazy.compactMap { scrollView(in: $0) }.first
+    }
+}
+
+/// A probe, never to merge: how often a page does not open, and what the app does then
+enum StallProbe {
+    static let folder = "/tmp/fight"
+    nonisolated(unsafe) static var answered = Date()
+    nonisolated(unsafe) static var doing = ""
+    nonisolated(unsafe) static var begun = false
+
+    static func log(_ text: String) {
+        let line = "\(Date().timeIntervalSince1970) \(text)\n"
+        guard let file = FileHandle(forWritingAtPath: folder + "/app.log") else { return }
+        file.seekToEndOfFile()
+        file.write(Data(line.utf8))
+        try? file.close()
+    }
+
+    /// The Mac samples the app for each file asked for
+    static func sample(_ why: String) {
+        log("ask \(why)")
+        try? Data().write(to: URL(fileURLWithPath: folder + "/ask-" + why))
+    }
+
+    static func begin() {
+        guard !begun else { return }
+        begun = true
+        Thread.detachNewThread {
+            var asked = false
+            while true {
+                DispatchQueue.main.async { answered = Date() }
+                Thread.sleep(forTimeInterval: 0.5)
+                let still = Date().timeIntervalSince(answered)
+                if still > 2, !asked {
+                    asked = true
+                    sample("main-\(doing)")
+                } else if still < 1, asked {
+                    asked = false
+                    log("answers again, \(doing)")
+                }
+            }
+        }
+    }
+}
+
+@MainActor
+@Suite(.serialized)
+struct PageStallTests {
+    @Test(arguments: 0..<200) func aPageOpens(number: Int) async throws {
+        StallProbe.begin()
+        StallProbe.doing = "\(number)-setup"
+        let console = try await HostedConsole(inPages: true)
+        defer { console.close() }
+        console.fight(0..<1000)
+        _ = try await console.settled()
+        let top = try #require(console.top)
+        try await console.touch(true)
+        console.fight(1000..<1040)
+        StallProbe.doing = "\(number)-held"
+        if number % 2 == 0 { _ = try await console.settled() }
+        StallProbe.doing = "\(number)-open"
+        let from = Date()
+        try await console.page(true)
+        StallProbe.log("\(number) opened after \(Date().timeIntervalSince(from))")
+        console.fight(1040..<1060)
+        StallProbe.doing = "\(number)-close"
+        try await console.page(false)
+        try await until("the newest line is not gone to") { (console.top ?? 0) > top + 50 }
+        StallProbe.doing = "\(number)-end"
     }
 }
 
