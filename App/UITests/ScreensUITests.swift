@@ -167,11 +167,29 @@ final class ScreensUITests: UITestCase {
             app.pressKey(key)
             waitForKeys(true, field, "the line has the keys back by \(name)")
         }
+        for number in 1...3 {
+            app.pressKey(.tab)
+            waitForKeys(false, field, "the caret has the keys, \(number)")
+            app.pressKey(.tab)
+            waitForKeys(true, field, "the line has the keys back, \(number)")
+        }
         app.pressKey(.tab)
         waitForKeys(false, field, "the caret has the keys, then a letter")
         app.pressKey("l")
         waitForKeys(true, field, "the line has the keys back by a letter")
         waitForText("l", in: field)
+        app.pressKey(.tab)
+        waitForKeys(false, field, "the caret has the keys, then the settings")
+        app.pressKey("p", modifierFlags: .command)
+        let settings = app.navigationBars["Settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 10))
+        // Its search or a row has the keys a moment after it is up
+        Thread.sleep(forTimeInterval: 1)
+        app.pressKey(.escape)
+        XCTAssertTrue(settings.waitForNonExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 1)
+        app.pressKey("o")
+        waitForText("lo", in: field)
     }
 
     @MainActor
