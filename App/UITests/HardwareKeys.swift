@@ -53,6 +53,13 @@ extension XCUIApplication {
         send(letters.firstIndex(of: key).map { 0x04 + UInt32($0) }, file: file, line: line)
     }
 
+    /// Holds a key that types nothing down for `seconds`, repeating as iOS repeats it
+    @MainActor
+    func holdKey(_ key: XCUIKeyboardKey, for seconds: Double, file: StaticString = #filePath, line: UInt = #line) {
+        wakeKeyboard(for: [])
+        send(Self.usage(key), for: seconds, file: file, line: line)
+    }
+
     /// Presses a key that types nothing, alone or with modifiers held
     @MainActor
     func pressKey(
@@ -100,12 +107,13 @@ extension XCUIApplication {
     }
 
     @MainActor
-    private func send(_ usage: UInt32?, file: StaticString, line: UInt) {
+    private func send(_ usage: UInt32?, for seconds: Double = 0.05, file: StaticString, line: UInt) {
         guard let usage else {
             XCTFail("no HID usage listed for this key", file: file, line: line)
             return
         }
-        XCTAssertTrue(Self.sendKey(usage), "the key could not be sent to the simulator", file: file, line: line)
+        XCTAssertTrue(
+            Self.sendKey(usage, for: seconds), "the key could not be sent to the simulator", file: file, line: line)
     }
 
     /// The key's usage on USB HID's keyboard page
@@ -126,7 +134,7 @@ extension XCUIApplication {
     /// Sends a key as the event a keyboard makes, which XCUIDevice sends for the device's own buttons. XCTest has no
     /// public way: should a new Xcode lose this one, the press fails rather than passing for one that did nothing
     @MainActor
-    private static func sendKey(_ usage: UInt32) -> Bool {
+    private static func sendKey(_ usage: UInt32, for seconds: Double) -> Bool {
         guard let events: AnyClass = NSClassFromString("XCDeviceEvent"),
             let make = class_getClassMethod(events, NSSelectorFromString("deviceEventWithPage:usage:duration:")),
             let send = class_getInstanceMethod(XCUIDevice.self, NSSelectorFromString("performDeviceEvent:error:"))
@@ -135,7 +143,7 @@ extension XCUIApplication {
         typealias Send = @convention(c) (AnyObject, Selector, AnyObject, UnsafeMutableRawPointer?) -> Bool
         let keyboardPage: UInt32 = 0x07
         let made = unsafeBitCast(method_getImplementation(make), to: Make.self)(
-            events, method_getName(make), keyboardPage, usage, 0.05)
+            events, method_getName(make), keyboardPage, usage, seconds)
         guard let event = made?.takeUnretainedValue() else { return false }
         return unsafeBitCast(method_getImplementation(send), to: Send.self)(
             XCUIDevice.shared, method_getName(send), event, nil)
