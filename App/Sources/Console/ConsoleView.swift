@@ -633,7 +633,7 @@ struct ConsoleView: View {
     /// is still giving the focus up is dropped.
     private func focusCaret() async -> Bool? {
         for _ in 0..<10 {
-            taker.take()
+            taker.take(unless: cover)
             caretFocused = true
             guard (try? await Task.sleep(for: .milliseconds(100))) != nil, !caretMenu else { return nil }
             if caretFocused { return true }
@@ -645,8 +645,8 @@ struct ConsoleView: View {
         caretAt = nil
         caretMenu = false
         laidOut.caretAhead = nil
+        taker.takes = caret
         guard caret else {
-            taker.letGo()
             readLine = nil
             return
         }
