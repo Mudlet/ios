@@ -183,8 +183,7 @@ struct ConsoleView: View {
 
     private func withCaret(_ content: some View, _ proxy: ScrollViewProxy) -> some View {
         content
-            .focusable(caret)
-            .focused($caretFocused)
+            .modifier(CaretWay(caret: caret, focused: $caretFocused))
             .onKeyPress(phases: [.down, .repeat, .up]) { press in caretKey(press, proxy) }
             .onChange(of: caret, initial: true) { startCaret(proxy) }
             // The focus asked for once the console is focusable, after the update that made it so. Where it never comes,
@@ -632,7 +631,18 @@ struct ConsoleView: View {
     /// is still giving the focus up is dropped.
     private func focusCaret() async -> Bool? {
         for _ in 0..<10 {
+            if KeyProbe.way == "resign" || KeyProbe.way == "resignKept" {
+                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+            }
             caretFocused = true
+            if KeyProbe.way == "update" {
+                for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
+                    if let window = scene.keyWindow {
+                        scene.focusSystem?.requestFocusUpdate(to: window)
+                        scene.focusSystem?.updateFocusIfNeeded()
+                    }
+                }
+            }
             guard (try? await Task.sleep(for: .milliseconds(100))) != nil, !caretMenu else { return nil }
             KeyProbe.log("asked, has=\(caretFocused) first=\(KeyProbe.first)")
             if caretFocused { return true }
@@ -1154,5 +1164,21 @@ private struct WheelRoom: Equatable {
         var room = self
         room.offset = offset
         return room
+    }
+}
+
+/// A probe's: the ways to have the console take the focus
+private struct CaretWay: ViewModifier {
+    let caret: Bool
+    let focused: FocusState<Bool>.Binding
+
+    func body(content: Content) -> some View {
+        switch KeyProbe.way {
+        case "kept", "resignKept": content.focusable().focused(focused)
+        case "edit": content.focusable(caret, interactions: .edit).focused(focused)
+        case "activate": content.focusable(caret, interactions: .activate).focused(focused)
+        case "behind": content.background { Color.clear.focusable(caret).focused(focused) }
+        default: content.focusable(caret).focused(focused)
+        }
     }
 }

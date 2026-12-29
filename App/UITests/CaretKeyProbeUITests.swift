@@ -7,11 +7,11 @@ final class CaretKeyProbeUITests: UITestCase {
         continueAfterFailure = true
         var kept: [String: Int] = [:]
         for number in 0..<24 {
-            let way = ["always", "once", "until", "late"][number % 4]
+            let way = ["main", "kept", "edit", "activate", "resign", "resignKept", "update", "behind"][number % 8]
             let screen = "gameCaretTab"
             let path = NSTemporaryDirectory() + "keyprobe-\(number).txt"
             let app = launch(
-                ["-uiTestScreen", screen, "-keyProbe", path, "-keyboardMode", way] + Self.lastingKeyboard)
+                ["-uiTestScreen", screen, "-keyProbe", path, "-keyboardMode", "once", "-caretWay", way] + Self.lastingKeyboard)
             let field = app.textFields["Command"]
             guard field.waitForExistence(timeout: 30) else {
                 XCTContext.runActivity(named: "KEYPROBE \(number) no field") { _ in }
@@ -30,6 +30,6 @@ final class CaretKeyProbeUITests: UITestCase {
             if looks.last == "F" { kept[way + " " + screen, default: 0] += 1 }
             XCTContext.runActivity(named: "KEYPROBE \(number) \(way) \(screen) field \(looks.joined()): \(log)") { _ in }
         }
-        XCTFail("KEYPROBE total: the field kept the keys \(kept) of 6 each")
+        XCTFail("KEYPROBE total: the field kept the keys \(kept) of 3 each")
     }
 }
