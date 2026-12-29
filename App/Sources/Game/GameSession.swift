@@ -321,6 +321,7 @@ final class GameSession: IFrontend {
 
     /// Reconnect, Reconnect now and Try again: connects to the profile's address again
     func reconnect(to profile: Profile?) {
+        BindingProbe.log("RECONNECT")
         guard let profile else {
             Self.log.error("\(self.name, privacy: .private) not reconnected: the engine lists no profile of its name")
             return
