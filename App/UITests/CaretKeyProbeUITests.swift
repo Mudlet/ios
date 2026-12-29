@@ -6,19 +6,18 @@ final class CaretKeyProbeUITests: UITestCase {
     func testTheFirstTab() throws {
         continueAfterFailure = true
         var kept: [String: Int] = [:]
-        for number in 0..<24 {
-            let way = ["main", "kept", "edit", "activate", "resign", "resignKept", "update", "behind"][number % 8]
-            let screen = "gameCaretTab"
+        for number in 0..<16 {
+            let way = "main"
+            let screen = number % 4 == 3 ? "gameCaretTabFight" : "gameCaretTabLong"
             let path = NSTemporaryDirectory() + "keyprobe-\(number).txt"
             let app = launch(
-                ["-uiTestScreen", screen, "-keyProbe", path, "-keyboardMode", "once", "-caretWay", way] + Self.lastingKeyboard)
+                ["-uiTestScreen", screen, "-keyProbe", path, "-keyboardMode", "always", "-caretWay", way] + Self.lastingKeyboard)
             let field = app.textFields["Command"]
             guard field.waitForExistence(timeout: 30) else {
                 XCTContext.runActivity(named: "KEYPROBE \(number) no field") { _ in }
                 continue
             }
             field.tap()
-            Thread.sleep(forTimeInterval: 1)
             app.pressKey(.tab)
             var looks: [String] = []
             for _ in 0..<6 {
