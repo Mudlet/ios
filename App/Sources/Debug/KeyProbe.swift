@@ -6,6 +6,7 @@
     enum KeyProbe {
         nonisolated(unsafe) static var path: String?
         nonisolated(unsafe) static var began = Date()
+        nonisolated(unsafe) static var fieldOn = false
 
         static func log(_ text: String) {
             guard let path else { return }
@@ -23,7 +24,10 @@
         @MainActor static var first: String {
             for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
                 for window in scene.windows {
-                    if let found = responder(in: window) { return "\(type(of: found)) key=\(window.isKeyWindow)" }
+                    if let found = responder(in: window) {
+                        let item = scene.focusSystem?.focusedItem.map { "\(type(of: $0))" } ?? "nil"
+                        return "\(type(of: found)) system=\(scene.focusSystem != nil) item=\(item)"
+                    }
                 }
             }
             return "none"
@@ -71,7 +75,10 @@
                 (UITextField.textDidBeginEditingNotification, "field on"),
                 (UITextField.textDidEndEditingNotification, "field off"),
             ] {
-                center.addObserver(forName: name, object: nil, queue: nil) { _ in log(what) }
+                center.addObserver(forName: name, object: nil, queue: nil) { _ in
+                    if what == "field on" { fieldOn = true }
+                    log(what)
+                }
             }
         }
     }

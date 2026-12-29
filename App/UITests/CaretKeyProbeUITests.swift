@@ -7,21 +7,18 @@ final class CaretKeyProbeUITests: UITestCase {
         continueAfterFailure = true
         var kept: [String: Int] = [:]
         for number in 0..<24 {
-            let way = ["lasting", "lasting, F19 first", "woken"][number % 3]
-            let screen = number % 6 < 3 ? "gameCaretTabLong" : "gameCaretTab"
+            let way = ["always", "once", "until", "late"][number % 4]
+            let screen = "gameCaretTab"
             let path = NSTemporaryDirectory() + "keyprobe-\(number).txt"
             let app = launch(
-                ["-uiTestScreen", screen, "-keyProbe", path] + (way == "woken" ? [] : Self.lastingKeyboard))
+                ["-uiTestScreen", screen, "-keyProbe", path, "-keyboardMode", way] + Self.lastingKeyboard)
             let field = app.textFields["Command"]
             guard field.waitForExistence(timeout: 30) else {
                 XCTContext.runActivity(named: "KEYPROBE \(number) no field") { _ in }
                 continue
             }
             field.tap()
-            if way == "lasting, F19 first" {
-                app.typeKey(XCUIKeyboardKey.F19, modifierFlags: .control)
-                Thread.sleep(forTimeInterval: 0.5)
-            }
+            Thread.sleep(forTimeInterval: 1)
             app.pressKey(.tab)
             var looks: [String] = []
             for _ in 0..<6 {
@@ -33,6 +30,6 @@ final class CaretKeyProbeUITests: UITestCase {
             if looks.last == "F" { kept[way + " " + screen, default: 0] += 1 }
             XCTContext.runActivity(named: "KEYPROBE \(number) \(way) \(screen) field \(looks.joined()): \(log)") { _ in }
         }
-        XCTFail("KEYPROBE total: the field kept the keys \(kept) of 4 each")
+        XCTFail("KEYPROBE total: the field kept the keys \(kept) of 6 each")
     }
 }
