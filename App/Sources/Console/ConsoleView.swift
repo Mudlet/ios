@@ -631,7 +631,7 @@ struct ConsoleView: View {
     /// is still giving the focus up is dropped.
     private func focusCaret() async -> Bool? {
         let way = KeyProbe.way
-        if way.hasPrefix("once") || way == "fresh" { cover.typing?.resignFirstResponder() }
+        if ["once", "fresh", "behindOnce", "behindKept"].contains(way) { cover.typing?.resignFirstResponder() }
         KeyProbe.log("before \(KeyProbe.first)")
         if way == "responder" { KeyProbe.log("became \(KeyProbe.catcher?.becomeFirstResponder() ?? false)") }
         for _ in 0..<10 {
@@ -1172,7 +1172,8 @@ private struct CaretWay: ViewModifier {
 
     func body(content: Content) -> some View {
         switch KeyProbe.way {
-        case "onceKept": content.focusable().focused(focused)
+        case "behindOnce": content.background { Color.clear.focusable(caret).focused(focused) }
+        case "behindKept": content.background { Color.clear.focusable().focused(focused) }
         case "fresh", "freshMain":
             content.overlay {
                 if caret { Color.clear.contentShape(.rect).focusable().focused(focused) }

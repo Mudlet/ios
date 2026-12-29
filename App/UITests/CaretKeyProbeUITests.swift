@@ -6,12 +6,14 @@ final class CaretKeyProbeUITests: UITestCase {
     func testTheFirstTab() throws {
         continueAfterFailure = true
         var kept: [String: Int] = [:]
-        for number in 0..<18 {
-            let way = ["main", "once", "onceKept", "fresh", "freshMain", "responder"][number % 6]
+        for number in 0..<21 {
+            let way = ["once", "fresh", "behindOnce", "behindKept", "freshMain", "responder", "main"][number % 7]
+            let dump = ["none", "store", "debugger"][number / 7]
             let screen = "gameCaretTab"
             let path = NSTemporaryDirectory() + "keyprobe-\(number).txt"
             let app = launch(
-                ["-uiTestScreen", screen, "-keyProbe", path, "-keyboardMode", "once", "-caretWay", way, "-UIFocusLoggingEnabled", "YES"] + Self.lastingKeyboard)
+                ["-uiTestScreen", screen, "-keyProbe", path, "-keyboardMode", "once", "-caretWay", way, "-focusDump", dump]
+                    + (dump == "store" ? ["-UIFocusLoggingEnabled", "YES"] : []) + Self.lastingKeyboard)
             let field = app.textFields["Command"]
             guard field.waitForExistence(timeout: 30) else {
                 XCTContext.runActivity(named: "KEYPROBE \(number) no field") { _ in }
@@ -24,6 +26,10 @@ final class CaretKeyProbeUITests: UITestCase {
             app.pressKey(.upArrow)
             var looks: [String] = []
             for _ in 0..<6 {
+                guard app.state == .runningForeground else {
+                    looks.append("X")
+                    continue
+                }
                 let has = NSPredicate(format: "hasKeyboardFocus == true").evaluate(with: field)
                 looks.append(has ? "F" : "-")
                 Thread.sleep(forTimeInterval: 0.7)

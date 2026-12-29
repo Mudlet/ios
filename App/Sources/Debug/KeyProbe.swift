@@ -26,7 +26,13 @@
 
         /// What UIKit's focus has to say of itself
         @MainActor static func status() {
-            log("status \(UIFocusDebugger.status())")
+            let dump = UserDefaults.standard.string(forKey: "focusDump") ?? "none"
+            if dump == "debugger" {
+                log("asking the debugger")
+                log("status \(UIFocusDebugger.status())")
+            }
+            guard dump == "store" else { return }
+            log("asking the store")
             guard let store = try? OSLogStore(scope: .currentProcessIdentifier),
                 let entries = try? store.getEntries(at: store.position(date: Date(timeIntervalSinceNow: -4)))
             else { return log("no store") }
