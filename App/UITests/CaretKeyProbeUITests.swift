@@ -6,8 +6,8 @@ final class CaretKeyProbeUITests: UITestCase {
     func testTheFirstTab() throws {
         continueAfterFailure = true
         var kept: [String: Int] = [:]
-        for number in 0..<24 {
-            let way = ["wait", "toggle", "window", "default", "item", "itemLeaf", "order", "orderLate"][number % 8]
+        for number in 0..<18 {
+            let way = ["bridge", "bridgeRequest", "bridgeWait", "plain", "hosting", "bridgeItem"][number % 6]
             let screen = "gameCaretTab"
             let path = NSTemporaryDirectory() + "keyprobe-\(number).txt"
             let app = launch(

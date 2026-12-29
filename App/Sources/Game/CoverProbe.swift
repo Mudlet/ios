@@ -7,7 +7,7 @@ import UIKit
 /// menu's keys would act on the game behind it. UIKit tells no one of a presentation, so this asks it at the time.
 @MainActor
 final class CoverProbe {
-    fileprivate weak var view: UIView?
+    weak var view: UIView?
 
     /// False while the probe is in no window yet, as nothing is presented over a screen not shown
     var covered: Bool {

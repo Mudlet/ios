@@ -631,21 +631,25 @@ struct ConsoleView: View {
     /// is still giving the focus up is dropped.
     private func focusCaret() async -> Bool? {
         let way = KeyProbe.way
-        if way.hasPrefix("order") {
-            caretFocused = true
-            if way == "orderLate" { try? await Task.sleep(for: .milliseconds(50)) }
-        }
-        cover.typing?.resignFirstResponder()
         KeyProbe.log("before \(KeyProbe.first)")
-        if way == "wait" { try? await Task.sleep(for: .milliseconds(400)) }
+        switch way {
+        case "bridge", "bridgeRequest", "bridgeItem", "bridgeWait":
+            let bridge = KeyProbe.bridge(in: cover.view, focusable: true)
+            KeyProbe.log("bridge \(bridge?.becomeFirstResponder() as Any) \(KeyProbe.first)")
+            if way == "bridgeRequest" { KeyProbe.updateFocus(to: bridge) }
+            if way == "bridgeWait" { try? await Task.sleep(for: .milliseconds(300)) }
+        case "plain":
+            let bridge = KeyProbe.bridge(in: cover.view, focusable: false)
+            KeyProbe.log("plain \(bridge?.becomeFirstResponder() as Any) \(KeyProbe.first)")
+        case "hosting":
+            let host = KeyProbe.hosting(cover.view)
+            KeyProbe.log("hosting \(host.map { "\(type(of: $0))" } ?? "none") \(host?.becomeFirstResponder() as Any)")
+        default: cover.typing?.resignFirstResponder()
+        }
+        KeyProbe.log("after \(KeyProbe.first)")
         for round in 0..<10 {
-            if way == "toggle", round > 0 {
-                caretFocused = false
-                try? await Task.sleep(for: .milliseconds(50))
-            }
             caretFocused = true
-            if way == "window" || way == "default" { KeyProbe.updateFocus(to: nil) }
-            if way.hasPrefix("item") {
+            if way == "bridgeItem" {
                 try? await Task.sleep(for: .milliseconds(20))
                 KeyProbe.updateFocus(to: KeyProbe.items(size: consoleSize, log: round == 0).last)
             }

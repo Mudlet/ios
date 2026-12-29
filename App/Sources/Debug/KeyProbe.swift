@@ -55,6 +55,33 @@
             return found
         }
 
+        /// Takes the keys by UIKit alone, from where SwiftUI's request may have the focus go on
+        final class Bridge: UIView {
+            var focusable = true
+            override var canBecomeFirstResponder: Bool { true }
+            override var canBecomeFocused: Bool { focusable }
+            override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+                log("bridge press \(presses.map { $0.key?.keyCode.rawValue ?? -1 })")
+                super.pressesBegan(presses, with: event)
+            }
+        }
+
+        @MainActor static func bridge(in view: UIView?, focusable: Bool) -> Bridge? {
+            guard let view else { return nil }
+            view.isUserInteractionEnabled = true
+            let bridge = view.subviews.compactMap { $0 as? Bridge }.first ?? Bridge(frame: view.bounds)
+            bridge.focusable = focusable
+            if bridge.superview == nil { view.addSubview(bridge) }
+            return bridge
+        }
+
+        /// The nearest view above `view` that says it can have the keys
+        @MainActor static func hosting(_ view: UIView?) -> UIView? {
+            var next = view?.superview
+            while let now = next, !now.canBecomeFirstResponder { next = now.superview }
+            return next
+        }
+
         /// Who has the keys as UIKit sees it
         @MainActor static var first: String {
             for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
