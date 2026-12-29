@@ -1,4 +1,5 @@
 #if DEBUG
+    import SwiftUI
     import UIKit
 
     enum StopProbe {
@@ -15,6 +16,24 @@
             else { return }
             method_exchangeImplementations(old, new)
             log("start")
+        }
+    }
+
+    /// A form with a switch, and nothing of the app's
+    struct BareToggle: View {
+        @State private var on = false
+
+        var body: some View {
+            let _ = StopProbe.log("body \(on)")
+            NavigationStack {
+                Form {
+                    Toggle(isOn: Binding(get: { on }, set: { StopProbe.log("set \($0)"); on = $0 })) {
+                        Text(verbatim: "Bare switch")
+                    }
+                }
+                .navigationTitle(Text(verbatim: "Bare"))
+                .navigationBarTitleDisplayMode(.inline)
+            }
         }
     }
 

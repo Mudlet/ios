@@ -1,13 +1,17 @@
 import XCTest
 
 final class StopProbeUITests: UITestCase {
-    @MainActor private func run(_ how: String, every: Int, audits: Bool, times: Int) throws {
-        let app = launch(["-stopProbe", "YES", "-stopProbeEvery", String(every)])
-        app.tapUncovered(listedGame(app, "Abandoned Realms"))
-        XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
-        app.buttons["Game"].tap()
-        app.buttons["Game options"].tap()
-        let stop = app.switches.matching(NSPredicate(format: "label BEGINSWITH 'Emergency stop'")).firstMatch
+    @MainActor private func run(_ how: String, every: Int, audits: Bool, times: Int, bare: Bool = false) throws {
+        let app = launch(
+            ["-stopProbe", "YES", "-stopProbeEvery", String(every)] + (bare ? ["-uiTestScreen", "bareToggle"] : []))
+        if !bare {
+            app.tapUncovered(listedGame(app, "Abandoned Realms"))
+            XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
+            app.buttons["Game"].tap()
+            app.buttons["Game options"].tap()
+        }
+        let stop = app.switches.matching(
+            NSPredicate(format: "label BEGINSWITH %@", bare ? "Bare switch" : "Emergency stop")).firstMatch
         XCTAssertTrue(stop.waitForExistence(timeout: 10))
         var lost = 0
         for k in 0..<times {
@@ -32,6 +36,16 @@ final class StopProbeUITests: UITestCase {
         try run("lag every 150 ms", every: 150, audits: false, times: 40)
         try run("still", every: 0, audits: false, times: 60)
         try run("still, audited", every: 0, audits: true, times: 45)
+        XCTFail("the end: read the log")
+    }
+    @MainActor func testABareSwitchsTaps() throws {
+        continueAfterFailure = true
+        try run("bare, audited", every: 0, audits: true, times: 100, bare: true)
+        XCTFail("the end: read the log")
+    }
+    @MainActor func testTheStopsTapsAudited() throws {
+        continueAfterFailure = true
+        try run("app, audited", every: 0, audits: true, times: 100)
         XCTFail("the end: read the log")
     }
 }
