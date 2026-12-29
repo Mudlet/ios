@@ -350,18 +350,24 @@ private final class HostedConsole {
 @MainActor
 @Suite(.serialized)
 struct ConsoleFollowTests {
-    // A height guessed for the lines not laid out puts the text's end, which the console scrolls to, where it is not
-    @Test func aBurstsHeightIsNotGuessed() async throws {
+    // Lines longer than the console is wide, more than are drawn with the newest in view: how high the others are is
+    // guessed, and wrongly for these, but neither where the text ends nor how high it is once all have been drawn
+    @Test(arguments: [1, 3]) func aBurstEndsWhereItDoesOnceItsLinesAreDrawn(bursts: Int) async throws {
         // Tall enough to show every line, so each is laid out
-        let tall = try await HostedConsole(height: 5000)
+        let tall = try await HostedConsole(height: 10_000)
         defer { tall.close() }
-        tall.burst()
+        for _ in 0..<bursts { tall.burst() }
         let height = try await tall.settled().contentSize.height
         let console = try await HostedConsole()
         defer { console.close() }
-        console.burst()
+        for _ in 0..<bursts { console.burst() }
+        #expect(abs(try await console.belowTheView()) < 1)
+        let top = try #require(try await topSettled(console))
+        _ = try await console.pageUpToStart()
         let measured = try await console.settled().contentSize.height
         #expect(abs(measured - height) < 2, "\(measured), and \(height) with every line laid out")
+        try await console.scrollUp(by: -console.belowTheView())
+        #expect(try await topSettled(console) == top)
     }
 
     @Test(arguments: [0, 60, 150])
