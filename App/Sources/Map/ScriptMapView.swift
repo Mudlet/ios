@@ -82,6 +82,8 @@ struct ScriptMapView: View {
                     Image(systemName: controls ? "xmark.circle.fill" : "slider.horizontal.3")
                 }
                 .labelStyle(.iconOnly)
+                // As large as the circle takes
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .frame(width: 32, height: 32)
                 .background(.regularMaterial, in: Circle())
                 .frame(width: 44, height: 44)

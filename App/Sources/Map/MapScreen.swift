@@ -53,6 +53,8 @@ struct MapScreen: View {
                 // the first of them would cut off
                 if !voiceOver { goToFound() }
             }
+            // The bars over the map and those on it stop growing where they would leave less than half of it in sight
+            .modifier(PhoneBarTextSize())
             if transfers {
                 MapTransfers(model: model)
             }
@@ -104,6 +106,8 @@ struct MapScreen: View {
                 }
                 if let info = model.frame?.info, !info.lines.isEmpty {
                     MapInfoBox(info: info)
+                        // Over the map, of which it hides least on one line
+                        .modifier(PhoneBarTextSize(largest: .xxxLarge))
                         .allowsHitTesting(false)
                         .accessibilitySortPriority(1)
                         .frame(maxWidth: .infinity)
@@ -192,7 +196,7 @@ private struct MapSearchBar: View {
     @State private var cover = CoverProbe()
 
     var body: some View {
-        // At the accessibility sizes the buttons go under the field, which they would crush beside it
+        // At the accessibility sizes the buttons go in a row under the field, which they would crush beside it
         let layout =
             dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
@@ -219,43 +223,9 @@ private struct MapSearchBar: View {
                 guard !wanted.isEmpty else { return }
                 if model.run({ () throws(EngineRefusal) in try model.rooms.find(wanted) }) { onFound() }
             }
-            ControlGroup {
-                Button {
-                    zoom(in: false)
-                } label: {
-                    Label {
-                        Text(.mapZoomOut)
-                    } icon: {
-                        Image(systemName: "minus.magnifyingglass")
-                    }
-                }
-                .keyboardShortcut("-", modifiers: .command)
-                Button {
-                    zoom(in: true)
-                } label: {
-                    Label {
-                        Text(.mapZoomIn)
-                    } icon: {
-                        Image(systemName: "plus.magnifyingglass")
-                    }
-                }
-                .keyboardShortcut("=", modifiers: .command)
-            }
-            .labelStyle(.iconOnly)
-            .fixedSize()
-            .disabled(model.frame == nil)
-            Toggle(isOn: editing) {
-                Label {
-                    Text(.mapEdit)
-                } icon: {
-                    Image(systemName: "pencil")
-                }
-            }
-            .toggleStyle(.iconTarget)
-            .disabled(model.frame == nil)
-            if files {
-                MapFilesMenu(model: model)
-            }
+            // Larger, the symbols of a row are wider than a narrow pane on an iPad
+            HStack { buttons }
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         }
         .padding(8)
         // The map under it is black in the light appearance too, where its dark icons would not show; as the rooms found
@@ -280,6 +250,46 @@ private struct MapSearchBar: View {
             .frame(width: 0, height: 0)
             .opacity(0)
             .accessibilityHidden(true)
+        }
+    }
+
+    @ViewBuilder private var buttons: some View {
+        ControlGroup {
+            Button {
+                zoom(in: false)
+            } label: {
+                Label {
+                    Text(.mapZoomOut)
+                } icon: {
+                    Image(systemName: "minus.magnifyingglass")
+                }
+            }
+            .keyboardShortcut("-", modifiers: .command)
+            Button {
+                zoom(in: true)
+            } label: {
+                Label {
+                    Text(.mapZoomIn)
+                } icon: {
+                    Image(systemName: "plus.magnifyingglass")
+                }
+            }
+            .keyboardShortcut("=", modifiers: .command)
+        }
+        .labelStyle(.iconOnly)
+        .fixedSize()
+        .disabled(model.frame == nil)
+        Toggle(isOn: editing) {
+            Label {
+                Text(.mapEdit)
+            } icon: {
+                Image(systemName: "pencil")
+            }
+        }
+        .toggleStyle(.iconTarget)
+        .disabled(model.frame == nil)
+        if files {
+            MapFilesMenu(model: model)
         }
     }
 
@@ -505,7 +515,7 @@ private struct MapBottom: View {
             }
             HStack(alignment: .bottom) {
                 if let view = model.mover.view, model.frame != nil {
-                    MapPlaceBar(model: model, view: view)
+                    MapPlaceBar(model: model, view: view, overMap: true)
                 }
                 Spacer(minLength: 0)
                 if model.mover.view != nil, model.frame != nil, !model.mover.following {
@@ -525,6 +535,7 @@ private struct MapBottom: View {
                     .keyboardShortcut("l", modifiers: .command)
                 }
             }
+            .modifier(PhoneBarTextSize())
             if showsRoom, let room = model.rooms.room {
                 RoomCard(room: room, model: model)
                     .frame(maxHeight: maxCardHeight)
@@ -568,12 +579,24 @@ struct MapPlaceBar: View {
     let model: AppMapModel
     let view: MapViewInfo
 
+    /// Whether it is over the map, of which two rows hide twice as much
+    var overMap = false
+    @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.verticalSizeClass) private var height
+
     var body: some View {
         let above = view.levels.first { $0 > view.level }
         let below = view.levels.last { $0 < view.level }
         ViewThatFits(in: .horizontal) {
             HStack {
                 area; levels(above: above, below: below)
+            }
+            // On a phone a little smaller there before two rows
+            if overMap && (width == .compact || height == .compact) {
+                HStack {
+                    area; levels(above: above, below: below)
+                }
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             }
             VStack(alignment: .leading) {
                 area; levels(above: above, below: below)
