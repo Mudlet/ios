@@ -53,6 +53,7 @@ final class PadConditions {
         /// By UIKit's private call, which is why no release build has it, and again and again, as a key XCTest types
         /// takes the keyboard away
         static func setKeyboardForUITests() {
+            KeyProbe.start()
             guard keepsKeyboard || UserDefaults.standard.bool(forKey: "resetForUITests") else { return }
             let path = "/System/Library/PrivateFrameworks/GraphicsServices.framework/GraphicsServices"
             guard let library = dlopen(path, RTLD_NOW),
