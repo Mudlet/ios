@@ -66,6 +66,20 @@ private struct BoundKeysHost: UIViewControllerRepresentable {
     }
 }
 
+/// Tells a key command's repeats from its presses, as UIKit does not
+struct KeyRepeats {
+    private var last: (released: Int?, at: ContinuousClock.Instant)?
+
+    /// Whether a command called at `now` repeats the call before it, with `released` keys let go of so far, nil where
+    /// none can be seen: then none does. A key let go of in another app is not counted, so none repeats a call long
+    /// before it.
+    mutating func isRepeat(released: Int?, at now: ContinuousClock.Instant) -> Bool {
+        defer { last = (released, now) }
+        guard let last, released != nil else { return false }
+        return released == last.released && now - last.at < .seconds(3)
+    }
+}
+
 private final class BoundKeysController: UIViewController {
     let hosted: UIHostingController<AnyView>
     var onPress: (BoundKeyCommand) -> Void = { _ in }
@@ -82,6 +96,7 @@ private final class BoundKeysController: UIViewController {
         }
     }
     private var caretKeys: [UIKeyCommand] = []
+    private var caretRepeats = KeyRepeats()
 
     init(content: AnyView) {
         hosted = UIHostingController(rootView: content)
@@ -113,6 +128,10 @@ private final class BoundKeysController: UIViewController {
     }
 
     @objc private func pressCaret(_ sender: UIKeyCommand) {
+        // Before iOS 26 a key command always repeats
+        if #unavailable(iOS 26.0), caretRepeats.isRepeat(released: PadConditions.shared.keysReleased, at: .now) {
+            return
+        }
         onCaretKey()
     }
 
@@ -134,6 +153,9 @@ private final class BoundKeysController: UIViewController {
                 action: #selector(BoundKeysController.pressCaret(_:)), input: way.0, modifierFlags: way.1)
             // Else the text field's Tab, or Tab's completion, beats it
             key.wantsPriorityOverSystemBehavior = true
+            // A repeat would take the keys back again, and a short press repeats too while the app is too slow to see
+            // the key let go of
+            if #available(iOS 26.0, *) { key.repeatBehavior = .nonRepeatable }
             return key
         }
     }

@@ -15,6 +15,8 @@ final class PadConditions {
     /// How many times a hardware keyboard's keys went down or up, whatever has the focus. Not observed: each key would
     /// make a view that reads it again
     @ObservationIgnored private(set) var keysPressed = 0
+    /// How many of those were a key let go of; nil until there was one of either, as Game Controller may see none
+    @ObservationIgnored private(set) var keysReleased: Int?
 
     /// Whether a game opened is typed in at once, and a question over it reached by the arrows. As
     /// `hardwareKeyboard`, but in a UI test only with the keyboard it asked for: the simulator reports the Mac's while it
@@ -78,8 +80,11 @@ final class PadConditions {
 
     private func followKeys() {
         // On the main queue, its default
-        GCKeyboard.coalesced?.keyboardInput?.keyChangedHandler = { _, _, _, _ in
-            MainActor.assumeIsolated { PadConditions.shared.keysPressed += 1 }
+        GCKeyboard.coalesced?.keyboardInput?.keyChangedHandler = { _, _, _, down in
+            MainActor.assumeIsolated {
+                PadConditions.shared.keysPressed += 1
+                PadConditions.shared.keysReleased = (PadConditions.shared.keysReleased ?? 0) + (down ? 0 : 1)
+            }
         }
     }
 
