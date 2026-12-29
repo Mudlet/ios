@@ -114,6 +114,24 @@ final class GameTourUITests: XCTestCase {
         app.buttons["Next"].tap()
         XCTAssertTrue(app.staticTexts[titles[1]].waitForExistence(timeout: 10))
         try check(app, named: "tour-largest-text")
+        // The next step's words are taller than the card, and the down arrow brings the last of them, the up arrow the
+        // title back. An iPad's card may have room for them all
+        guard UIDevice.current.userInterfaceIdiom == .phone else { return }
+        app.buttons["Next"].tap()
+        XCTAssertTrue(app.staticTexts[titles[2]].waitForExistence(timeout: 10))
+        let next = app.buttons["Next"]
+        let progress = app.staticTexts["Step 3 of 6"]
+        XCTAssertGreaterThan(progress.frame.maxY, next.frame.minY)
+        for _ in 0..<12 where progress.frame.maxY > next.frame.minY {
+            app.pressKey(.downArrow)
+            sleep(1)
+        }
+        XCTAssertLessThanOrEqual(progress.frame.maxY, next.frame.minY)
+        for _ in 0..<12 where app.staticTexts[titles[2]].frame.minY < card(app).frame.minY {
+            app.pressKey(.upArrow)
+            sleep(1)
+        }
+        XCTAssertGreaterThanOrEqual(app.staticTexts[titles[2]].frame.minY, card(app).frame.minY)
     }
 
     @MainActor
