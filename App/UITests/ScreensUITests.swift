@@ -106,6 +106,31 @@ final class ScreensUITests: UITestCase {
             XCTWaiter().wait(for: [back], timeout: 5), .completed, "the field holds \(field.value ?? "nothing")")
     }
 
+    // One press, however long: iOS also repeats a short one while the app is too slow to see it end
+    @MainActor
+    func testTheCaretKeyHeldGoesToTheTextOrBackOnce() throws {
+        let app = launch(["-uiTestScreen", "gameCaretTab"])
+        let field = app.textFields["Command"]
+        XCTAssertTrue(field.waitForExistence(timeout: 30))
+        field.tap()
+        // Of several lengths, as a key that repeats an even number of times ends in the text too
+        for seconds in [0.7, 0.8, 0.9, 1.0, 1.1, 1.2] {
+            app.holdKey(.tab, for: seconds)
+            // Past the last repeat and what the focus takes
+            Thread.sleep(forTimeInterval: 1.5)
+            XCTAssertFalse(hasKeys(field), "held for \(seconds) s, the text has the keys")
+            app.holdKey(.tab, for: seconds)
+            Thread.sleep(forTimeInterval: 1.5)
+            XCTAssertTrue(hasKeys(field), "held for \(seconds) s again, the input line has the keys")
+            if !hasKeys(field) { field.tap() }
+        }
+    }
+
+    @MainActor
+    private func hasKeys(_ field: XCUIElement) -> Bool {
+        NSPredicate(format: "hasKeyboardFocus == true").evaluate(with: field)
+    }
+
     // The first lines of a long game are not drawn while the newest show
     @MainActor
     func testTheCaretGoesToTheFirstLineOfALongGameAndBack() throws {
