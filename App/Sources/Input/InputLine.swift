@@ -86,6 +86,7 @@ struct InputLine: View {
     @State private var secret = ""
     @State private var secretField = FieldOfLine()
     @State private var noCompletion = false
+    @Environment(\.dynamicTypeSize) private var textSize
     /// While a line kept once sent is still to be selected in the field
     @State private var selectingKept: (line: String, task: Task<Void, Never>)?
     /// The selection asked for with the focus: a field puts its cursor at the text's end as the focus comes to it
@@ -105,6 +106,9 @@ struct InputLine: View {
                 commandField
             }
         }
+        // As tall as it is: a least height alone lets a screen short of room squeeze it to that, and what it draws
+        // then goes over the text above it and under the keyboard
+        .fixedSize(horizontal: false, vertical: true)
         .onChange(of: hiddenInput) { wasHidden, hidden in
             let hadFocus = wasHidden ? secretFocused : focused
             if !hidden { secret = "" }
@@ -170,13 +174,20 @@ struct InputLine: View {
         FieldAndButtonsLayout(spacing: 4) {
             field
                 .frame(minHeight: 44)
-            HStack(spacing: 4) {
+            // Large, the row has no room for the note beside its buttons
+            let layout =
+                textSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 0)) : AnyLayout(HStackLayout(spacing: 4))
+            layout {
                 if noCompletion {
                     Text(.inputNoCompletion)
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 }
-                lineButtons
+                // Larger than this, the symbols do not fit their places in a row of six
+                HStack(spacing: 4) { lineButtons }
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             }
         }
         .buttonStyle(.borderless)

@@ -183,7 +183,7 @@ extension ScreenChecksTests {
     }
 
     /// How bright what the window shows in area is on average, from 0, black, to 1
-    private static func brightness(of window: UIWindow, in area: CGRect) throws -> Double {
+    static func brightness(of window: UIWindow, in area: CGRect) throws -> Double {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         let image = UIGraphicsImageRenderer(bounds: area, format: format).image { _ in

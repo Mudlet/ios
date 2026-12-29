@@ -1541,17 +1541,19 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   by itself, with Stop and Reconnect now, until no attempt follows a failed one within `ConnectionWatch.retryWait` or
   one comes with "Reconnect automatically" off; an `error: …` shows the engine's reason with Try again. Stop is the
   player's Disconnect, which the game screen's menu names "Stop connecting to …" while a connect is under way, as
-  Android's does. Connecting, or the player's own action, takes the banner away, except for an attempt taken for
-  Mudlet's own while it reconnects or retries (a script's `connect()` looks the same). VoiceOver goes to the banner's
-  words as it shows, with its buttons next, each naming the game. Any other move to a new state is said with the game's
-  name, "Aardwolf: Connected" (`GameSwitcherText.connectionAnnouncement`), as Android's game screen says it; a change of
-  where to or why alone is not. A switch to a game from another, by the switcher, the title, a key or a close, says its
-  name and state (`GameSession.appeared`, `switchedTo` set by `RootView`), as Android's does; a game opened from the
-  list does not. A game behind the one shown that asks for the player, by a script's `alert()` or the game's bell, has
-  VoiceOver say "New activity in Aardwolf" once until it is seen (`GameSession.saysAloud`), as Android's
-  `ProfileSession` does. While the game is not connected and nothing is wrong, after the player's Disconnect or an Open
-  offline, its address and Connect are in the banner's place (`NotConnectedBar`, `AppEngine.connectAgain`): Android has
-  Connect in its title bar where that is wide enough, which a phone's here is not.
+  Android's does. On a phone its text stops growing at the first accessibility size, and scrolls where the keyboard and
+  the input line leave it less room than its words need; the game's text gives it its own room first. Connecting, or the
+  player's own action, takes the banner away, except for an attempt taken for Mudlet's own while it reconnects or
+  retries (a script's `connect()` looks the same). VoiceOver goes to the banner's words as it shows, with its buttons
+  next, each naming the game. Any other move to a new state is said with the game's name, "Aardwolf: Connected"
+  (`GameSwitcherText.connectionAnnouncement`), as Android's game screen says it; a change of where to or why alone is
+  not. A switch to a game from another, by the switcher, the title, a key or a close, says its name and state
+  (`GameSession.appeared`, `switchedTo` set by `RootView`), as Android's does; a game opened from the list does not. A
+  game behind the one shown that asks for the player, by a script's `alert()` or the game's bell, has VoiceOver say "New
+  activity in Aardwolf" once until it is seen (`GameSession.saysAloud`), as Android's `ProfileSession` does. While the
+  game is not connected and nothing is wrong, after the player's Disconnect or an Open offline, its address and Connect
+  are in the banner's place (`NotConnectedBar`, `AppEngine.connectAgain`): Android has Connect in its title bar where
+  that is wide enough, which a phone's here is not.
 - The game's offer of its secure port (`IFrontend.secureOffer`) is asked in the app's own words: "Connect securely" and
   "No, don't ask again" answer it as desktop Mudlet's question does (`IEngine.answerSecureOffer`); "Not now" answers
   neither, and the game asks again with its next offer. A certificate a secure connection was refused for
