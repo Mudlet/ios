@@ -196,6 +196,16 @@ struct InputLine: View {
         .frame(minHeight: 44)
     }
 
+    private static let probed: UITextContentType? =
+        switch UserDefaults.standard.string(forKey: "probeContent") {
+        case "dateTime": .dateTime
+        case "url": .URL
+        case "code": .oneTimeCode
+        case "job": .jobTitle
+        case "flight": .flightNumber
+        default: nil
+        }
+
     private var field: some View {
         let suggestion = shownGhost
         let towardsGhost: KeyEquivalent = lineDirection == .rightToLeft ? .leftArrow : .rightArrow
@@ -207,6 +217,7 @@ struct InputLine: View {
         .focused($focused)
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
+        .textContentType(Self.probed)
         .submitLabel(.send)
         .onSubmit(submit)
         .returnKeepsFocus(focused, line: typed.field, perform: submit)

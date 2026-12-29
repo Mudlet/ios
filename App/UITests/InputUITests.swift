@@ -238,6 +238,29 @@ final class InputUITests: UITestCase {
         XCTAssertTrue(app.keyboards.firstMatch.exists, "the keyboard is up")
     }
 
+    @MainActor
+    func testProbeWhatTheKeyboardOffers() throws {
+        for content in ["none", "dateTime", "url", "code", "job", "flight"] {
+            let app = openGame(["-probeContent", content])
+            logIn(app)
+            screenshot(app, named: "offers \(content) before")
+            app.textFields["Command"].typeText("sudo\n")
+            let password = app.secureTextFields["Password"]
+            XCTAssertTrue(password.waitForExistence(timeout: 10))
+            Thread.sleep(forTimeInterval: 1)
+            password.typeText("secret\n")
+            XCTAssertTrue(app.staticTexts["Password accepted."].waitForExistence(timeout: 10))
+            Thread.sleep(forTimeInterval: 2)
+            screenshot(app, named: "offers \(content) after")
+            let names = app.keyboards.buttons.allElementsBoundByIndex.map(\.label)
+            XCTContext.runActivity(named: "OFFERS \(content) \(names)") { _ in }
+            app.textFields["Command"].typeText("lo")
+            Thread.sleep(forTimeInterval: 1)
+            screenshot(app, named: "offers \(content) typing")
+        }
+        XCTFail("OFFERS done")
+    }
+
     // Return ends a field's editing: the line keeps the focus to take the next command
     @MainActor
     func testReturnLeavesTheCommandLineFocused() throws {
