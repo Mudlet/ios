@@ -65,9 +65,17 @@ final class PadConditions {
                 attach(false, 0)
                 return
             }
+            let mode = UserDefaults.standard.string(forKey: "keyboardMode") ?? "always"
+            KeyProbe.log("mode \(mode)")
             Task {
+                if mode == "once" { attach(true, 0) }
                 while !Task.isCancelled {
-                    attach(true, 0)
+                    switch mode {
+                    case "always": attach(true, 0)
+                    case "until": if !KeyProbe.fieldOn { attach(true, 0) }
+                    case "late": if KeyProbe.fieldOn { attach(true, 0) }
+                    default: if GCKeyboard.coalesced == nil { KeyProbe.log("no keyboard") }
+                    }
                     try? await Task.sleep(for: .milliseconds(200))
                 }
             }
