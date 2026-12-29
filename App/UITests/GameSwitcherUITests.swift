@@ -244,8 +244,12 @@ final class GameSwitcherUITests: UITestCase {
         app.pressKey(.escape)
         XCTAssertTrue(switcher(app).waitForNonExistence(timeout: 5))
         password.typeText("ret")
-        // Read as a dot for each letter
-        XCTAssertEqual((password.value as? String)?.count, 6)
+        // Read as a dot for each letter, the last of which may still be on its way to the field
+        let whole = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value MATCHES %@", ".{6}"), object: password)
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [whole], timeout: 20), .completed,
+            "\((password.value as? String)?.count ?? 0) letters of 6")
     }
 
     @MainActor
