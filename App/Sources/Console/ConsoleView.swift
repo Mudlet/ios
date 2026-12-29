@@ -191,7 +191,11 @@ struct ConsoleView: View {
             // the keys, which would reach nothing here, go back to the input line. A task of the caret's, so one that
             // ends is cancelled, rather than one that would read the caret as it was.
             .task(id: caret) {
-                guard caret, !caretLines.isEmpty, await focusCaret() == false else { return }
+                KeyProbe.log("task caret=\(caret) lines=\(caretLines.count)")
+                guard caret, !caretLines.isEmpty else { return }
+                let came = await focusCaret()
+                KeyProbe.log("focusCaret -> \(String(describing: came))")
+                guard came == false else { return }
                 onCaretLeft("")
             }
             .onChange(of: CaretPlace(line: caretLine, isMoved: caretAt != nil)) { was, now in
@@ -208,6 +212,7 @@ struct ConsoleView: View {
             // The oldest lines went, which may have the space they leave show
             .onChange(of: shown.lines.first?.id) { settle() }
             .onChange(of: caretFocused) { wasFocused, focused in
+                KeyProbe.log("caretFocused \(focused) menu=\(caretMenu) first=\(KeyProbe.first)")
                 // The line's menu takes the focus while it shows
                 if caret && wasFocused && !focused && !caretMenu { onCaretLeft(nil) }
             }
@@ -629,6 +634,7 @@ struct ConsoleView: View {
         for _ in 0..<10 {
             caretFocused = true
             guard (try? await Task.sleep(for: .milliseconds(100))) != nil, !caretMenu else { return nil }
+            KeyProbe.log("asked, has=\(caretFocused) first=\(KeyProbe.first)")
             if caretFocused { return true }
         }
         return false

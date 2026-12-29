@@ -19,6 +19,22 @@
             }
         }
 
+        /// Who has the keys as UIKit sees it
+        @MainActor static var first: String {
+            for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
+                for window in scene.windows {
+                    if let found = responder(in: window) { return "\(type(of: found)) key=\(window.isKeyWindow)" }
+                }
+            }
+            return "none"
+        }
+
+        @MainActor private static func responder(in view: UIView) -> UIView? {
+            if view.isFirstResponder { return view }
+            for child in view.subviews { if let found = responder(in: child) { return found } }
+            return nil
+        }
+
         @MainActor
         static func start() {
             guard let to = UserDefaults.standard.string(forKey: "keyProbe") else { return }
