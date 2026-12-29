@@ -80,13 +80,13 @@ final class KeysAbove {
             return true
         }
         if let name = names[key] { return commands.contains { $0.input == name && $0.held == held } }
-        // The number pad's Enter types a character of its own; a binding on what a key types with Shift, as "+", has
-        // that and not the key
+        // With Shift a letter's command is still the letter's, and another key's what it types, as "+"
+        let shifted = held.contains(.shift) && !key.character.isLetter
+        let character = shifted ? typed : String(key.character).lowercased()
+        // The number pad's Enter types a character of its own
+        let input = BoundKeyCommand.Input.character(character == "\u{3}" ? "\r" : character)
         let keypad = modifiers.contains(.numericPad)
-        let key = key.character == "\u{3}" ? "\r" : String(key.character).lowercased()
-        return commands.contains {
-            $0.keypad == keypad && $0.held == held && ($0.input == .character(key) || $0.input == .character(typed))
-        }
+        return commands.contains { $0.keypad == keypad && $0.input == input && $0.held == held }
     }
 
     // UIKit marks some of these as the number pad's wherever they are, and no binding on them is the number pad's

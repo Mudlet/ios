@@ -39,6 +39,8 @@ struct KeysAboveTests {
         #expect(!above.take("b", typing: "b", held: []))
         #expect(above.take("=", typing: "+", held: .shift))
         #expect(!above.take("=", typing: "=", held: []))
+        // On no key: the 1 with Shift types "!"
+        #expect(!Self.bound(KeyBinding(key: 0x31, modifiers: shift)).take("1", typing: "!", held: .shift))
     }
 
     @Test func aNumberPadsKeyAndTheSameKeyElsewhereAreTwo() {
