@@ -94,4 +94,39 @@ extension ScreenChecksTests {
             }
         }
     }
+
+    @Test(.takesKeyboardTurn) func aScriptsButtonsWaitForTheKeyboardToGoWithThePhoneOnItsSide() async throws {
+        let context = try ScreenHost.context()
+        context.game.buttonBars([
+            ButtonBar(id: 1, name: "moves", place: "top", buttons: [BarButton(id: 2, name: "kick rat")])
+        ])
+        // What is told of the keyboard is asked for first, as it listens from then
+        #expect(!PadConditions.shared.keyboardUp)
+        NotificationCenter.default.post(name: UIResponder.keyboardWillShowNotification, object: nil)
+        defer { NotificationCenter.default.post(name: UIResponder.keyboardWillHideNotification, object: nil) }
+        _ = try await ScreenHost.show(GameOverAKeyboardOnItsSide(context: context), .plain, ready: "Command") {
+            #expect(!$0.contains { $0.label == "kick rat" }, "the text's room is the button's")
+            NotificationCenter.default.post(name: UIResponder.keyboardWillHideNotification, object: nil)
+            let windows = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }
+            let window = try #require(windows.first)
+            try await until("the button is back") {
+                ScreenAudit.elements(in: window).contains { $0.label == "kick rat" }
+            }
+        }
+    }
+
+    @Test func theGamesLastLinesLeaveTheScriptsRowsTheirRoomWithThePhoneOnItsSide() async throws {
+        let context = try ScreenHost.context()
+        context.game.line("The wind moves the leaves.", runs: [], isPrompt: false, time: 0, lineId: 0)
+        for height in [UserInterfaceSizeClass.regular, .compact] {
+            let page = VStack {
+                Text(verbatim: "Page")
+                GameStrip(game: context.game, place: .overSearch) {}
+            }
+            .environment(\.verticalSizeClass, height)
+            let (elements, _) = try await ScreenHost.show(page, .plain, ready: "Page")
+            let strip = elements.contains { $0.label == String(localized: .scriptsBackToGame) }
+            #expect(strip == (height == .regular), "\(height)")
+        }
+    }
 }

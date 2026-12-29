@@ -5,7 +5,8 @@ import UIKit
 /// The game area with the profile's button bars around it (Android's ScriptButtonBars): rows above and below
 /// `content`, and strips at its sides, as ButtonBarLayout places them. `content` gets what the bars leave, so that
 /// Mudlet's main window is that, as the GUI's bars take their room from its main console. `fitted` is whether the game
-/// screen lays the area out fitted, which decides where a side or floating bar goes. A tap on a button sends
+/// screen lays the area out fitted, which decides where a side or floating bar goes. The rows wait for the keyboard to
+/// go on a phone on its side, where one is all the height it leaves the game's text. A tap on a button sends
 /// pressButton; the engine's next buttonBars shows what it did. `enabled` is false while no engine can be told. A
 /// command's keyboard shortcut is the engine's (IEngine.pressKey runs a key binding first, the command after), not a
 /// shortcut of the app's, which would take the key from a game's bindings.
@@ -15,6 +16,9 @@ struct ButtonBarsView<Content: View>: View {
     var enabled = true
     @ViewBuilder let content: () -> Content
     @ScaledMetric(relativeTo: .body) private var stripWidth = BarMetrics.maxStripWidth
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    private var rowsWait: Bool { verticalSizeClass == .compact && PadConditions.shared.keyboardUp }
 
     var body: some View {
         GeometryReader { proxy in
@@ -26,7 +30,7 @@ struct ButtonBarsView<Content: View>: View {
             let rowHeight = proxy.size.height * BarMetrics.maxRowShare
             let stripMax = min(stripWidth, max(BarMetrics.maxStripWidth, proxy.size.width * BarMetrics.maxStripShare))
             VStack(spacing: 0) {
-                if let bars = sides[.top] {
+                if !rowsWait, let bars = sides[.top] {
                     BarRowView(session: session, bars: bars, maxHeight: rowHeight, area: area, enabled: enabled)
                 }
                 HStack(spacing: 0) {
@@ -40,7 +44,7 @@ struct ButtonBarsView<Content: View>: View {
                         BarStripView(session: session, bars: bars, maxWidth: stripMax, area: area, enabled: enabled)
                     }
                 }
-                if let bars = sides[.bottom] {
+                if !rowsWait, let bars = sides[.bottom] {
                     BarRowView(session: session, bars: bars, maxHeight: rowHeight, area: area, enabled: enabled)
                 }
             }

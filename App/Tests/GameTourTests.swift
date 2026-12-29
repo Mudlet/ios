@@ -58,6 +58,8 @@ private struct TourOnASmallPhone: View {
     nonisolated static let upright = CGSize(width: 375, height: 647)
     // Its height, and no wider than any phone held upright, where the test runs
     nonisolated static let onItsSide = CGSize(width: 375, height: 375)
+    // What the title leaves of it
+    nonisolated static let underItsTitle = CGSize(width: 667, height: 295)
     let tour: UserDefaults
     let size: CGSize
 
@@ -127,6 +129,19 @@ extension ScreenChecksTests {
                     if foot > 0 { scroll.setContentOffset(CGPoint(x: 0, y: foot), animated: false) }
                 }
                 try await Task.sleep(for: .milliseconds(300))
+                if step != .done { try await Self.nextStep(in: window) }
+            }
+        }
+    }
+
+    @Test func theToursWordsAreWholeWithThePhoneOnItsSide() async throws {
+        try await showTourOnASmallPhone(.plain, TourOnASmallPhone.underItsTitle) { window in
+            for step in TourStep.allCases {
+                for scroll in Self.scrollViews(in: window) {
+                    #expect(
+                        scroll.contentSize.height <= scroll.bounds.height + 1,
+                        "\(step): \(scroll.bounds.height) of its words' \(scroll.contentSize.height)")
+                }
                 if step != .done { try await Self.nextStep(in: window) }
             }
         }
