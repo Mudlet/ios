@@ -157,6 +157,7 @@ struct GameView: View {
     private var leftByBanner: CGFloat { selectionShown ? 110 : 36 }
 
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     /// Whether the game's address and Connect are in the banner's place
     private var offersToConnect: Bool { notConnected && (offersConnect || engine.connectWaits(game.name)) }
@@ -305,8 +306,9 @@ struct GameView: View {
                     onSelectAllLines: selectingLines && linesSheetUp ? { sheetSelectAlls += 1 } : nil,
                     padFitsOverText: padFitsOverText && !mapInFront,
                     padHeight: $padUnderLine, fromCaret: $fromCaret,
-                    // Alone it has the room for larger text
-                    oneRow: twoRows && (game.banner != nil || offersToConnect || kept.searching),
+                    // Alone it has the room for larger text, but at the accessibility sizes would leave the game's not a line
+                    oneRow: twoRows
+                        && (game.banner != nil || offersToConnect || kept.searching || typeSize.isAccessibilitySize),
                     // A caret still waiting for the focus would take it back
                     onFocused: { focused in
                         lineHasFocus = focused
