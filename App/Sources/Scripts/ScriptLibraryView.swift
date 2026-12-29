@@ -401,6 +401,7 @@ struct ScriptLibraryView: View {
                             } icon: {
                                 Image(systemName: kind.symbol)
                             }
+                            .labelStyle(WholeWordsLabelStyle())
                         }
                     }
                     .opensOnReturn()
@@ -411,6 +412,17 @@ struct ScriptLibraryView: View {
                 EditorDesignRow()
             }
         }
+    }
+}
+
+/// Without its icon at the accessibility sizes: a list wraps the words round it there, and breaks a word as short as
+/// "Triggers" on a phone, though it fits the row
+// SwiftUI's: MudletCore has a LabelStyle of its own, for the scripts' labels
+struct WholeWordsLabelStyle: SwiftUI.LabelStyle {
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    func makeBody(configuration: Configuration) -> some View {
+        if typeSize.isAccessibilitySize { configuration.title } else { Label(configuration) }
     }
 }
 
@@ -426,6 +438,7 @@ struct ScriptLibraryExtras: View {
                 } icon: {
                     Image(systemName: "x.squareroot")
                 }
+                .labelStyle(WholeWordsLabelStyle())
             }
             .markedBeside(.variables)
             ScriptLink(route: .errors) {
@@ -1062,35 +1075,65 @@ struct ScriptNoticeBar: View {
     @Binding var path: [ScriptRoute]
     /// Whether the pages opened are beside the library
     let beside: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         if let notice = library.notices.first {
-            HStack {
-                Text(message(notice))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if let undo = undo(notice) {
-                    Button {
-                        undo()
-                        library.shown(notice)
-                    } label: {
-                        Text(.scriptsUndo)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .contentShape(.rect)
+            Group {
+                if typeSize.isAccessibilitySize {
+                    ViewThatFits(in: .horizontal) {
+                        besideWords(notice)
+                        // Beside the buttons there, the words and Undo would each be broken within a word
+                        VStack(alignment: .trailing) {
+                            words(notice)
+                            ViewThatFits(in: .horizontal) {
+                                HStack { buttons(notice) }
+                                // Undo is a long word in some languages
+                                VStack(alignment: .trailing) { buttons(notice) }
+                            }
+                        }
                     }
-                }
-                Button {
-                    finish(notice)
-                } label: {
-                    Image(systemName: "xmark")
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(.rect)
-                        .accessibilityLabel(Text(.scriptsDismiss))
+                } else {
+                    besideWords(notice)
                 }
             }
             .padding(.horizontal)
             .padding(.vertical, 8)
             .background(.regularMaterial, in: .rect(cornerRadius: 12))
             .padding(.horizontal)
+        }
+    }
+
+    private func besideWords(_ notice: ScriptNotice) -> some View {
+        HStack {
+            words(notice)
+            buttons(notice)
+        }
+    }
+
+    private func words(_ notice: ScriptNotice) -> some View {
+        Text(message(notice))
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private func buttons(_ notice: ScriptNotice) -> some View {
+        if let undo = undo(notice) {
+            Button {
+                undo()
+                library.shown(notice)
+            } label: {
+                Text(.scriptsUndo)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(.rect)
+            }
+        }
+        Button {
+            finish(notice)
+        } label: {
+            Image(systemName: "xmark")
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(.rect)
+                .accessibilityLabel(Text(.scriptsDismiss))
         }
     }
 
