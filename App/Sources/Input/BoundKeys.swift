@@ -28,8 +28,10 @@ struct BoundKeys<Content: View>: View {
             !HardwareKeys.caretKeyMatches(caretKey, $0.binding)
                 && (!caret || HardwareKeys.typesFromCaret($0.held, $0.text))
         }
+        let above = KeysAbove(commands: commands, caretKey: caretKey)
         BoundKeysHost(
-            commands: commands, caretKey: caretKey, onCaretKey: onCaretKey, content: AnyView(content)
+            commands: commands, caretKey: caretKey, onCaretKey: onCaretKey,
+            content: AnyView(content.environment(\.keysAbove, above))
         ) { command in
             // Typed, as a closure's `do` does not infer the error type its `try` throws
             do throws(EngineRefusal) {
@@ -39,6 +41,45 @@ struct BoundKeys<Content: View>: View {
                 boundKeysLog.notice("the engine refused a bound key: \(error.reason, privacy: .private)")
             }
             if caret { onCaretTyped() }
+        }
+    }
+}
+
+extension EnvironmentValues {
+    /// The keys the game screen takes before what is in it
+    @Entry var keysAbove = KeysAbove()
+}
+
+/// The keys `BoundKeys` takes. SwiftUI gives a key to the `onKeyPress` of what has the focus before UIKit matches the
+/// key commands above it, and one handled there reaches no key command: an `onKeyPress` in the game screen has to leave
+/// these alone.
+struct KeysAbove: Equatable {
+    var commands: [BoundKeyCommand] = []
+    var caretKey = CaretKey.none
+
+    func take(_ press: KeyPress) -> Bool {
+        take(press.key, typing: press.characters, held: HardwareKeys.Held(press.modifiers))
+    }
+
+    // A number pad's key is left out, as `KeyPress` does not tell it from the same key elsewhere
+    func take(_ key: KeyEquivalent, typing typed: String, held: HardwareKeys.Held) -> Bool {
+        if key == .tab, held.isDisjoint(with: [.shift, .command]),
+            caretKey == (held.contains(.control) ? .ctrlTab : .tab)
+        {
+            return true
+        }
+        let input: BoundKeyCommand.Input =
+            switch key {
+            case .escape: .escape
+            case .upArrow: .upArrow
+            case .downArrow: .downArrow
+            case .leftArrow: .leftArrow
+            case .rightArrow: .rightArrow
+            default: .character(String(key.character).lowercased())
+            }
+        // A binding on what a key types with Shift, as "+", has that and not the key
+        return commands.contains {
+            !$0.keypad && $0.held == held && ($0.input == input || $0.input == .character(typed))
         }
     }
 }

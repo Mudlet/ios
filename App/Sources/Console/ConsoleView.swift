@@ -42,6 +42,7 @@ struct ConsoleView: View {
     @Environment(AppEngine.self) private var appEngine
     @Environment(\.unsentLinks) private var unsentLinks
     @Environment(\.startSizes) private var startSizes
+    @Environment(\.keysAbove) private var keysAbove
     // A hundred, so the scale keeps its fraction
     @ScaledMetric(relativeTo: .body) private var dynamicTypePercent: CGFloat = 100
     // Whether the view shows `place`: it opens at the newest line, which a player scrolled back is not at
@@ -664,7 +665,7 @@ struct ConsoleView: View {
     }
 
     private func caretKey(_ press: KeyPress, _ proxy: ScrollViewProxy) -> KeyPress.Result {
-        guard caret else { return .ignored }
+        guard caret, !keysAbove.take(press) else { return .ignored }
         let held = HardwareKeys.Held(press.modifiers)
         if HardwareKeys.opensCaretLineMenu(held, press.characters) {
             // On the key's release, as on Android: a menu opened on its press would take the release as a choice

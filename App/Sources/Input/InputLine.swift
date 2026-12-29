@@ -99,6 +99,7 @@ struct InputLine: View {
     @FocusState private var secretFocused: Bool
     @AccessibilityFocusState private var completeFocused: Bool
     @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.keysAbove) private var keysAbove
 
     var body: some View {
         HStack(spacing: 4) {
@@ -235,12 +236,15 @@ struct InputLine: View {
         }
         // A held modifier leaves the key to what it makes: ⇧→ a selection, ⇧Tab the focus back
         .onKeyPress(.upArrow, phases: [.down, .repeat]) { press in
-            guard Self.unmodified(press.modifiers), at.canGoBack(history) else { return .ignored }
+            guard Self.unmodified(press.modifiers), !keysAbove.take(press), at.canGoBack(history) else {
+                return .ignored
+            }
             back()
             return .handled
         }
         // Before the field, which would take ⌘↓ as the end of its text and keep it from Jump to newest's shortcut
         .onKeyPress(.downArrow, phases: [.down, .repeat]) { press in
+            if keysAbove.take(press) { return .ignored }
             if let onJumpToNewest, Self.commandAlone(press.modifiers) {
                 onJumpToNewest()
                 return .handled
@@ -250,13 +254,14 @@ struct InputLine: View {
             return .handled
         }
         .onKeyPress(keys: ["a", "c"], phases: [.down, .repeat]) { press in linesKey(press) }
-        .onKeyPress(.escape, phases: .down) { _ in escape() }
+        .onKeyPress(.escape, phases: .down) { press in escape(press) }
         // With nothing to complete, Tab moves the focus on, as Full Keyboard Access needs it to
         .onKeyPress(.tab, phases: [.down, .repeat]) { press in
-            Self.unmodified(press.modifiers) && completed() ? .handled : .ignored
+            Self.unmodified(press.modifiers) && !keysAbove.take(press) && completed() ? .handled : .ignored
         }
         .onKeyPress(keys: [.leftArrow, .rightArrow], phases: [.down, .repeat]) { press in
-            guard Self.unmodified(press.modifiers), press.key == towardsGhost, let suggestion else { return .ignored }
+            guard Self.unmodified(press.modifiers), !keysAbove.take(press), press.key == towardsGhost, let suggestion
+            else { return .ignored }
             accept(suggestion)
             return .handled
         }
@@ -378,7 +383,7 @@ struct InputLine: View {
             .returnKeepsFocus(secretFocused, secure: true, line: secretField, perform: submitHidden)
             .onKeyPress(keys: ["a", "c"], phases: [.down, .repeat]) { press in linesKey(press) }
             // Not as it repeats: held a moment too long, the one that empties the field would close it as well
-            .onKeyPress(.escape, phases: .down) { _ in escape() }
+            .onKeyPress(.escape, phases: .down) { press in escape(press) }
             Button(action: onDismissHidden) {
                 Label {
                     Text(.inputPasswordClose)
@@ -405,7 +410,7 @@ struct InputLine: View {
         // The repeats of a key held go where its press went, though a copy ends what there was to copy
         if press.phase == .down {
             let act = press.key == "a" ? onSelectAllLines : onCopyConsole
-            linesKeyTaken = act != nil && Self.commandAlone(press.modifiers)
+            linesKeyTaken = act != nil && Self.commandAlone(press.modifiers) && !keysAbove.take(press)
             if linesKeyTaken { act?() }
         }
         return linesKeyTaken ? .handled : .ignored
@@ -518,8 +523,8 @@ struct InputLine: View {
     }
 
     // A focused field has the key before the key commands do, and even under a sheet: what is over it comes first
-    private func escape() -> KeyPress.Result {
-        if escapeTaken() { return .ignored }
+    private func escape(_ press: KeyPress) -> KeyPress.Result {
+        if keysAbove.take(press) || escapeTaken() { return .ignored }
         if hiddenInput {
             if secret.isEmpty { onDismissHidden() } else { putSecret("") }
         } else {
