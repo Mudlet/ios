@@ -6,14 +6,26 @@ import UIKit
 
 @testable import Mudlet
 
-/// Waits until it holds, as the simulator stops for seconds at a time on CI
+/// Waits until it holds, for 30 seconds in which the app could have come to it: three minutes at most, as an app held up
+/// by a lock looks like one that has stood still
 @MainActor
 func until(_ what: Comment, _ holds: () -> Bool) async throws {
-    let end = ContinuousClock.now + .seconds(30)
-    while !holds() {
-        try #require(ContinuousClock.now < end, what)
+    let end = ContinuousClock.now + .seconds(180)
+    var waited = Duration.zero
+    while true {
+        let (began, used) = (ContinuousClock.now, clock())
+        if holds() { return }
+        try #require(waited < .seconds(30) && ContinuousClock.now < end, what)
         try await Task.sleep(for: .milliseconds(50))
+        let ran = Duration.seconds(Double(clock() - used) / Double(CLOCKS_PER_SEC))
+        waited += timeToAct(in: ContinuousClock.now - began, ran: ran)
     }
+}
+
+/// How much of the time from one look to the next, some 50 ms, the app had. The simulator stops for seconds at a time on
+/// CI, once for 38, and the app gets no processor time then; one that keeps itself busy does
+private func timeToAct(in elapsed: Duration, ran: Duration) -> Duration {
+    min(elapsed, .milliseconds(100) + ran)
 }
 
 /// The frames the screen has shown: none while the simulator stands still
@@ -620,6 +632,12 @@ struct ConsoleFollowTests {
         try await until("the newest line is not gone to") { (console.top ?? 0) > top + 150 }
         let below = try await console.belowTheView()
         #expect(abs(below) < 1, "\(below) pt from the end")
+    }
+
+    @Test func onlyAStandstillIsNoTimeToAct() {
+        #expect(timeToAct(in: .milliseconds(55), ran: .milliseconds(2)) == .milliseconds(55))
+        #expect(timeToAct(in: .seconds(38), ran: .milliseconds(10)) < .seconds(1))
+        #expect(timeToAct(in: .seconds(38), ran: .seconds(37)) > .seconds(37))
     }
 
     // As a hint's page, or a script's, may open by itself
