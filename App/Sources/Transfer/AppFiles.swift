@@ -9,7 +9,10 @@ enum AppFiles {
     /// The engine's data folder: Qt's AppDataLocation, Application Support with the organization's and the
     /// application's names after it, which the engine sets to Mudlet and Mudlet (Engine/host/MudletEngine.cpp)
     static var engineData: URL {
-        URL.applicationSupportDirectory.appending(path: "Mudlet", directoryHint: .isDirectory)
+        if UserDefaults.standard.bool(forKey: "walkFolder") {
+            return FileManager.default.temporaryDirectory.appending(path: "UITestEngine", directoryHint: .isDirectory)
+        }
+        return URL.applicationSupportDirectory.appending(path: "Mudlet", directoryHint: .isDirectory)
             .appending(path: "Mudlet", directoryHint: .isDirectory)
     }
 

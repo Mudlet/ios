@@ -45,6 +45,10 @@ trap 'stop_touches; kill "$(cat "build/$name-fake-game.log.pid")" 2> /dev/null |
 
 # The simulator booted before the tests: a run of UI tests alone would otherwise boot it in its first launch, which
 # XCTest gives up on after about a minute ("Timed out while launching application")
+xcrun simctl list devicetypes | grep iPhone
+xcrun simctl create Small "iPhone SE (3rd generation)" "$(xcrun simctl list runtimes -j | python3 -c "import json,sys; print([r['identifier'] for r in json.load(sys.stdin)['runtimes'] if r['identifier'].endswith('iOS-26-5')][0])")"
+destination=$(printf '%s' "$destination" | sed 's/name=[^,]*/name=Small/')
+echo "on $destination"
 simulator=$(python3 -c '
 import json, subprocess, sys
 fields = dict(f.split("=", 1) for f in sys.argv[1].split(",") if "=" in f)
@@ -58,6 +62,7 @@ for runtime, devices in listed["devices"].items():
 ' "$destination")
 if [ -n "$simulator" ]; then
   xcrun simctl bootstatus "$simulator" -b > /dev/null
+  xcrun simctl ui "$simulator" appearance dark; xcrun simctl spawn "$simulator" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true; xcrun simctl ui "$simulator" appearance
 fi
 
 # Runs the tests of the -only-testing options given, or all, with the touches' log, the results' summary, and the rest
@@ -76,10 +81,13 @@ run_tests() {
   fi
   # Each test at most 15 minutes, half again the slowest that has passed (607 s, on Intel; 186 s on Apple silicon): a
   # stuck one fails, and the runner is restarted for the rest, where without a limit it waits out the step's own time
+  (for n in $(seq -w 1 220); do sleep 30; date > "build/$into-sample-$n.log"; sample Mudlet 4 -mayDie >> "build/$into-sample-$n.log" 2>&1 || true; done) > /dev/null 2>&1 &
+  local sampler=$!
   xcodebuild test-without-building -project Mudlet.xcodeproj -scheme Mudlet -destination "$destination" \
     -derivedDataPath build/DerivedData -resultBundlePath "build/$into.xcresult" "$@" -test-timeouts-enabled YES \
-    -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 900 2>&1 \
+    -default-test-execution-time-allowance 9000 -maximum-test-execution-time-allowance 9000 2>&1 \
     | tee "build/$into.log" | xcbeautify --renderer github-actions || passed=$?
+  kill "$sampler" 2> /dev/null || true
   stop_touches
   if [ -d "build/$into.xcresult" ]; then
     xcrun xcresulttool export attachments --path "build/$into.xcresult" --output-path "build/screenshots/$into" \

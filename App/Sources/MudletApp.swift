@@ -17,7 +17,7 @@ struct MudletApp: App {
             GameNotifications.shared.takeTapsForUITests()
             // XCTest waits for the app to be still before each step, which every sheet's and push's animation delays
             if UserDefaults.standard.bool(forKey: "resetForUITests") {
-                UIView.setAnimationsEnabled(false)
+                UIView.setAnimationsEnabled(true)
             }
         #else
             let engineFolder = ""
@@ -36,6 +36,15 @@ struct MudletApp: App {
         background.saved = { AppBackup.markExcluded() }
         background.follow(engine)
         _background = State(initialValue: background)
+        #if DEBUG
+            let port = UserDefaults.standard.integer(forKey: "walkPort")
+            if port > 0 {
+                Task { @MainActor in
+                    while !engine.running { try? await Task.sleep(for: .milliseconds(200)) }
+                    try? engine.save(Profile(name: "Evening", host: "127.0.0.1", port: port), password: nil)
+                }
+            }
+        #endif
     }
 
     #if DEBUG
