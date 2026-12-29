@@ -254,6 +254,32 @@ final class ScreensUITests: UITestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [back], timeout: 5), .completed)
     }
 
+    // A focused field sees a key before the key commands do
+    @MainActor
+    func testTheCaretKeyCompletesNoWordOnItsWayToTheText() throws {
+        let app = launch(["-uiTestScreen", "gameCaretTabAndUpBound"])
+        let field = app.textFields["Command"]
+        XCTAssertTrue(field.waitForExistence(timeout: 30))
+        field.tap()
+        field.typeText("zz")
+        waitForText("zz", in: field)
+        app.pressKey(.tab)
+        let left = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == false"), object: field)
+        XCTAssertEqual(XCTWaiter().wait(for: [left], timeout: 5), .completed, "the caret has the keys")
+        XCTAssertEqual(field.value as? String, "zz")
+    }
+
+    @MainActor
+    func testABindingOnUpRunsInPlaceOfTheHistory() throws {
+        let app = launch(["-uiTestScreen", "gameCaretTabAndUpBound"])
+        let field = app.textFields["Command"]
+        XCTAssertTrue(field.waitForExistence(timeout: 30))
+        field.tap()
+        app.pressKey(.upArrow)
+        XCTAssertTrue(app.staticTexts["bow"].waitForExistence(timeout: 10), "the binding's command")
+        XCTAssertNotEqual(field.value as? String, "wave", "the history's last line")
+    }
+
     @MainActor
     func testABindingOnHelpsKeyRunsInPlaceOfHelp() throws {
         let app = launch(["-uiTestScreen", "startBindsHelpsKey"])

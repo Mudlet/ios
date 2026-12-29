@@ -34,6 +34,8 @@ public final class FakeEngine: IEngine {
     public private(set) var windowRows: [String: [WindowText.Row]] = [:]
     private var bars: [ButtonBar] = []
     public private(set) var screenSize = Size.zero
+    /// What Tab makes of a line, none for any other
+    public var completions: [String: String] = [:]
     public private(set) var mainWindowSize = Size.zero
     public private(set) var mainWindowDevice = MainWindowDevice()
     /// The keys a binding of the profile takes, which pressKey runs; any other it gives back as noBinding
@@ -227,7 +229,7 @@ public final class FakeEngine: IEngine {
     }
 
     public func complete(_ text: String, fromHistory: Bool) -> String {
-        guard fromHistory else { return "" }
+        guard fromHistory else { return completions[text] ?? "" }
         return historyLines.first { $0.hasPrefix(text) } ?? ""
     }
 

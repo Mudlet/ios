@@ -74,6 +74,23 @@
                     }
                     .environment(context.engine))
             },
+            // With a word Tab would complete, and a binding on Up, the history's
+            "gameCaretTabAndUpBound": { context in
+                caretOnTab(context)
+                if let fake = context.game.engine as? FakeEngine, fake.keyBindings.isEmpty {
+                    fake.send("wave")
+                    fake.completions = ["zz": "zzyzx"]
+                    let up = KeyBinding(key: QtKeys.up)
+                    fake.keyBindings = [up]
+                    fake.boundCommand = "bow"
+                    context.game.keyBindings([up])
+                }
+                return AnyView(
+                    NavigationStack {
+                        GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
+                    }
+                    .environment(context.engine))
+            },
             // As many lines as are kept, and 30 more each second, for which the oldest go
             "gameCaretTabFight": { context in
                 caretOnTab(context)
