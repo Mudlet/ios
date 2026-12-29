@@ -871,7 +871,7 @@ struct ConsoleView: View {
     private func setFollowing(_ follows: Bool, asScrolled: Bool = false) {
         // Where the text not seen ends is no longer the game's end once more than a line has come, which the player has
         // yet to see
-        let follows = follows && (following || asScrolled || isSeen || game.linesAdded - shown.added <= 1)
+        let follows = follows && (following || isSeen || game.linesAdded - shown.added <= 1)
         // Gone on from, though the search is still open
         if follows { laidOut.hasMatch = false }
         laidOut.goesBackToEnd = false
