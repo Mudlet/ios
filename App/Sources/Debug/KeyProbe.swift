@@ -1,5 +1,6 @@
 #if DEBUG
     import GameController
+    import OSLog
     import UIKit
 
     /// A probe, never to merge: what of a key reached the app, in a file the UI test reads
@@ -21,6 +22,19 @@
             }
         }
 
+        @MainActor static weak var catcher: UIView?
+
+        /// What UIKit's focus has to say of itself
+        @MainActor static func status() {
+            log("status \(UIFocusDebugger.status())")
+            guard let store = try? OSLogStore(scope: .currentProcessIdentifier),
+                let entries = try? store.getEntries(at: store.position(date: Date(timeIntervalSinceNow: -4)))
+            else { return log("no store") }
+            for case let entry as OSLogEntryLog in entries where entry.category.contains("Focus") {
+                log("os[\(entry.category)] \(entry.composedMessage)")
+            }
+        }
+
         /// Who has the keys as UIKit sees it
         @MainActor static var first: String {
             for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
@@ -31,7 +45,9 @@
                     }
                 }
             }
-            return "none"
+            let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+            let item = scene?.focusSystem?.focusedItem.map { "\(type(of: $0))" } ?? "nil"
+            return "none system=\(scene?.focusSystem != nil) item=\(item)"
         }
 
         @MainActor private static func responder(in view: UIView) -> UIView? {

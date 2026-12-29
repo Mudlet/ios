@@ -6,12 +6,12 @@ final class CaretKeyProbeUITests: UITestCase {
     func testTheFirstTab() throws {
         continueAfterFailure = true
         var kept: [String: Int] = [:]
-        for number in 0..<24 {
-            let way = ["main", "kept", "edit", "activate", "resign", "resignKept", "update", "behind"][number % 8]
+        for number in 0..<18 {
+            let way = ["main", "once", "onceKept", "fresh", "freshMain", "responder"][number % 6]
             let screen = "gameCaretTab"
             let path = NSTemporaryDirectory() + "keyprobe-\(number).txt"
             let app = launch(
-                ["-uiTestScreen", screen, "-keyProbe", path, "-keyboardMode", "once", "-caretWay", way] + Self.lastingKeyboard)
+                ["-uiTestScreen", screen, "-keyProbe", path, "-keyboardMode", "once", "-caretWay", way, "-UIFocusLoggingEnabled", "YES"] + Self.lastingKeyboard)
             let field = app.textFields["Command"]
             guard field.waitForExistence(timeout: 30) else {
                 XCTContext.runActivity(named: "KEYPROBE \(number) no field") { _ in }
@@ -20,6 +20,8 @@ final class CaretKeyProbeUITests: UITestCase {
             field.tap()
             Thread.sleep(forTimeInterval: 1)
             app.pressKey(.tab)
+            Thread.sleep(forTimeInterval: 0.5)
+            app.pressKey(.upArrow)
             var looks: [String] = []
             for _ in 0..<6 {
                 let has = NSPredicate(format: "hasKeyboardFocus == true").evaluate(with: field)

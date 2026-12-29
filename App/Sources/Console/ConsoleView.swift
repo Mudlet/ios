@@ -630,23 +630,21 @@ struct ConsoleView: View {
     /// it from the console, shows. Asked again until it does: a request made while a text field, or the menu's popover,
     /// is still giving the focus up is dropped.
     private func focusCaret() async -> Bool? {
+        let way = KeyProbe.way
+        if way.hasPrefix("once") || way == "fresh" { cover.typing?.resignFirstResponder() }
+        KeyProbe.log("before \(KeyProbe.first)")
+        if way == "responder" { KeyProbe.log("became \(KeyProbe.catcher?.becomeFirstResponder() ?? false)") }
         for _ in 0..<10 {
-            if KeyProbe.way == "resign" || KeyProbe.way == "resignKept" {
-                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-            }
-            caretFocused = true
-            if KeyProbe.way == "update" {
-                for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
-                    if let window = scene.keyWindow {
-                        scene.focusSystem?.requestFocusUpdate(to: window)
-                        scene.focusSystem?.updateFocusIfNeeded()
-                    }
-                }
-            }
+            if way != "responder" { caretFocused = true }
             guard (try? await Task.sleep(for: .milliseconds(100))) != nil, !caretMenu else { return nil }
-            KeyProbe.log("asked, has=\(caretFocused) first=\(KeyProbe.first)")
-            if caretFocused { return true }
+            let has = way == "responder" ? KeyProbe.catcher?.isFirstResponder == true : caretFocused
+            KeyProbe.log("asked, has=\(has) first=\(KeyProbe.first)")
+            if has {
+                if way != "responder" { KeyProbe.status() }
+                return true
+            }
         }
+        KeyProbe.status()
         return false
     }
 
@@ -1174,11 +1172,29 @@ private struct CaretWay: ViewModifier {
 
     func body(content: Content) -> some View {
         switch KeyProbe.way {
-        case "kept", "resignKept": content.focusable().focused(focused)
-        case "edit": content.focusable(caret, interactions: .edit).focused(focused)
-        case "activate": content.focusable(caret, interactions: .activate).focused(focused)
-        case "behind": content.background { Color.clear.focusable(caret).focused(focused) }
+        case "onceKept": content.focusable().focused(focused)
+        case "fresh", "freshMain":
+            content.overlay {
+                if caret { Color.clear.contentShape(.rect).focusable().focused(focused) }
+            }
+        case "responder": content.background { KeyCatcher() }
         default: content.focusable(caret).focused(focused)
         }
     }
+}
+
+private struct KeyCatcher: UIViewRepresentable {
+    final class Catcher: UIView {
+        override var canBecomeFirstResponder: Bool { true }
+        override var canBecomeFocused: Bool { true }
+        override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+            KeyProbe.log("caught \(presses.map { $0.key?.keyCode.rawValue ?? -1 })")
+        }
+    }
+    func makeUIView(context: Context) -> Catcher {
+        let view = Catcher()
+        KeyProbe.catcher = view
+        return view
+    }
+    func updateUIView(_ view: Catcher, context: Context) {}
 }
