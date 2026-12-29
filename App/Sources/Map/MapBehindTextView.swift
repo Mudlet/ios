@@ -194,7 +194,8 @@ struct MapCornerView: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .frame(maxHeight: panelHeight)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+        // Thicker than the bars': over the game's text, the accent on those falls short of 4.5 to 1 in the dark appearance
+        .background(.thickMaterial, in: RoundedRectangle(cornerRadius: 12))
         .accessibilityAction(.escape) { controls = false }
         .preference(key: MapTakesEscape.self, value: true)
         .background {

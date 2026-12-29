@@ -11,6 +11,21 @@ extension View {
     func barTitle(_ title: Text, short: Bool = false, narrow: Bool = true) -> some View {
         modifier(BarTitle(title: title, short: short, narrow: narrow))
     }
+
+    /// The screen's large title, but in the bar at the accessibility sizes, whole: a phone's width cuts a large one of
+    /// more than a word or two there, which never wraps
+    func screenTitle(_ title: Text) -> some View {
+        modifier(ScreenTitle(title: title))
+    }
+}
+
+private struct ScreenTitle: ViewModifier {
+    let title: Text
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    func body(content: Content) -> some View {
+        content.barTitle(title, short: true, narrow: typeSize.isAccessibilitySize)
+    }
 }
 
 private struct BarTitle: ViewModifier {

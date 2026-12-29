@@ -25,6 +25,25 @@ extension ScreenChecksTests {
         #expect(map >= size.height / 2, "\(map) of \(size.height) between \(info) and \(area)")
     }
 
+    @Test(.takesKeyboardTurn) func theAreasBarIsNotOverTheMapsInfoWithTheKeyboardUp() async throws {
+        let context = try ScreenHost.context()
+        try #require(context.game.engine as? FakeEngine).map = FakeMapSession(map: .demo)
+        // The keyboard takes 258 points of the 462 the map in front has on the smallest iPhone
+        let screen = MapScreen(model: context.game.mapModel)
+            .environment(\.horizontalSizeClass, .compact)
+            .environment(\.verticalSizeClass, .regular)
+            .frame(width: 375, height: 204)
+        // What is told of the keyboard is asked for first, as it listens from then
+        #expect(!PadConditions.shared.keyboardUp)
+        NotificationCenter.default.post(name: UIResponder.keyboardWillShowNotification, object: nil)
+        defer { NotificationCenter.default.post(name: UIResponder.keyboardWillHideNotification, object: nil) }
+        let (elements, _) = try await ScreenHost.show(screen, .largestText, ready: "Map info")
+        let info = try #require(elements.first { $0.label.hasPrefix("Map info") }, "no info among \(elements)").frame
+        if let area = elements.first(where: { $0.label.hasPrefix("Area: ") })?.frame {
+            #expect(!info.intersects(area.insetBy(dx: -6, dy: -6)), "\(area) over \(info)")
+        }
+    }
+
     @Test func theSmallMapsButtonKeepsItsSymbolInItsCircleAtTheLargestText() async throws {
         let context = try ScreenHost.context()
         try #require(context.game.engine as? FakeEngine).map = FakeMapSession(map: .demo)

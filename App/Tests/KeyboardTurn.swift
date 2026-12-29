@@ -35,3 +35,16 @@ struct KeyboardTurn: SuiteTrait, TestScoping {
 extension Trait where Self == KeyboardTurn {
     static var keyboardTurn: Self { Self() }
 }
+
+/// The same for one test of a suite whose others need no keyboard
+struct TestsKeyboardTurn: TestTrait, TestScoping {
+    func provideScope(
+        for test: Test, testCase: Test.Case?, performing function: @Sendable () async throws -> Void
+    ) async throws {
+        try await KeyboardTurn().provideScope(for: test, testCase: testCase, performing: function)
+    }
+}
+
+extension Trait where Self == TestsKeyboardTurn {
+    static var takesKeyboardTurn: Self { Self() }
+}

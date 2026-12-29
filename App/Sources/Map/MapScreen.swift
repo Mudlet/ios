@@ -36,6 +36,8 @@ struct MapScreen: View {
     @State private var cardHeight = CardHeight()
     /// The map's, with what is under it
     @State private var mapWidth: CGFloat = 0
+    /// The map info's over the map, 0 while there is none
+    @State private var infoHeight: CGFloat = 0
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.displayScale) private var displayScale
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -81,7 +83,7 @@ struct MapScreen: View {
                             .overlay(alignment: .bottom) {
                                 MapBottom(
                                     model: model, showsRoom: !cardUnderMap, maxCardHeight: maxCardHeight,
-                                    cardWidth: cardWidth)
+                                    cardWidth: cardWidth, height: geometry.size.height - infoHeight)
                             }
                         }
                         if cardUnderMap, let room = model.rooms.room {
@@ -108,6 +110,12 @@ struct MapScreen: View {
                     MapInfoBox(info: info)
                         // Over the map, of which it hides least on one line
                         .modifier(PhoneBarTextSize(largest: .xxxLarge))
+                        .onGeometryChange(for: CGFloat.self) {
+                            $0.size.height
+                        } action: {
+                            infoHeight = $0
+                        }
+                        .onDisappear { infoHeight = 0 }
                         .allowsHitTesting(false)
                         .accessibilitySortPriority(1)
                         .frame(maxWidth: .infinity)
@@ -504,6 +512,14 @@ private struct MapBottom: View {
     let showsRoom: Bool
     let maxCardHeight: CGFloat
     let cardWidth: CGFloat?
+    /// The map's height under its info
+    let height: CGFloat
+    /// The area's bar's, as it last showed
+    @State private var barHeight: CGFloat = 0
+
+    /// Whether the area's bar waits for the keyboard to go: in what that leaves of a small phone at the largest text, it
+    /// would be over the map info
+    private var barYields: Bool { PadConditions.shared.keyboardUp && height < barHeight + 8 }
 
     var body: some View {
         VStack(spacing: 8) {
@@ -514,8 +530,13 @@ private struct MapBottom: View {
                 ExitLinkBanner(exit: exit, model: model)
             }
             HStack(alignment: .bottom) {
-                if let view = model.mover.view, model.frame != nil {
+                if !barYields, let view = model.mover.view, model.frame != nil {
                     MapPlaceBar(model: model, view: view, overMap: true)
+                        .onGeometryChange(for: CGFloat.self) {
+                            $0.size.height
+                        } action: {
+                            barHeight = $0
+                        }
                 }
                 Spacer(minLength: 0)
                 if model.mover.view != nil, model.frame != nil, !model.mover.following {

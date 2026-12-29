@@ -73,7 +73,7 @@ struct ReportProblemView: View {
         }
         .textSelection(.enabled)
         .readableWidth()
-        .navigationTitle(Text(.reportTitle))
+        .screenTitle(Text(.reportTitle))
         // Again when iOS hands over its report of a crash, which the crash's offer may open this before
         .task(id: CrashReports.shared.taken) {
             let collected = await ReportCollector.collect(ReportCollector.engineKnows(engine))

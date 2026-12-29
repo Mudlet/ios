@@ -52,7 +52,9 @@ enum ScreenHost {
             rootView: view.environment(\.layoutDirection, rightToLeft ? .rightToLeft : .leftToRight)
                 .environment(\.scenePhase, .active))
         let window = UIWindow(windowScene: scene)
+        // On a phone smaller than CI's as high as that: a list makes only the rows in view, which the checks look for
         window.frame = scene.screen.bounds
+        window.frame.size.height = max(window.frame.height, 874)
         if variant == .largestText {
             window.traitOverrides.preferredContentSizeCategory = .accessibilityExtraExtraExtraLarge
         }
