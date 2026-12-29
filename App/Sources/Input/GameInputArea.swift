@@ -16,6 +16,8 @@ struct GameInputArea: View {
     @Binding var padHeight: CGFloat
     /// What the input line is asked to do as the console's caret leaves, taken and cleared
     @Binding var fromCaret: InputLine.Request?
+    /// The input line has one row, whose text is held to what that takes
+    var oneRow = false
     /// The input line took the keyboard's focus, or lost it
     var onFocused: (Bool) -> Void = { _ in }
     /// Whether something over the screen or on it has Esc for its own, asked as the key is pressed
@@ -75,6 +77,8 @@ struct GameInputArea: View {
                 historyKey: !game.keyBindings.contains { $0 == GameShortcuts.binding(.history) },
                 onFocused: onFocused
             )
+            // Below the accessibility sizes, whose note that nothing completes is a row of its own
+            .dynamicTypeSize(...(oneRow ? DynamicTypeSize.xxxLarge : .accessibility5))
             .padding(.horizontal)
             QuickBar(pinned: game.hidesInput ? [] : suggestions?.pinned ?? [], onSend: send) {
                 // Only where the pad would show once unfolded, or the tap would bring nothing back
