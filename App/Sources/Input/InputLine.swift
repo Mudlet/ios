@@ -240,7 +240,8 @@ struct InputLine: View {
         .onKeyPress(.escape, phases: .down) { _ in escape() }
         // With nothing to complete, Tab moves the focus on, as Full Keyboard Access needs it to
         .onKeyPress(.tab, phases: [.down, .repeat]) { press in
-            Self.unmodified(press.modifiers) && completed() ? .handled : .ignored
+            KeyProbe.log("field tab \(press.phase)")
+            return Self.unmodified(press.modifiers) && completed() ? .handled : .ignored
         }
         .onKeyPress(keys: [.leftArrow, .rightArrow], phases: [.down, .repeat]) { press in
             guard Self.unmodified(press.modifiers), press.key == towardsGhost, let suggestion else { return .ignored }

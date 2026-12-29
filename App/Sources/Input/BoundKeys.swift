@@ -114,7 +114,7 @@ private final class BoundKeysController: UIViewController {
 
     @objc private func pressCaret(_ sender: UIKeyCommand, event: UIEvent?) {
         let presses = (event as? UIPressesEvent)?.allPresses.map { "\($0.phase.rawValue)@\($0.timestamp)" }
-        KeyProbe.log("caret key \(event.map { "\(type(of: $0)) \($0.timestamp)" } ?? "no event") \(presses ?? [])")
+        KeyProbe.log("caret key \(event.map { "\(type(of: $0)) \($0.timestamp)" } ?? "no event") \(presses ?? []) count=\(PadConditions.shared.keysPressed) held=\(PadConditions.shared.keyHeld)")
         onCaretKey()
     }
 
@@ -136,7 +136,7 @@ private final class BoundKeysController: UIViewController {
                 action: #selector(BoundKeysController.pressCaret(_:event:)), input: way.0, modifierFlags: way.1)
             // Else the text field's Tab, or Tab's completion, beats it
             key.wantsPriorityOverSystemBehavior = true
-            if #available(iOS 26.0, *), KeyProbe.way == "holdOnce" { key.repeatBehavior = .nonRepeatable }
+            if #available(iOS 26.0, *), KeyProbe.way.hasSuffix("Once") { key.repeatBehavior = .nonRepeatable }
             return key
         }
     }

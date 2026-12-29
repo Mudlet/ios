@@ -87,7 +87,8 @@ final class PadConditions {
 
     private func followKeys() {
         // On the main queue, its default
-        GCKeyboard.coalesced?.keyboardInput?.keyChangedHandler = { _, _, _, _ in
+        GCKeyboard.coalesced?.keyboardInput?.keyChangedHandler = { _, _, code, down in
+            KeyProbe.log("GC \(code.rawValue) \(down)")
             MainActor.assumeIsolated { PadConditions.shared.keysPressed += 1 }
         }
     }

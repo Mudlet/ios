@@ -633,7 +633,7 @@ struct ConsoleView: View {
         let way = KeyProbe.way
         KeyProbe.log("before \(KeyProbe.first)")
         switch way {
-        case "bridge", "bridgeRequest", "bridgeItem", "bridgeWait":
+        case "bridge", "bridgeOnce", "bridgeRequest", "bridgeItem", "bridgeWait":
             let bridge = KeyProbe.bridge(in: cover.view, focusable: true)
             KeyProbe.log("bridge \(bridge?.becomeFirstResponder() as Any) \(KeyProbe.first)")
             if way == "bridgeRequest" { KeyProbe.updateFocus(to: bridge) }
@@ -686,6 +686,7 @@ struct ConsoleView: View {
     }
 
     private func caretKey(_ press: KeyPress, _ proxy: ScrollViewProxy) -> KeyPress.Result {
+        KeyProbe.log("caretKey \(press.phase) \(press.key.character.unicodeScalars.map(\.value))")
         guard caret else { return .ignored }
         let held = HardwareKeys.Held(press.modifiers)
         if HardwareKeys.opensCaretLineMenu(held, press.characters) {
