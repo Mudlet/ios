@@ -151,6 +151,27 @@ struct GameView: View {
             }
     }
 
+    /// The height a banner that scrolls leaves the text, more where the bar for the selected lines is over that
+    private var leftByBanner: CGFloat { selectionShown ? 110 : 36 }
+
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    /// Whether the game's address and Connect are in the banner's place
+    private var offersToConnect: Bool { notConnected && (offersConnect || engine.connectWaits(game.name)) }
+
+    /// The largest text of the bars for a search and for the selected lines: with a banner over them, the input line and
+    /// the keyboard, they are more than a small phone holds at the largest
+    private var besideABanner: DynamicTypeSize {
+        let phone = sizeClass == .compact || verticalSizeClass == .compact
+        return phone && (game.banner != nil || offersToConnect) ? .accessibility2 : .accessibility5
+    }
+
+    /// What the text would gain with the pad gone from under the line. Not all of it with a banner, which takes some back
+    /// where it had to scroll: the pad would not fit over the text after all, and go back and forth
+    private var spareForPad: CGFloat {
+        game.banner == nil ? padUnderLine : max(padUnderLine - leftByBanner, 0)
+    }
+
     /// Apart from the rest of the body, as the two in one are more than the compiler takes
     private var everything: some View {
         BoundKeys(
@@ -161,12 +182,17 @@ struct GameView: View {
             VStack(spacing: 0) {
                 if let banner = game.banner {
                     ConnectionBannerView(
-                        name: game.name, banner: banner, focused: $bannerFocused,
-                        reconnect: { game.reconnect(to: profile) }, stop: { game.disconnect() })
-                } else if notConnected && (offersConnect || engine.connectWaits(game.name)) {
+                        name: game.name, banner: banner, focused: $bannerFocused, leaves: leftByBanner,
+                        reconnect: { game.reconnect(to: profile) }, stop: { game.disconnect() }
+                    )
+                    // The game's text gives its room to the banner, not half of it alone, as the input line's below
+                    .layoutPriority(1)
+                } else if offersToConnect {
                     NotConnectedBar(
                         name: game.name, profile: profile, waits: engine.connectWaits(game.name),
-                        refusals: engine.connectRefusals(game.name), connect: connect)
+                        refusals: engine.connectRefusals(game.name), connect: connect
+                    )
+                    .layoutPriority(1)
                 }
                 if kept.searching {
                     ConsoleSearchBar(
@@ -174,7 +200,12 @@ struct GameView: View {
                         onFound: { found in
                             kept.searchFound = found
                             searchSteps += 1
-                        }, onClose: closeSearch, focusRequests: searchFocusRequests, takesEscape: !selectionShown)
+                        }, onClose: closeSearch, focusRequests: searchFocusRequests, takesEscape: !selectionShown
+                    )
+                    .dynamicTypeSize(...besideABanner)
+                    // As tall as it is, as the input line
+                    .fixedSize(horizontal: false, vertical: true)
+                    .layoutPriority(1)
                 }
                 GameMapLayers(
                     model: game.mapModel, foreground: colors.foreground.rgb, background: colors.background.rgb,
@@ -207,7 +238,7 @@ struct GameView: View {
                             // line, as on Android
                             if !mapInFront {
                                 MovementPadOverText(
-                                    game: game, spare: padUnderLine, fits: $padFitsOverText, placed: $padOverText)
+                                    game: game, spare: spareForPad, fits: $padFitsOverText, placed: $padOverText)
                             }
                             // The map in front and the map beside show the download in their own bar. At the top,
                             // where Android's is at the bottom: the pad over the text and the jump to the newest line
@@ -218,7 +249,9 @@ struct GameView: View {
                                 if selectionShown {
                                     LineSelectionBar(
                                         game: game, place: kept.place, copyRequests: copyRequests, takesEscape: !caret,
-                                        makeTrigger: makeTrigger)
+                                        makeTrigger: makeTrigger
+                                    )
+                                    .dynamicTypeSize(...besideABanner)
                                 }
                                 if map.placement.place(fits: map.fits) == .none {
                                     MapAutoDownloadNotice(auto: game.mapAutoDownload, model: game.mapModel)
@@ -252,6 +285,7 @@ struct GameView: View {
                     MainActor.assumeIsolated { mapTakesEscape = takes }
                 }
                 Divider()
+                    .layoutPriority(1)
                 GameInputArea(
                     game: game, typed: kept.typed, onJumpToNewest: atBottom ? nil : { jumpRequests += 1 },
                     onCopyConsole: linesSheetUp
@@ -282,6 +316,7 @@ struct GameView: View {
                     }
                 )
                 .tourTarget(.inputLine)
+                .layoutPriority(1)
             }
         }
         .tourScreen(ready: !presenting)
@@ -935,6 +970,7 @@ struct NotConnectedBar: View {
                 button
             }
         }
+        .modifier(PhoneBarTextSize())
         .padding(.horizontal)
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -951,7 +987,10 @@ struct NotConnectedBar: View {
     }
 
     @ViewBuilder private var address: some View {
-        if let profile { AddressText(host: profile.host, port: profile.port, tls: profile.tls) }
+        if let profile {
+            AddressText(host: profile.host, port: profile.port, tls: profile.tls)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     private var button: some View {
@@ -978,22 +1017,41 @@ struct ConnectionBannerView: View {
     let name: String
     let banner: ConnectionState
     let focused: AccessibilityFocusState<Bool>.Binding
+    /// The height the words leave what is under the banner, scrolling where they are taller
+    let leaves: CGFloat
     let reconnect: () -> Void
     let stop: () -> Void
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
+        // A phone on its side has the width for the button beside the words, and no height for it under them
+        let layout =
+            verticalSizeClass == .compact
+            ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
         ViewThatFits(in: .horizontal) {
             HStack {
                 message
                 Spacer()
                 buttons
+                    .fixedSize(horizontal: true, vertical: false)
             }
-            VStack(alignment: .leading, spacing: 8) {
-                message
+            layout {
+                NoTallerThanContent(leaves: leaves) {
+                    ScrollView {
+                        message.frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .scrollIndicatorsFlash(onAppear: true)
+                }
+                // In a row there: offered half the width, they would stack
                 buttons
+                    .fixedSize(horizontal: verticalSizeClass == .compact, vertical: false)
             }
         }
-        .padding()
+        .modifier(PhoneBarTextSize())
+        .padding(.horizontal)
+        .padding(.vertical, textSize.isAccessibilitySize ? 8 : 16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(.secondarySystemBackground))
     }
@@ -1016,23 +1074,29 @@ struct ConnectionBannerView: View {
                 EmptyView()
             }
         }
+        .fixedSize(horizontal: false, vertical: true)
         .accessibilityFocused(focused)
     }
 
     private var buttons: some View {
-        HStack(spacing: 8) {
-            if banner.mudletRetries {
-                Button(action: stop) {
-                    Text(.gameStop)
-                }
-                .buttonStyle(.bordered)
-                .accessibilityLabel(Text(.gameStopTo(name)))
-                reconnectButton(Text(.gameReconnectNow), label: Text(.gameReconnectNowTo(name)))
-            } else if banner == .lost {
-                reconnectButton(Text(.gameReconnect), label: Text(.gameReconnectTo(name)))
-            } else {
-                reconnectButton(Text(.gameTryAgain), label: Text(.gameTryAgainTo(name)))
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { eachButton }
+            VStack(alignment: .leading, spacing: 8) { eachButton }
+        }
+    }
+
+    @ViewBuilder private var eachButton: some View {
+        if banner.mudletRetries {
+            Button(action: stop) {
+                Text(.gameStop)
             }
+            .buttonStyle(.bordered)
+            .accessibilityLabel(Text(.gameStopTo(name)))
+            reconnectButton(Text(.gameReconnectNow), label: Text(.gameReconnectNowTo(name)))
+        } else if banner == .lost {
+            reconnectButton(Text(.gameReconnect), label: Text(.gameReconnectTo(name)))
+        } else {
+            reconnectButton(Text(.gameTryAgain), label: Text(.gameTryAgainTo(name)))
         }
     }
 
@@ -1042,6 +1106,38 @@ struct ConnectionBannerView: View {
         }
         .buttonStyle(FilledButtonStyle())
         .accessibilityLabel(label)
+    }
+}
+
+/// The text size of the bars under a phone's title: larger, a sentence and its buttons are more than the keyboard and
+/// the input line leave there. One size whatever the room, as what the banner leaves decides where the movement pad goes,
+/// and that the room
+struct PhoneBarTextSize: ViewModifier {
+    @Environment(\.verticalSizeClass) private var height
+    @Environment(\.horizontalSizeClass) private var width
+
+    func body(content: Content) -> some View {
+        // Or as narrow a window of an iPad
+        let phone = width == .compact || height == .compact
+        content.dynamicTypeSize(...(phone ? DynamicTypeSize.accessibility1 : .accessibility5))
+    }
+}
+
+/// A scroll view as tall as what it holds, or as the room there is but for what it leaves, where one alone takes all the
+/// room it is offered
+private struct NoTallerThanContent: Layout {
+    let leaves: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let scroll = subviews.first else { return .zero }
+        let content = scroll.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
+        // Never less than a line of it to read and scroll by
+        let room = max((proposal.height ?? .infinity) - leaves, 40)
+        return CGSize(width: content.width, height: min(content.height, room))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
 }
 
