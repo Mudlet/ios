@@ -113,6 +113,7 @@ private final class BoundKeysController: UIViewController {
     }
 
     @objc private func pressCaret(_ sender: UIKeyCommand) {
+        KeyProbe.log("caret key")
         onCaretKey()
     }
 
