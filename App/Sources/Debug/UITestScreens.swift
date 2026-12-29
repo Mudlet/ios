@@ -805,7 +805,8 @@
                 fake.map = FakeMapSession(map: .demo)
                 let text = String(repeating: "A way north. ", count: 12)
                 let link = [ColorRun(start: 0, length: text.count, link: 1)]
-                for _ in 0..<20 { context.game.line(text, runs: link, isPrompt: false, time: 0, lineId: 0) }
+                // More than an iPad shows, or the map's side has no text
+                for _ in 0..<80 { context.game.line(text, runs: link, isPrompt: false, time: 0, lineId: 0) }
                 if dropped { fake.play([.disconnect]) }
             }
             return AnyView(
