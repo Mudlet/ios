@@ -702,6 +702,7 @@ struct GameView: View {
     /// The caret gives the keyboard back: to the input line, with what was typed if anything, or, for nil, nowhere:
     /// whatever has the focus keeps it (a tapped field, or the input line when there was no line to read)
     private func leaveCaret(_ typed: String?) {
+        KeyProbe.log("leaveCaret \(String(describing: typed))")
         caret = false
         guard let typed else { return }
         fromCaret = typed.isEmpty ? .focus : .typed(typed)
