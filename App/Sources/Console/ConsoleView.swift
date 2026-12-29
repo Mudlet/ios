@@ -221,8 +221,8 @@ struct ConsoleView: View {
             }
             .putAwayForAGame { caretMenu = false }
             .task(id: caretMenu) {
-                guard !caretMenu, caret, !caretMenuLeaves else { return }
-                _ = await focusCaret()
+                guard !caretMenu, caret, !caretMenuLeaves, await focusCaret() == false else { return }
+                onCaretLeft("")
             }
     }
 
@@ -648,15 +648,22 @@ struct ConsoleView: View {
         return caretAt.flatMap { at in lines.first { $0 >= at } } ?? lines.last
     }
 
-    /// Whether the console took the keyboard's focus, or nil once the task is cancelled or the line's menu, which takes
-    /// it from the console, shows. Asked again until it does: a request made while a text field, or the menu's popover,
-    /// is still giving the focus up is dropped.
+    /// Whether the console took the keyboard's focus, or nil once the caret has ended, the task is cancelled, or the
+    /// line's menu, which takes it from the console, shows. Asked again until it does: a request made while a text field,
+    /// or the menu's popover, is still giving the focus up is dropped. Not while a sheet or anything else covers the
+    /// text: it has the keys until it goes.
     private func focusCaret() async -> Bool? {
-        for _ in 0..<10 {
-            taker.take(unless: cover)
-            caretFocused = true
-            guard (try? await Task.sleep(for: .milliseconds(100))) != nil, !caretMenu else { return nil }
-            if caretFocused { return true }
+        var asked = 0
+        while asked < 10 {
+            let covered = cover.covered
+            if !covered {
+                asked += 1
+                taker.take(unless: cover)
+                caretFocused = true
+            }
+            // The taker's, as a task reads the caret as it was
+            guard (try? await Task.sleep(for: .milliseconds(100))) != nil, !caretMenu, taker.takes else { return nil }
+            if caretFocused, !covered { return true }
         }
         return false
     }
