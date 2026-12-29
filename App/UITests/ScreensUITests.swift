@@ -211,7 +211,20 @@ final class ScreensUITests: UITestCase {
         XCTAssertFalse(copy.waitForNonExistence(timeout: 20), "the menu closed by itself")
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY)).tap()
         XCTAssertTrue(copy.waitForNonExistence(timeout: 5), "the item took no tap")
-        XCTAssertGreaterThan(try newestBlow(app), before + 100)
+        try waitForBlow(before + 100, app)
+    }
+
+    /// Waits until the fight's newest line on screen is past `number`. XCUITest asking for the screen again and again
+    /// leaves the app few lines a second on some of CI's Macs, 39 in 24 s in run 52605631115
+    @MainActor
+    private func waitForBlow(_ number: Int, _ app: XCUIApplication, line: UInt = #line) throws {
+        let deadline = Date.now + 120
+        var newest = try newestBlow(app)
+        while newest <= number, Date.now < deadline {
+            Thread.sleep(forTimeInterval: 2)
+            newest = try newestBlow(app)
+        }
+        XCTAssertGreaterThan(newest, number, line: line)
     }
 
     /// The number of the fight's newest line on screen
@@ -246,7 +259,7 @@ final class ScreensUITests: UITestCase {
         app.pressKey(.escape)
         XCTAssertTrue(copy.waitForNonExistence(timeout: 5))
         app.pressKeyKeepingFocus(.downArrow, modifierFlags: .command)
-        XCTAssertGreaterThan(try newestBlow(app), before + 100)
+        try waitForBlow(before + 100, app)
     }
 
     // Return on the caret's line: its menu, which Esc closes, the caret keeping the keys
