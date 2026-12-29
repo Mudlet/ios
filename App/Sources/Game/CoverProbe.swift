@@ -76,23 +76,38 @@ final class CoverProbe {
 }
 
 extension View {
-    /// Puts the probe in this view's background, for it to find the controller that presents over it
-    func coverProbe(_ probe: CoverProbe) -> some View {
-        background(CoverProbeView(probe: probe).accessibilityHidden(true))
+    /// Puts the probe in this view's background, for it to find the controller that presents over it. `onLeave` runs
+    /// each time the view has left its window, as it goes or a page opens over it: `onDisappear` never runs for a page
+    /// that closes at once.
+    func coverProbe(_ probe: CoverProbe, onLeave: (() -> Void)? = nil) -> some View {
+        background(CoverProbeView(probe: probe, onLeave: onLeave).accessibilityHidden(true))
     }
 }
 
 private struct CoverProbeView: UIViewRepresentable {
     let probe: CoverProbe
+    let onLeave: (() -> Void)?
 
-    func makeUIView(context: Context) -> UIView {
-        let view = UIView()
+    final class ProbeView: UIView {
+        var onLeave: (() -> Void)?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            guard window == nil, let onLeave else { return }
+            // Not within the update that may have taken the view away, in which a view's state cannot be set
+            Task { onLeave() }
+        }
+    }
+
+    func makeUIView(context: Context) -> ProbeView {
+        let view = ProbeView()
         view.isUserInteractionEnabled = false
-        probe.view = view
+        updateUIView(view, context: context)
         return view
     }
 
-    func updateUIView(_ view: UIView, context: Context) {
+    func updateUIView(_ view: ProbeView, context: Context) {
+        view.onLeave = onLeave
         probe.view = view
     }
 }

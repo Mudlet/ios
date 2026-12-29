@@ -151,6 +151,17 @@ private final class HostedConsole {
         }
     }
 
+    /// A page opens over the console and closes as soon as the console has left the window
+    func pageOpensAndCloses() async throws {
+        space.pages = [1]
+        let end = ContinuousClock.now + .seconds(30)
+        while Self.scrollView(in: window) != nil, ContinuousClock.now < end {
+            try await Task.sleep(for: .milliseconds(1))
+        }
+        try #require(Self.scrollView(in: window) == nil, "the page is not open")
+        try await page(false)
+    }
+
     /// The size the game has been told its screen has
     var screenSize: Size? { (context.game.engine as? FakeEngine)?.screenSize }
 
@@ -641,7 +652,7 @@ struct ConsoleFollowTests {
     }
 
     // As a hint's page, or a script's, may open by itself
-    @Test func aPageThatOpensUnderAFingerLeavesNoTextHeld() async throws {
+    @Test(arguments: [false, true]) func aPageThatOpensUnderAFingerLeavesNoTextHeld(atOnce: Bool) async throws {
         let console = try await HostedConsole(inPages: true)
         defer { console.close() }
         console.fight(0..<1000)
@@ -649,9 +660,13 @@ struct ConsoleFollowTests {
         try await console.touch(true)
         console.fight(1000..<1040)
         #expect(try await topSettled(console) == top, "under the finger")
-        try await console.page(true)
+        if atOnce {
+            try await console.pageOpensAndCloses()
+        } else {
+            try await console.page(true)
+        }
         console.fight(1040..<1060)
-        try await console.page(false)
+        if !atOnce { try await console.page(false) }
         try await until("the newest line is not gone to") { (console.top ?? 0) > top + 50 }
         let below = try await console.belowTheView()
         #expect(abs(below) < 1, "\(below) pt from the end")
