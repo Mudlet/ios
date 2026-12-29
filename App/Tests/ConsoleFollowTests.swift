@@ -6,14 +6,26 @@ import UIKit
 
 @testable import Mudlet
 
-/// Waits until it holds, as the simulator stops for seconds at a time on CI
+/// Waits until it holds, for 30 seconds in which the app could have come to it: three minutes at most, as an app held up
+/// by a lock looks like one that has stood still
 @MainActor
 func until(_ what: Comment, _ holds: () -> Bool) async throws {
-    let end = ContinuousClock.now + .seconds(30)
-    while !holds() {
-        try #require(ContinuousClock.now < end, what)
+    let end = ContinuousClock.now + .seconds(180)
+    var waited = Duration.zero
+    while true {
+        let (began, used) = (ContinuousClock.now, clock())
+        if holds() { return }
+        try #require(waited < .seconds(30) && ContinuousClock.now < end, what)
         try await Task.sleep(for: .milliseconds(50))
+        let ran = Duration.seconds(Double(clock() - used) / Double(CLOCKS_PER_SEC))
+        waited += timeToAct(in: ContinuousClock.now - began, ran: ran)
     }
+}
+
+/// How much of the time from one look to the next, some 50 ms, the app had. The simulator stops for seconds at a time on
+/// CI, once for 38, and the app gets no processor time then; one that keeps itself busy does
+private func timeToAct(in elapsed: Duration, ran: Duration) -> Duration {
+    min(elapsed, .milliseconds(100) + ran)
 }
 
 /// The frames the screen has shown: none while the simulator stands still
@@ -46,6 +58,8 @@ private final class HostedConsole {
         var beside: CGFloat = 0
         /// Whether this game shows, rather than another in its place
         var shown = true
+        /// The pages over it, for a console in pages
+        var pages: [Int] = []
         var searchFound: Int?
         var caret = false
     }
@@ -54,9 +68,23 @@ private final class HostedConsole {
         let context: UITestScreens.Context
         let space: Space
         let bar: CGFloat
+        let inPages: Bool
         @State private var atBottom = true
 
         var body: some View {
+            if inPages {
+                @Bindable var space = space
+                NavigationStack(path: $space.pages) {
+                    console
+                        .toolbar(.hidden, for: .navigationBar)
+                        .navigationDestination(for: Int.self) { Text(verbatim: "Page \($0)") }
+                }
+            } else {
+                console
+            }
+        }
+
+        @ViewBuilder private var console: some View {
             // As a game screen made again while the game goes on, which gives the console other actions each time
             let _ = (context.game.statuses["health"], context.game.statuses["lag"])
             if space.shown {
@@ -83,8 +111,9 @@ private final class HostedConsole {
     private let space = Space()
     private let frames = Frames()
 
-    /// height is the window's, the screen's by default; bar is that of one over the console's top, under which it scrolls
-    init(height: CGFloat? = nil, bar: CGFloat = 0) async throws {
+    /// height is the window's, the screen's by default; bar is that of one over the console's top, under which it
+    /// scrolls; inPages is whether other pages may open over it, as over the game screen
+    init(height: CGFloat? = nil, bar: CGFloat = 0, inPages: Bool = false) async throws {
         context = try ScreenHost.context()
         let scene = try #require(
             UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
@@ -92,7 +121,8 @@ private final class HostedConsole {
         window = UIWindow(windowScene: scene)
         window.frame = scene.screen.bounds
         if let height { window.frame.size.height = height }
-        window.rootViewController = UIHostingController(rootView: Screen(context: context, space: space, bar: bar))
+        window.rootViewController = UIHostingController(
+            rootView: Screen(context: context, space: space, bar: bar, inPages: inPages))
         window.isHidden = false
         try await Task.sleep(for: .milliseconds(200))
         context.game.engine.send("Ann")
@@ -111,6 +141,25 @@ private final class HostedConsole {
         try await until("the console \(shown ? "is not back" : "is still there")") {
             (Self.scrollView(in: window) != nil) == shown
         }
+    }
+
+    /// A page opens over the console, which keeps its view, or closes
+    func page(_ open: Bool) async throws {
+        space.pages = open ? [1] : []
+        try await until("the page is not \(open ? "open" : "closed")") {
+            (Self.scrollView(in: window) == nil) == open
+        }
+    }
+
+    /// A page opens over the console and closes as soon as the console has left the window
+    func pageOpensAndCloses() async throws {
+        space.pages = [1]
+        let end = ContinuousClock.now + .seconds(30)
+        while Self.scrollView(in: window) != nil, ContinuousClock.now < end {
+            try await Task.sleep(for: .milliseconds(1))
+        }
+        try #require(Self.scrollView(in: window) == nil, "the page is not open")
+        try await page(false)
     }
 
     /// The size the game has been told its screen has
@@ -592,6 +641,33 @@ struct ConsoleFollowTests {
         #expect(console.following)
         try await console.cover(false)
         try await until("the newest line is not gone to") { (console.top ?? 0) > top + 150 }
+        let below = try await console.belowTheView()
+        #expect(abs(below) < 1, "\(below) pt from the end")
+    }
+
+    @Test func onlyAStandstillIsNoTimeToAct() {
+        #expect(timeToAct(in: .milliseconds(55), ran: .milliseconds(2)) == .milliseconds(55))
+        #expect(timeToAct(in: .seconds(38), ran: .milliseconds(10)) < .seconds(1))
+        #expect(timeToAct(in: .seconds(38), ran: .seconds(37)) > .seconds(37))
+    }
+
+    // As a hint's page, or a script's, may open by itself
+    @Test(arguments: [false, true]) func aPageThatOpensUnderAFingerLeavesNoTextHeld(atOnce: Bool) async throws {
+        let console = try await HostedConsole(inPages: true)
+        defer { console.close() }
+        console.fight(0..<1000)
+        let top = try #require(try await topSettled(console))
+        try await console.touch(true)
+        console.fight(1000..<1040)
+        #expect(try await topSettled(console) == top, "under the finger")
+        if atOnce {
+            try await console.pageOpensAndCloses()
+        } else {
+            try await console.page(true)
+        }
+        console.fight(1040..<1060)
+        if !atOnce { try await console.page(false) }
+        try await until("the newest line is not gone to") { (console.top ?? 0) > top + 50 }
         let below = try await console.belowTheView()
         #expect(abs(below) < 1, "\(below) pt from the end")
     }

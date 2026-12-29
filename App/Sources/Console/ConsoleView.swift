@@ -151,8 +151,12 @@ struct ConsoleView: View {
             .coordinateSpace(.named(Self.space))
             .gesture(ConsoleTouch { place.touched = $0 })
             .onChange(of: place.touched) { touched(place.touched) }
-            .onDisappear { (place.touched, laidOut.touched) = (false, false) }
-            .coverProbe(cover)
+            .coverProbe(cover) {
+                (place.touched, laidOut.touched) = (false, false)
+                // A view that has gone is not told that the finger is up
+                laidOut.lifted?.cancel()
+                held = nil
+            }
             .gesture(
                 ConsoleMouseDrag(width: consoleSize.width, onPress: { laidOut.pressedAt = scrolledTo }) {
                     from, to, state in
