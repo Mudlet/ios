@@ -13,6 +13,7 @@ struct MudletApp: App {
     init() {
         #if DEBUG
             let engineFolder = Self.resetForUITests()
+            if UserDefaults.standard.bool(forKey: "stopProbe") { StopProbe.start() }
             PadConditions.setKeyboardForUITests()
             GameNotifications.shared.takeTapsForUITests()
             // XCTest waits for the app to be still before each step, which every sheet's and push's animation delays

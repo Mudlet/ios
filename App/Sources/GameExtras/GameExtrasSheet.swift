@@ -54,6 +54,16 @@ struct GameExtrasSheet: View {
                 }
             }
             .refusalAlert($refusal)
+            .task {
+                let every = UserDefaults.standard.integer(forKey: "stopProbeEvery")
+                guard every > 0 else { return }
+                var n = 0
+                while !Task.isCancelled {
+                    n += 1
+                    game.status("lag", value: "0.\(100 + n % 800) 0.001")
+                    try? await Task.sleep(for: .milliseconds(every))
+                }
+            }
             .navigationTitle(Text(verbatim: game.name))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

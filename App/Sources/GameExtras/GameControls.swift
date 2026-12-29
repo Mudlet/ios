@@ -24,8 +24,9 @@ struct GameControls: View {
     @State private var problem: LocalizedStringResource?
 
     var body: some View {
+        let _ = StopProbe.log("body \(scriptsStopped)")
         Section {
-            Toggle(isOn: Binding(get: { scriptsStopped }, set: { onScriptsStopped($0) })) {
+            Toggle(isOn: Binding(get: { scriptsStopped }, set: { StopProbe.log("set \($0)"); onScriptsStopped($0) })) {
                 Text(.gameEmergencyStop)
                 // Color.primary: in a switch's second line, .primary is grey and fails the audit's contrast
                 Text(scriptsStopped ? LocalizedStringResource.gameEmergencyStopOn : .gameEmergencyStopOff)
