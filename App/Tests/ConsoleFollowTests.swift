@@ -260,6 +260,9 @@ private final class HostedConsole {
     func told(_ link: Int) -> String? { context.game.links.info(link)?.tooltip }
 
     /// The keyboard opens, animated as the system's
+    func openKeyboard(_ height: Double, animated: Bool) {
+        withAnimation(animated ? .easeOut(duration: 0.25) : nil) { space.keyboard = height }
+    }
     func openKeyboard() { withAnimation(.easeOut(duration: 0.25)) { space.keyboard = 290 } }
 
     func closeKeyboard() { withAnimation(.easeOut(duration: 0.25)) { space.keyboard = 0 } }
@@ -608,6 +611,44 @@ struct ConsoleFollowTests {
         #expect(try await topSettled(console) == top)
         console.openKeyboard()
         #expect(try await topSettled(console) == top)
+    }
+
+    @Test(arguments: [10, 20, 40, 80], [1, 3])
+    func aMatchAtTheEndIsNotCoveredByTheKeyboardAsLinesCome(apart: Int, lines: Int) async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.unevenLines(600)
+        _ = try await console.settled()
+        console.find(604)
+        let end = try await console.settled().contentSize.height
+        console.openKeyboard()
+        for _ in 0..<(240 / apart) {
+            try await Task.sleep(for: .milliseconds(apart))
+            console.unevenLines(lines)
+        }
+        let scroll = try await console.settled()
+        let covered = end - scroll.bounds.maxY
+        #expect(covered < 1, "the match ends \(covered) pt below what shows, following \(console.following)")
+        #expect(scroll.bounds.minY < end - 10, "the match is \(scroll.bounds.minY - end) pt above what shows")
+    }
+
+    @Test(arguments: [0.2, 0.4, 0.6, 0.7], [false, true])
+    func aMatchAboveTheEndStaysInViewAsTheKeyboardOpens(share: Double, animated: Bool) async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.unevenLines(600)
+        _ = try await console.settled()
+        console.find(604)
+        let before = try await console.settled()
+        let (top, height) = (try #require(console.top), before.bounds.height)
+        // The highest that a search leaves with the view at the end
+        let line = top + (604 - top) / 2 + 1
+        console.find(line)
+        _ = try await console.settled()
+        console.openKeyboard(share * height, animated: animated)
+        let after = try await console.settled()
+        let now = try #require(console.top)
+        #expect(now <= line, "\(now) is at the top, the match is \(line), was \(top); view \(height) to \(after.bounds.height), \(console.following)")
     }
 
     // It gives all the lines above other heights
