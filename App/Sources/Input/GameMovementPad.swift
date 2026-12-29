@@ -12,6 +12,22 @@ final class PadConditions {
     /// app runs, not across starts
     var thumbFolded = false
     private(set) var hardwareKeyboard = PadConditions.keyboardAttached
+    /// How many times a hardware keyboard's keys went down or up, whatever has the focus. Not observed: each key would
+    /// make a view that reads it again
+    @ObservationIgnored private(set) var keysPressed = 0
+
+    /// Whether a game opened is typed in at once, and a question over it reached by the arrows. As
+    /// `hardwareKeyboard`, but in a UI test only with the keyboard it asked for: the simulator reports the Mac's while it
+    /// shows its own, which would then be over half of each game a test opens
+    var typedWithKeyboard: Bool {
+        #if DEBUG
+            let defaults = UserDefaults.standard
+            if defaults.bool(forKey: "resetForUITests") || defaults.bool(forKey: "keepUITestEngine") {
+                return hardwareKeyboard && Self.keepsKeyboard
+            }
+        #endif
+        return hardwareKeyboard
+    }
 
     /// Whether a hardware keyboard is attached; never with the launch argument `-ignoreHardwareKeyboard YES`, in debug
     /// builds only, as the simulator reports the Mac's keyboard while it shows its own, and a phone's tests of the pad
@@ -57,6 +73,16 @@ final class PadConditions {
         }
     #endif
 
+    /// Whether one is down, whose repeats `keysPressed` does not count
+    var keyHeld: Bool { GCKeyboard.coalesced?.keyboardInput?.isAnyKeyPressed == true }
+
+    private func followKeys() {
+        // On the main queue, its default
+        GCKeyboard.coalesced?.keyboardInput?.keyChangedHandler = { _, _, _, _ in
+            MainActor.assumeIsolated { PadConditions.shared.keysPressed += 1 }
+        }
+    }
+
     private init() {
         let center = NotificationCenter.default
         center.addObserver(forName: UIResponder.keyboardWillShowNotification, object: nil, queue: .main) { _ in
@@ -66,8 +92,12 @@ final class PadConditions {
             MainActor.assumeIsolated { PadConditions.shared.keyboardUp = false }
         }
         center.addObserver(forName: .GCKeyboardDidConnect, object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated { PadConditions.shared.hardwareKeyboard = PadConditions.keyboardAttached }
+            MainActor.assumeIsolated {
+                PadConditions.shared.hardwareKeyboard = PadConditions.keyboardAttached
+                PadConditions.shared.followKeys()
+            }
         }
+        followKeys()
         // Another keyboard may still be attached
         center.addObserver(forName: .GCKeyboardDidDisconnect, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { PadConditions.shared.hardwareKeyboard = PadConditions.keyboardAttached }

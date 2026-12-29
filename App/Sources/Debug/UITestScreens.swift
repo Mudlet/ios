@@ -114,6 +114,12 @@
                 bindHelpsKey(context)
                 return AnyView(RootView(engine: context.engine))
             },
+            "startWithMap": { context in
+                if let fake = context.game.engine as? FakeEngine, fake.map == nil {
+                    fake.map = FakeMapSession(map: .demo)
+                }
+                return AnyView(RootView(engine: context.engine))
+            },
             "gameRefusedCertificate": { context in
                 context.game.certificateRefused(
                     RefusedCertificate(issuedTo: "other.example", serial: "02", others: true))
@@ -122,6 +128,30 @@
                         GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
                     }
                     .environment(context.engine))
+            },
+            "gameRefusedCertificateAsTyped": { context in
+                // Once a line is sent by a player logged in, as a game that connects again may be refused then, and has
+                // no password to ask for with it
+                let fake = context.game.engine as? FakeEngine
+                if let fake, fake.sent.isEmpty {
+                    fake.send("Ann")
+                    fake.sendHidden("secret")
+                    fake.configValues["sslIgnoreSelfSigned"] = .bool(false)
+                }
+                return AnyView(
+                    NavigationStack {
+                        GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
+                    }
+                    .environment(context.engine)
+                    .task {
+                        while fake?.sent.last != "x" {
+                            guard (try? await Task.sleep(for: .milliseconds(200))) != nil else { return }
+                        }
+                        context.game.certificateRefused(
+                            RefusedCertificate(
+                                issuedTo: "fake.example", issuer: "Fake CA", serial: "01", selfSigned: true,
+                                errors: ["The certificate is self-signed, and untrusted"]))
+                    })
             },
             "settingsSecurity": { context in
                 context.game.certificateRefused(

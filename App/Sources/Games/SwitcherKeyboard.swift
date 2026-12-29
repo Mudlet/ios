@@ -12,6 +12,8 @@ final class SwitcherKeyboard {
         let selected: Range<Int>?
         /// It is the search of the start screen's list, beside the game
         let inList: Bool
+        /// VoiceOver ran as the keys were taken: turned on only since, its place on the screen stays where it is
+        let voiceOver: Bool
     }
 
     private var loan: Loan?
@@ -19,6 +21,9 @@ final class SwitcherKeyboard {
 
     /// Whether a field is still to have its keys back
     var owed: Bool { loan != nil }
+
+    /// Whether `field` is the one to have them back
+    func owes(_ field: UIView?) -> Bool { field != nil && loan?.field === field }
 
     func lend(from cover: CoverProbe, listShown: Bool) {
         givingBack?.cancel()
@@ -36,8 +41,22 @@ final class SwitcherKeyboard {
         }
         loan = Loan(
             field: field, text: Self.text(of: field), selected: selected,
-            inList: listShown && field is UISearchTextField)
+            inList: listShown && field is UISearchTextField,
+            voiceOver: UIAccessibility.isVoiceOverRunning)
         field.resignFirstResponder()
+    }
+
+    /// The field of the game that `other` took the keys from has them back from this instead, unless one waits here
+    func takeOver(_ other: SwitcherKeyboard) {
+        guard let loan = other.loan, !loan.inList, self.loan?.field == nil else { return }
+        forget()
+        self.loan = loan
+    }
+
+    /// Another screen comes up before the field had the keys back: they are owed to it until that has gone
+    func hold() {
+        givingBack?.cancel()
+        givingBack = nil
     }
 
     /// The player goes elsewhere from the switcher
@@ -50,24 +69,37 @@ final class SwitcherKeyboard {
     /// Once nothing covers the screen, as a field asked for before is refused, and until the field keeps the focus, as
     /// `GameView.giveLineFocus` does. Calls `gone` where the field has gone: with its game closed in the switcher, as a
     /// password is asked for in the line's place, or with the start screen's list. Waits while a game the player closed
-    /// there is `closing`, as it would take the focus along as it goes.
+    /// there is `closing`, as it would take the focus along as it goes, and while the field is disabled, as under the tour.
+    /// A keyboard detached meanwhile, or asleep, has nothing given back, but with `always`: under what covers the field for
+    /// longer it would have kept the focus.
     func giveBack(
-        over cover: CoverProbe, listShown: Bool, closing: @escaping () -> Bool, gone: @escaping () -> Void
+        over cover: CoverProbe, listShown: Bool, always: Bool = false, closing: @escaping () -> Bool,
+        gone: @escaping () -> Void
     ) {
         guard let loan else { return }
+        givingBack?.cancel()
         givingBack = Task {
             var held = 0
             var asked = 0
             while held < 2, asked < 20 {
+                // Under what covers the whole screen the field is in no window, and is not gone
+                if cover.exists, !cover.inWindow, loan.field != nil {
+                    guard (try? await Task.sleep(for: .milliseconds(100))) != nil else { return }
+                    continue
+                }
                 guard let field = loan.field, field.window != nil, listShown || !loan.inList else {
                     gone()
                     break
                 }
+                guard loan.voiceOver || !UIAccessibility.isVoiceOverRunning else { break }
                 // Detached meanwhile: the on-screen keyboard would come up over the text
-                guard PadConditions.shared.hardwareKeyboard else { break }
-                if field.isFirstResponder {
+                guard always || PadConditions.shared.hardwareKeyboard else { break }
+                let disabled = (field as? UIControl)?.isEnabled == false || (field as? UITextView)?.isEditable == false
+                if closing() || disabled {
+                    held = 0
+                } else if field.isFirstResponder {
                     held += 1
-                } else if !cover.covered, !closing() {
+                } else if !cover.covered {
                     // Had and lost, or another typed in: the player has gone elsewhere
                     guard held == 0, cover.typingInWindow == nil else { break }
                     asked += 1

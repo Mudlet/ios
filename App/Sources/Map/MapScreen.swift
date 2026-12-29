@@ -14,6 +14,8 @@ import UIKit
 struct MapScreen: View {
     let model: AppMapModel
     var takesFocus = false
+    /// And takes a hardware keyboard from the field typed in under it, as the player brought it there
+    var takesKeys = false
     /// Each gives the map a hardware keyboard's focus
     var focusRequests = 0
     var transfers = true
@@ -62,20 +64,23 @@ struct MapScreen: View {
                     let keptHeight = cardHeight.measured == measured ? cardHeight.height : nil
                     VStack(alignment: .leading, spacing: 0) {
                         GeometryReader { geometry in
-                            MapCanvas(model: model, takesFocus: takesFocus, focusRequests: goesToMap + focusRequests)
-                                .onAppear { model.ask(size: geometry.size, scale: displayScale) }
-                                .onChange(of: geometry.size) { _, size in model.ask(size: size, scale: displayScale) }
-                                .onChange(of: displayScale) { _, scale in model.ask(size: geometry.size, scale: scale) }
-                                .overlay {
-                                    if transfers, model.frame == nil, model.download.canDownload {
-                                        MapOffer(model: model)
-                                    }
+                            MapCanvas(
+                                model: model, takesFocus: takesFocus, takesKeys: takesKeys,
+                                focusRequests: goesToMap + focusRequests
+                            )
+                            .onAppear { model.ask(size: geometry.size, scale: displayScale) }
+                            .onChange(of: geometry.size) { _, size in model.ask(size: size, scale: displayScale) }
+                            .onChange(of: displayScale) { _, scale in model.ask(size: geometry.size, scale: scale) }
+                            .overlay {
+                                if transfers, model.frame == nil, model.download.canDownload {
+                                    MapOffer(model: model)
                                 }
-                                .overlay(alignment: .bottom) {
-                                    MapBottom(
-                                        model: model, showsRoom: !cardUnderMap, maxCardHeight: maxCardHeight,
-                                        cardWidth: cardWidth)
-                                }
+                            }
+                            .overlay(alignment: .bottom) {
+                                MapBottom(
+                                    model: model, showsRoom: !cardUnderMap, maxCardHeight: maxCardHeight,
+                                    cardWidth: cardWidth)
+                            }
                         }
                         if cardUnderMap, let room = model.rooms.room {
                             RoomCard(room: room, model: model)

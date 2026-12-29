@@ -304,6 +304,102 @@ final class GameSwitcherUITests: UITestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [focused], timeout: 5), .completed, "the input line took the keyboard")
     }
 
+    // On a phone too
+    @MainActor
+    func testAGameOpenedFromTheListIsTypedInWithAHardwareKeyboard() throws {
+        let app = openGames(Array(Self.games.prefix(1)), Self.lastingKeyboard)
+        lineHasTheKeyboard(app)
+        app.pressKey("a")
+        waitForText("a", in: app.textFields["Command"])
+        // Again, though it is the game that was shown
+        backToList(app)
+        app.tapUncovered(profileRow(app, Self.games[0]))
+        lineHasTheKeyboard(app)
+    }
+
+    // While the first one's line has it, and is giving it up
+    @MainActor
+    func testASecondGameOpenedIsTypedInToo() throws {
+        let app = openGames(Array(Self.games.prefix(1)), Self.lastingKeyboard)
+        lineHasTheKeyboard(app)
+        backToList(app)
+        app.tapUncovered(listedGame(app, Self.games[1]))
+        XCTAssertTrue(title(app, Self.games[1], place: 2, of: 2).waitForExistence(timeout: 10))
+        lineHasTheKeyboard(app)
+        app.pressKey("a")
+        waitForText("a", in: app.textFields["Command"])
+    }
+
+    // The arrows are the list's while it is over the game, and the line has the keys again once it is put away
+    @MainActor
+    func testTheListOverAGameHasTheKeyboard() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's list over the game")
+        let app = openGames(Array(Self.games.prefix(1)), Self.lastingKeyboard)
+        lineHasTheKeyboard(app)
+        backToList(app)
+        let left = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hasKeyboardFocus == false"), object: app.textFields["Command"])
+        XCTAssertEqual(XCTWaiter.wait(for: [left], timeout: 5), .completed, "the line has the keyboard still")
+        app.pressKey("a")
+        // Its placeholder, or nothing, as it is just left
+        let under = app.textFields["Command"].value as? String ?? ""
+        XCTAssertTrue(["", "Command"].contains(under), "typed under the list: \(under)")
+        let game = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.4))
+        game.tap()
+        lineHasTheKeyboard(app)
+        // Another field typed in has them back, and not the line, which would send the rest
+        app.pressKey("f", modifierFlags: .command)
+        let search = app.textFields["Search the game's text"]
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        app.pressKey("w")
+        waitForText("w", in: search)
+        backToList(app)
+        game.tap()
+        let back = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: search)
+        XCTAssertEqual(XCTWaiter.wait(for: [back], timeout: 5), .completed, "the search has the keyboard again")
+
+        // By the switcher's Open another game too, which had taken them first
+        app.pressKey("c", modifierFlags: [.command, .option])
+        let another = app.buttons["Open another game"].firstMatch
+        XCTAssertTrue(another.waitForExistence(timeout: 8))
+        another.tap()
+        XCTAssertTrue(another.waitForNonExistence(timeout: 5))
+        game.tap()
+        let again = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: search)
+        XCTAssertEqual(XCTWaiter.wait(for: [again], timeout: 5), .completed, "the search has it after the switcher")
+        waitForText("w", in: search)
+    }
+
+    @MainActor
+    func testTheLineHasTheHardwareKeyboardOnceTheTourHasGone() throws {
+        let app = XCUIApplication()
+        // As `launch`, but for the tour
+        app.launchArguments +=
+            Self.lastingKeyboard + Self.fakeEngine + Self.noNotificationsExplanation + Self.noCallouts + Self.reset
+        app.launch()
+        app.tapUncovered(listedGame(app, Self.games[0]))
+        let welcome = app.staticTexts["Welcome to Mudlet!"]
+        XCTAssertTrue(welcome.waitForExistence(timeout: 30))
+        app.pressKey("a")
+        app.pressKey(.escape)
+        XCTAssertTrue(welcome.waitForNonExistence(timeout: 10))
+        lineHasTheKeyboard(app)
+        app.pressKey("b")
+        // Not the one typed over the tour
+        waitForText("b", in: app.textFields["Command"])
+    }
+
+    @MainActor
+    func testAGameOpenedWithNoHardwareKeyboardLeavesTheTextInView() throws {
+        let app = openGames(Array(Self.games.prefix(1)), InputUITests.noHardwareKeyboard)
+        let taken = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: app.textFields["Command"])
+        taken.isInverted = true
+        XCTAssertEqual(XCTWaiter.wait(for: [taken], timeout: 3), .completed, "the input line took the keyboard")
+    }
+
     @MainActor
     func testAPickInTheSwitcherGivesTheInputLineTheKeyboard() throws {
         let app = openGames(Array(Self.games.prefix(2)))

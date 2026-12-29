@@ -1151,8 +1151,10 @@ the newest line, or scrolled back with a line at the top, which `ConsoleView` sc
 the lines since. A game closed takes its own along. A password being typed is not kept, as on Android.
 Where the map is, in front or put away beside the text, is the window's (`WindowMap`): a switch leaves it there, with
 the new game's map, while a game come to from the list shows its text. With a hardware keyboard, a switch the
-player makes gives the input line the focus, unless the map is in front; a close, after which the player is still in the
-list or the switcher, does not (without one: `docs/divergences.md`, "A switch leaves the on-screen keyboard down").
+player makes gives the input line the focus, unless the map is in front, and so does a game opened from the list, once
+the tour, an alert over it or a question for a password has gone, but not with VoiceOver; a close, after
+which the player is still in the list or the switcher, does not (without one: `docs/divergences.md`, "A switch leaves
+the on-screen keyboard down"). While an iPad's list is over the game it has the keys, and the line again after.
 
 `App/Sources/Games` shows them, as Android's `GameSheet` and `GameTitle` do.
 
@@ -1187,6 +1189,14 @@ list or the switcher, does not (without one: `docs/divergences.md`, "A switch le
   A popover leaves a hardware keyboard's keys with the field typed in under it, so RootView takes them from it before
   it shows the switcher, whose list has the arrows, Return and Delete then, and gives them back to that field once the
   switcher closes (`SwitcherKeyboard`).
+  The map beside the text cannot take them meanwhile (`mapYieldsKeys`), from before the field gives them up: UIKit
+  would hand them to the game's screen for it.
+  GameView does the same for the scripts, the packages, the settings, Help and about, the game's
+  extras and the certificate question, as each comes up (`GameView.listOverGame`). That question comes unasked, so with
+  a hardware keyboard its Accept, its "Game settings" and Escape wait until no key is pressed for a moment, and the
+  sheet says so: keys meant for the game are not to answer it. With VoiceOver, which leaves the line the
+  keys, only Escape waits. Its button is below rows of text, which the arrows do not go to: a view in the list has the
+  keys at first, so that they scroll it until the button is in view (`ListKeys`).
 
 ## The input line and the game screen's extras
 
