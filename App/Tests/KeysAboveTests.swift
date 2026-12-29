@@ -6,14 +6,24 @@ import Testing
 
 /// The keys a field's own handling leaves to the game screen's key commands
 struct KeysAboveTests {
-    private static func bound(_ bindings: KeyBinding...) -> KeysAbove {
-        KeysAbove(commands: BoundKeyCommand.all(Set(bindings)))
+    private struct Above {
+        var bindings: Set<KeyBinding> = []
+        var caretKey = CaretKey.none
+
+        func take(_ key: KeyEquivalent, typing typed: String, held: EventModifiers) -> Bool {
+            KeysAbove.takes(
+                key, typing: typed, modifiers: held, commands: BoundKeyCommand.all(bindings), caretKey: caretKey)
+        }
     }
+
+    private static func bound(_ bindings: KeyBinding...) -> Above { Above(bindings: Set(bindings)) }
 
     @Test func aBoundKeyIsLeftWithItsOwnModifiersAlone() {
         let above = Self.bound(
             KeyBinding(key: QtKeys.up), KeyBinding(key: 0x41, modifiers: KeyModifier.meta.bit),
             KeyBinding(key: QtKeys.escape))
+        // As UIKit gives an arrow, and without
+        #expect(above.take(.upArrow, typing: "\u{F700}", held: .numericPad))
         #expect(above.take(.upArrow, typing: "\u{F700}", held: []))
         #expect(!above.take(.upArrow, typing: "\u{F700}", held: .shift))
         #expect(!above.take(.downArrow, typing: "\u{F701}", held: []))
@@ -31,21 +41,38 @@ struct KeysAboveTests {
         #expect(!above.take("=", typing: "=", held: []))
     }
 
-    @Test func aNumberPadsBindingLeavesTheKeyElsewhere() {
-        let above = Self.bound(KeyBinding(key: 0x2B, modifiers: KeyModifier.keypad.bit))
+    @Test func aNumberPadsKeyAndTheSameKeyElsewhereAreTwo() {
+        let pad = KeyModifier.keypad.bit
+        let above = Self.bound(
+            KeyBinding(key: 0x2B, modifiers: pad), KeyBinding(key: 0x38), KeyBinding(key: QtKeys.enter, modifiers: pad))
+        #expect(above.take("+", typing: "+", held: .numericPad))
         #expect(!above.take("+", typing: "+", held: []))
+        #expect(above.take("8", typing: "8", held: []))
+        #expect(!above.take("8", typing: "8", held: .numericPad))
+        #expect(above.take(KeyEquivalent("\u{3}"), typing: "\u{3}", held: .numericPad))
+        #expect(!above.take(.return, typing: "\r", held: []))
+    }
+
+    @Test(arguments: [
+        (KeyEquivalent.pageUp, QtKeys.pageUp), (.pageDown, QtKeys.pageDown), (.home, QtKeys.home), (.end, QtKeys.end),
+        (.upArrow, QtKeys.up), (.downArrow, QtKeys.down), (.leftArrow, QtKeys.left), (.rightArrow, QtKeys.right),
+        (.deleteForward, QtKeys.delete), (.escape, QtKeys.escape),
+    ])
+    func aKeyWithANameIsLeft(key: KeyEquivalent, bound: Int) {
+        #expect(Self.bound(KeyBinding(key: bound)).take(key, typing: String(key.character), held: []))
+        #expect(!Self.bound(KeyBinding(key: QtKeys.tab)).take(key, typing: String(key.character), held: []))
     }
 
     @Test func theCaretKeyIsLeftWithOptionToo() {
-        let tab = KeysAbove(caretKey: .tab)
+        let tab = Above(caretKey: .tab)
         #expect(tab.take(.tab, typing: "\t", held: []))
-        #expect(tab.take(.tab, typing: "\t", held: .alt))
-        for held: HardwareKeys.Held in [.shift, .control, .command] {
+        #expect(tab.take(.tab, typing: "\t", held: .option))
+        for held: EventModifiers in [.shift, .control, .command] {
             #expect(!tab.take(.tab, typing: "\t", held: held))
         }
-        let control = KeysAbove(caretKey: .ctrlTab)
+        let control = Above(caretKey: .ctrlTab)
         #expect(control.take(.tab, typing: "\t", held: .control))
         #expect(!control.take(.tab, typing: "\t", held: []))
-        #expect(!KeysAbove(caretKey: .f6).take(.tab, typing: "\t", held: []))
+        #expect(!Above(caretKey: .f6).take(.tab, typing: "\t", held: []))
     }
 }

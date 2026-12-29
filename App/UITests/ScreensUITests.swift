@@ -299,6 +299,13 @@ final class ScreensUITests: UITestCase {
         let back = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: field)
         XCTAssertEqual(XCTWaiter().wait(for: [back], timeout: 5), .completed, "the line has the keys back")
         XCTAssertNotEqual(field.value as? String, "b")
+        // Bound elsewhere on the keyboard alone, so typed
+        app.pressKey(.tab)
+        let again = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hasKeyboardFocus == false"), object: field)
+        XCTAssertEqual(XCTWaiter().wait(for: [again], timeout: 5), .completed, "the caret has the keys again")
+        app.pressKeypad8()
+        waitForText("8", in: field)
     }
 
     @MainActor

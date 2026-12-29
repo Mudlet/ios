@@ -74,13 +74,17 @@
                     }
                     .environment(context.engine))
             },
-            // With a word Tab would complete, and bindings on Up, the history's, and on a letter
+            // With a word Tab would complete, and bindings on Up, the history's, on a letter, on an 8 not the number
+            // pad's and on Select text's Command-A
             "gameCaretTabAndUpBound": { context in
                 caretOnTab(context)
                 if let fake = context.game.engine as? FakeEngine, fake.keyBindings.isEmpty {
                     fake.send("wave")
                     fake.completions = ["zz": "zzyzx"]
-                    let bound = [KeyBinding(key: QtKeys.up), KeyBinding(key: 0x42)]
+                    let bound = [
+                        KeyBinding(key: QtKeys.up), KeyBinding(key: 0x42), KeyBinding(key: 0x38),
+                        KeyBinding(key: 0x41, modifiers: KeyModifier.meta.bit),
+                    ]
                     fake.keyBindings = Set(bound)
                     fake.boundCommand = "bow"
                     context.game.keyBindings(bound)

@@ -22,15 +22,16 @@ struct BoundKeys<Content: View>: View {
     var onCaretTyped: () -> Void = {}
     @ViewBuilder var content: Content
 
+    @State private var above = KeysAbove()
+
     var body: some View {
         let caretKey = caretReachable ? game.settings.value(AppSetting.caretKey) : .none
         let commands = BoundKeyCommand.all(game.keyBindings).filter {
             !HardwareKeys.caretKeyMatches(caretKey, $0.binding)
                 && (!caret || HardwareKeys.typesFromCaret($0.held, $0.text))
         }
-        let above = KeysAbove(commands: commands, caretKey: caretKey)
         BoundKeysHost(
-            commands: commands, caretKey: caretKey, onCaretKey: onCaretKey,
+            above: above, commands: commands, caretKey: caretKey, onCaretKey: onCaretKey,
             content: AnyView(content.environment(\.keysAbove, above))
         ) { command in
             // Typed, as a closure's `do` does not infer the error type its `try` throws
@@ -47,47 +48,59 @@ struct BoundKeys<Content: View>: View {
 
 extension EnvironmentValues {
     /// The keys the game screen takes before what is in it
-    @Entry var keysAbove = KeysAbove()
+    @Entry var keysAbove = KeysAbove.none
 }
 
 /// The keys `BoundKeys` takes. SwiftUI gives a key to the `onKeyPress` of what has the focus before UIKit matches the
 /// key commands above it, and one handled there reaches no key command: an `onKeyPress` in the game screen has to leave
 /// these alone.
-struct KeysAbove: Equatable {
-    var commands: [BoundKeyCommand] = []
-    var caretKey = CaretKey.none
+@MainActor
+final class KeysAbove {
+    nonisolated static let none = KeysAbove()
+
+    fileprivate weak var controller: BoundKeysController?
+
+    nonisolated init() {}
 
     func take(_ press: KeyPress) -> Bool {
-        take(press.key, typing: press.characters, held: HardwareKeys.Held(press.modifiers))
+        guard let controller, !controller.covered else { return false }
+        return Self.takes(
+            press.key, typing: press.characters, modifiers: press.modifiers, commands: controller.commands,
+            caretKey: controller.caretKey)
     }
 
-    // A number pad's key is left out, as `KeyPress` does not tell it from the same key elsewhere
-    func take(_ key: KeyEquivalent, typing typed: String, held: HardwareKeys.Held) -> Bool {
+    nonisolated static func takes(
+        _ key: KeyEquivalent, typing typed: String, modifiers: EventModifiers, commands: [BoundKeyCommand],
+        caretKey: CaretKey
+    ) -> Bool {
+        let held = HardwareKeys.Held(modifiers)
         if key == .tab, held.isDisjoint(with: [.shift, .command]),
             caretKey == (held.contains(.control) ? .ctrlTab : .tab)
         {
             return true
         }
-        let input: BoundKeyCommand.Input =
-            switch key {
-            case .escape: .escape
-            case .upArrow: .upArrow
-            case .downArrow: .downArrow
-            case .leftArrow: .leftArrow
-            case .rightArrow: .rightArrow
-            default: .character(String(key.character).lowercased())
-            }
-        // A binding on what a key types with Shift, as "+", has that and not the key
+        if let name = names[key] { return commands.contains { $0.input == name && $0.held == held } }
+        // The number pad's Enter types a character of its own; a binding on what a key types with Shift, as "+", has
+        // that and not the key
+        let keypad = modifiers.contains(.numericPad)
+        let key = key.character == "\u{3}" ? "\r" : String(key.character).lowercased()
         return commands.contains {
-            !$0.keypad && $0.held == held && ($0.input == input || $0.input == .character(typed))
+            $0.keypad == keypad && $0.held == held && ($0.input == .character(key) || $0.input == .character(typed))
         }
     }
+
+    // UIKit marks some of these as the number pad's wherever they are, and no binding on them is the number pad's
+    private nonisolated static let names: [KeyEquivalent: BoundKeyCommand.Input] = [
+        .escape: .escape, .upArrow: .upArrow, .downArrow: .downArrow, .leftArrow: .leftArrow, .rightArrow: .rightArrow,
+        .home: .home, .end: .end, .pageUp: .pageUp, .pageDown: .pageDown, .deleteForward: .deleteForward,
+    ]
 }
 
 // SwiftUI's own key handling sees neither a key's HID usage nor all of its modifiers, and a focused text field types
 // a key before the views around it see it. A key command is matched before the field gets the key, but only from a
 // responder above the field, which a SwiftUI view is not: hence the content's own hosting controller under this one.
 private struct BoundKeysHost: UIViewControllerRepresentable {
+    let above: KeysAbove
     let commands: [BoundKeyCommand]
     let caretKey: CaretKey
     let onCaretKey: () -> Void
@@ -95,7 +108,9 @@ private struct BoundKeysHost: UIViewControllerRepresentable {
     let onPress: (BoundKeyCommand) -> Void
 
     func makeUIViewController(context: Context) -> BoundKeysController {
-        BoundKeysController(content: content)
+        let controller = BoundKeysController(content: content)
+        above.controller = controller
+        return controller
     }
 
     func updateUIViewController(_ controller: BoundKeysController, context: Context) {
@@ -147,11 +162,11 @@ private final class BoundKeysController: UIViewController {
         hosted.didMove(toParent: self)
     }
 
-    // A sheet the content shows, such as the history, passes its keys up the responder chain to this, but has them to
-    // itself, as Android's dialogs do
-    override var keyCommands: [UIKeyCommand]? {
-        hosted.presentedViewController == nil && presentedViewController == nil ? caretKeys + keys : []
-    }
+    /// A sheet the content shows, such as the history, passes its keys up the responder chain to this, but has them to
+    /// itself, as Android's dialogs do
+    var covered: Bool { hosted.presentedViewController != nil || presentedViewController != nil }
+
+    override var keyCommands: [UIKeyCommand]? { covered ? [] : caretKeys + keys }
 
     @objc private func pressCaret(_ sender: UIKeyCommand) {
         onCaretKey()

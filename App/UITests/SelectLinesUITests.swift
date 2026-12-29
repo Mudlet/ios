@@ -205,6 +205,22 @@ final class SelectLinesUITests: UITestCase {
         XCTAssertEqual(app.textFields["Command"].value as? String, "sa")
     }
 
+    /// No binding runs under the sheet, so a key it takes from the game is the sheet's
+    @MainActor
+    func testTheSheetsKeysAreItsOwnThoughTheProfileBindsOne() throws {
+        let app = launch(["-uiTestScreen", "gameCaretTabAndUpBound"])
+        let field = app.textFields["Command"]
+        XCTAssertTrue(field.waitForExistence(timeout: 30))
+        field.tap()
+        field.typeText("sa")
+        openSheet(app)
+        XCTAssertTrue(app.buttons["Select all"].isEnabled)
+        app.pressKey("a", modifierFlags: .command)
+        let allSelected = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "isEnabled == false"), object: app.buttons["Select all"])
+        XCTAssertEqual(XCTWaiter().wait(for: [allSelected], timeout: 5), .completed, "every line selected")
+    }
+
     @MainActor
     func testPutOnCommandLineEditsTheLine() throws {
         let app = openLookedRoom()
