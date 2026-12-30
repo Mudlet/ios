@@ -14,12 +14,8 @@ final class AppearanceUITests: XCTestCase {
 
     @MainActor
     func testColourDialogInDarkMode() throws {
-        // XCUIDevice is the main actor's, which tearDown is not
-        XCUIDevice.shared.appearance = .dark
-        addTeardownBlock { @MainActor in
-            XCUIDevice.shared.appearance = .light
-        }
-        try checkColourDialog(named: "colour-dialog-dark")
+        // Not XCUIDevice's appearance, which says it is dark while CI's simulator stays light (run 52640171459)
+        try checkColourDialog(named: "colour-dialog-dark", arguments: ["-uiTestDark", "YES"], lightness: 0..<0.3)
     }
 
     @MainActor
@@ -155,12 +151,34 @@ final class AppearanceUITests: XCTestCase {
     }
 
     @MainActor
-    private func checkColourDialog(named name: String, arguments: [String] = []) throws {
+    private func checkColourDialog(
+        named name: String, arguments: [String] = [], lightness expected: Range<CGFloat>? = nil
+    ) throws {
         let app = launch(screen: "colourDialog", arguments: arguments)
         // Its first heading: at the largest text size the colour's field is below the fold, which a list makes only
         // once it scrolls into view
         XCTAssertTrue(app.staticTexts["Quick picks"].waitForExistence(timeout: 30))
+        if let expected {
+            // Beside the rows, which lie some way in from the list's edge
+            let list = app.collectionViews.firstMatch.frame
+            let white = try lightness(of: app, at: CGPoint(x: list.minX + 3, y: list.midY))
+            XCTAssertTrue(expected.contains(white), "the dialog's background is \(white) of white")
+        }
         try check(app, named: name)
+    }
+
+    /// How light the app is drawn at a point, from 0, black, to 1
+    @MainActor
+    private func lightness(of app: XCUIApplication, at point: CGPoint) throws -> CGFloat {
+        let picture = app.screenshot().image
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let dot = UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1), format: format).image { _ in
+            picture.draw(at: CGPoint(x: -point.x, y: -point.y))
+        }
+        let data = try XCTUnwrap(dot.cgImage?.dataProvider?.data as Data?)
+        // Its colours are near grey, whose bytes are all as light, in whichever order; the fourth is the alpha
+        return CGFloat(data.prefix(4).sorted()[1]) / 255
     }
 
     @MainActor

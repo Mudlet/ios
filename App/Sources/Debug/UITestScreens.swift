@@ -6,7 +6,8 @@
     /// The screen a UI test asks for with `-uiTestScreen <name>`, shown in place of the start screen over a fake engine
     /// with one game connected, so that a screen nothing opens yet, or one deep in a flow, is audited at the largest
     /// text size, in double length and right to left (`UITestCase.checkScreen(uiTestScreen:)`). With
-    /// `-toastStays YES`, its notices that follow `toastStaysForTests` stay until closed. Debug builds only.
+    /// `-toastStays YES`, its notices that follow `toastStaysForTests` stay until closed; with `-uiTestDark YES` it is in
+    /// the dark appearance, which a UI test cannot turn CI's simulator to. Debug builds only.
     ///
     /// A lane adds its screen with one line in `screens`: its name, and the view made from the `Context`.
     @MainActor
@@ -884,6 +885,12 @@
                 }
                 .environment(\.toastStaysForTests, UserDefaults.standard.bool(forKey: "toastStays"))
                 .task {
+                    if UserDefaults.standard.bool(forKey: "uiTestDark") {
+                        // The window, so that what is presented over the screen is dark too
+                        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+                            for window in scene.windows { window.overrideUserInterfaceStyle = .dark }
+                        }
+                    }
                     do {
                         context = try UITestScreens.context()
                         if context == nil { failure = "The fake game did not open" }
