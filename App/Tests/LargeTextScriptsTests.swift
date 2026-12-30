@@ -49,7 +49,6 @@ extension ScreenChecksTests {
     func aSearchThatFindsNothingSaysSoClearOfItsSwitches(_ variant: ScreenHost.Variant) async throws {
         let library = ScriptLibrary(engine: try ScreenHost.context().game.engine)
         let results = ScriptSearchResults(library: library, query: "zzz", options: .constant(ScriptSearchOptions()))
-            .environment(\.verticalSizeClass, .compact)
             .frame(height: 240)
         _ = try await ScreenHost.show(results, variant, ready: "No Results") { elements in
             let said = try #require(elements.first { $0.label.hasPrefix("No Results") }).frame

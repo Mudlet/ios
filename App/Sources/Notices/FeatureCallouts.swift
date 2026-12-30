@@ -184,10 +184,19 @@ struct FeatureCallout: ViewModifier {
             VStack(spacing: 0) {
                 ScrollView { words }
                     .scrollIndicatorsFlash(onAppear: true)
+                    // The least that is worth reading; its ideal height is all its words', which would never fit
+                    .frame(minHeight: 90, idealHeight: 90)
                 Divider()
                 // Small enough to leave the words the room
                 gotIt
                     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            }
+            // The keyboard leaves a phone on its side less than that
+            ScrollView {
+                VStack(spacing: 0) {
+                    words
+                    gotIt
+                }
             }
         }
     }
