@@ -97,25 +97,33 @@ final class SwitcherKeyboard {
         guard let loan else { return }
         givingBack?.cancel()
         givingBack = Task {
+            if loan.fromCaret {
+                // No field to wait with, under what covers the screen or as its game closes: the line would be that game's
+                while cover.under || closing() {
+                    guard (try? await Task.sleep(for: .milliseconds(100))) != nil else { return }
+                }
+                // Not where another field was typed in meanwhile, nor without a hardware keyboard: the line would bring the
+                // on-screen one up
+                let keys = cover.keysInWindow
+                if PadConditions.shared.hardwareKeyboard,
+                    keys == nil || (keys as? KeysTaker.TakerView)?.takes == false,
+                    loan.voiceOver || !UIAccessibility.isVoiceOverRunning
+                {
+                    gone()
+                }
+                self.loan = nil
+                return
+            }
             var held = 0
             var asked = 0
             while held < 2, asked < 20 {
-                // Under what covers the whole screen the field is in no window, and is not gone. The caret's has no field to
-                // wait with, under what else covers the screen or as its game closes: the line would be that game's
-                let away = cover.exists && !cover.inWindow
-                if loan.fromCaret ? cover.under || closing() : away && loan.field != nil {
+                // Under what covers the whole screen the field is in no window, and is not gone
+                if cover.exists, !cover.inWindow, loan.field != nil {
                     guard (try? await Task.sleep(for: .milliseconds(100))) != nil else { return }
                     continue
                 }
                 guard let field = loan.field, field.window != nil, listShown || !loan.inList else {
-                    // The line has the caret's, unless another field was typed in meanwhile: without a hardware keyboard it
-                    // would bring the on-screen one up
-                    let keys = cover.keysInWindow
-                    let toLine =
-                        PadConditions.shared.hardwareKeyboard
-                        && (keys == nil || (keys as? KeysTaker.TakerView)?.takes == false)
-                        && (loan.voiceOver || !UIAccessibility.isVoiceOverRunning)
-                    if !loan.fromCaret || toLine { gone() }
+                    gone()
                     break
                 }
                 guard loan.voiceOver || !UIAccessibility.isVoiceOverRunning else { break }

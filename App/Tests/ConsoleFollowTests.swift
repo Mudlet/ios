@@ -1,4 +1,3 @@
-import GameController
 import MudletCore
 import MudletCoreTesting
 import SwiftUI
@@ -800,15 +799,8 @@ struct ConsoleFollowTests {
     // Without one the line would bring the on-screen keyboard up over the text
     @Test(.takesKeyboardTurn, arguments: [true, false])
     func aTextThatGetsNoKeysLeavesThemToTheLineOnlyWithAKeyboard(attached: Bool) async throws {
-        let defaults = UserDefaults.standard
-        let key = attached ? "keepHardwareKeyboard" : "ignoreHardwareKeyboard"
-        let look = { NotificationCenter.default.post(name: .GCKeyboardDidDisconnect, object: nil) }
-        defaults.set(true, forKey: key)
-        look()
-        defer {
-            defaults.removeObject(forKey: key)
-            look()
-        }
+        attachKeyboard(attached)
+        defer { attachKeyboard(nil) }
         let console = try await HostedConsole()
         defer { console.close() }
         let keys = console.anotherWindowHasTheKeys()

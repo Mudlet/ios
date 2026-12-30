@@ -582,13 +582,6 @@ final class KeyboardListsUITests: UITestCase {
     }
 
     @MainActor
-    private func waitForKeys(_ has: Bool, _ field: XCUIElement, _ what: String) {
-        let told = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "hasKeyboardFocus == %@", NSNumber(value: has)), object: field)
-        XCTAssertEqual(XCTWaiter().wait(for: [told], timeout: 20), .completed, what)
-    }
-
-    @MainActor
     func testATurnWithTheMapInFrontLeavesTheTextsSearchTheKeys() throws {
         let app = try openScreen("startWithMap")
         profileRow(app, "Fake").tap()

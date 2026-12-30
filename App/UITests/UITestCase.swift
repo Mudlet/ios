@@ -80,6 +80,15 @@ class UITestCase: XCTestCase {
             "typed \(text), the field holds \(field.value ?? "nothing")")
     }
 
+    /// Waits for the field to have the keyboard's focus, or to have it no more
+    @MainActor
+    func waitForKeys(_ has: Bool, _ field: XCUIElement, _ what: String) {
+        let told = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hasKeyboardFocus == %@", NSNumber(value: has)), object: field)
+        // One look takes over 4 s on a slow Mac
+        XCTAssertEqual(XCTWaiter().wait(for: [told], timeout: 20), .completed, what)
+    }
+
     /// Play for one of the player's games on the start screen, by its name: the large one's button, or another's row
     @MainActor
     func profileRow(_ app: XCUIApplication, _ name: String) -> XCUIElement {

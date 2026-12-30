@@ -1,4 +1,16 @@
+import Foundation
+import GameController
 import Testing
+
+/// Has the app take a hardware keyboard for attached, or for gone; nil for whichever is so
+@MainActor
+func attachKeyboard(_ attached: Bool?) {
+    let defaults = UserDefaults.standard
+    defaults.removeObject(forKey: "keepHardwareKeyboard")
+    defaults.removeObject(forKey: "ignoreHardwareKeyboard")
+    if let attached { defaults.set(true, forKey: attached ? "keepHardwareKeyboard" : "ignoreHardwareKeyboard") }
+    NotificationCenter.default.post(name: .GCKeyboardDidDisconnect, object: nil)
+}
 
 /// Has the suites whose fields take the keyboard run one after the other: suites run at once in one process, and
 /// another's field takes the keyboard from one still at work
