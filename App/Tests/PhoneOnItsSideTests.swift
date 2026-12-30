@@ -425,7 +425,8 @@ extension ScreenChecksTests {
         turn.onItsSide = true
         _ = try await ScreenHost.show(TurnedMap(context: context, turn: turn), .plain, ready: "Area: ") { _ in
             let window = try shownWindow()
-            try context.game.mapModel.rooms.ask(3)
+            // In the map's middle, so that its card is on the buttons' side
+            try context.game.mapModel.rooms.ask(1)
             try await Task.sleep(for: .seconds(1))
             #expect(ScreenAudit.elements(in: window).contains { $0.label == "Walk here" })
             turn.keyboard = 200
@@ -433,7 +434,7 @@ extension ScreenChecksTests {
             let elements = ScreenAudit.elements(in: window)
             let file = try #require(elements.first { $0.label == "Map file" }, "\(elements)").frame
             let walk = elements.first { $0.label == "Walk here" }?.frame ?? .null
-            #expect(!walk.intersects(file.insetBy(dx: -300, dy: 0)), "Walk here at \(walk), the buttons at \(file)")
+            #expect(walk.minY >= file.maxY, "Walk here at \(walk), the buttons at \(file)")
         }
     }
 }
