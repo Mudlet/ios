@@ -93,15 +93,18 @@ final class SwitcherKeyboard {
             var asked = 0
             while held < 2, asked < 20 {
                 // Under what covers the whole screen the field is in no window, and is not gone. The caret's has no field to
-                // wait with as its game closes: the line would be that game's
-                if loan.fromCaret ? closing() : cover.exists && !cover.inWindow && loan.field != nil {
+                // wait with, under what else covers the screen or as its game closes: the line would be that game's
+                let away = cover.exists && !cover.inWindow
+                if loan.fromCaret ? away || cover.covered || closing() : away && loan.field != nil {
                     guard (try? await Task.sleep(for: .milliseconds(100))) != nil else { return }
                     continue
                 }
                 guard let field = loan.field, field.window != nil, listShown || !loan.inList else {
-                    // The line has the caret's: without a hardware keyboard it would bring the on-screen one up
+                    // The line has the caret's, unless another field was typed in meanwhile: without a hardware keyboard it
+                    // would bring the on-screen one up
                     let toLine =
-                        PadConditions.shared.hardwareKeyboard && (loan.voiceOver || !UIAccessibility.isVoiceOverRunning)
+                        PadConditions.shared.hardwareKeyboard && cover.keysInWindow == nil
+                        && (loan.voiceOver || !UIAccessibility.isVoiceOverRunning)
                     if !loan.fromCaret || toLine { gone() }
                     break
                 }
