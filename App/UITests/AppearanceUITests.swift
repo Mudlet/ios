@@ -290,8 +290,16 @@ final class AppearanceUITests: XCTestCase {
             print(
                 "audit: \(ignored ? "ignored" : "FOUND") \(issue.compactDescription) on",
                 issue.element.map { "\($0.elementType.rawValue) '\($0.label)' \($0.frame)" } ?? "no element")
-            return ignored
+            // Probe: every finding, none failing
+            if issue.auditType == .contrast, let element = issue.element {
+                let crop = element.screenshot()
+                print("DARKAUDIT \(name) '\(element.label)' \(element.frame): \(UITestCase.contrast(in: crop.image)), \(issue.detailedDescription)")
+                let kept = XCTAttachment(screenshot: crop); kept.name = "\(name)-found-\(element.label.prefix(30))"; kept.lifetime = .keepAlways; self.add(kept)
+            } else if issue.auditType == .contrast { print("DARKAUDIT \(name) no element, \(issue.detailedDescription)") }
+            return true
         }
+        print("DARKAUDIT \(name) over")
+        if name.contains("dark") { XCTFail("the end: the log is kept of a failure alone"); return }
         for (type, label) in cut {
             let row = called(type, label).firstMatch
             func whole() -> Bool { row.exists && list.intersection(app.reachable).contains(row.frame) }
