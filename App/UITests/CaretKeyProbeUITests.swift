@@ -3,18 +3,22 @@ import XCTest
 /// A probe, never to merge: whether the caret keeps the keys it took, several times in one launch
 final class CaretKeyProbeUITests: UITestCase {
     @MainActor
-    func testLong() { probe("gameCaretTabLong") }
+    func testFirst() { probe(0) }
 
     @MainActor
-    func testShort() { probe("gameCaretTab") }
+    func testSecond() { probe(1) }
 
     @MainActor
-    private func probe(_ screen: String) {
+    private func probe(_ part: Int) {
+        let screen = "gameCaretTab"
         continueAfterFailure = true
         var kept: [String: String] = [:]
-        for number in 0..<9 {
-            let way = ["ten", "sixty", "handed"][number % 3]
-            let path = NSTemporaryDirectory() + "keyprobe-\(screen)-\(number).txt"
+        let ways = ["taker", "taker-point", "bridge"].flatMap { way in
+            ["always", "once", "steady"].map { "\(way)-\($0)" }
+        }
+        for number in 0..<ways.count {
+            let way = ways[part == 0 ? number : ways.count - 1 - number]
+            let path = NSTemporaryDirectory() + "keyprobe-\(part)-\(number).txt"
             try? FileManager.default.removeItem(atPath: path)
             let app = launch(
                 ["-uiTestScreen", screen, "-keyProbe", path, "-caretWay", way] + Self.lastingKeyboard)
@@ -30,8 +34,8 @@ final class CaretKeyProbeUITests: UITestCase {
                 Thread.sleep(forTimeInterval: 2)
             }
             let log = (try? String(contentsOfFile: path, encoding: .utf8)) ?? "no file"
-            XCTContext.runActivity(named: "KEYPROBE \(number) \(way) \(screen): \(log)") { _ in }
+            XCTContext.runActivity(named: "KEYPROBE \(part)\(number) \(way): \(log)") { _ in }
         }
-        XCTFail("KEYPROBE total \(screen): F where the field had the keys \(kept)")
+        XCTFail("KEYPROBE total \(part): F where the field had the keys \(kept)")
     }
 }

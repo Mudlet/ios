@@ -14,7 +14,7 @@ final class KeysTaker {
     var takes = false {
         didSet {
             view?.takes = takes
-            view?.focusable = KeyProbe.way != "handed" && takes
+            view?.focusable = takes
         }
     }
     func handedOver() { view?.focusable = false }
@@ -23,6 +23,12 @@ final class KeysTaker {
     /// over the screen, nor from another window.
     func take(unless cover: CoverProbe) {
         view?.focusable = takes
+        if KeyProbe.way.hasPrefix("bridge") {
+            let bridge = KeyProbe.bridge(in: cover.view, focusable: true)
+            guard bridge?.isFirstResponder != true else { return }
+            KeyProbe.log("bridge \(bridge?.becomeFirstResponder() as Any) \(KeyProbe.first)")
+            return
+        }
         guard takes, let view, !view.isFirstResponder, !cover.covered, view.window?.isKeyWindow == true,
             UIFocusSystem.focusSystem(for: view) != nil
         else { return }
@@ -35,7 +41,9 @@ final class KeysTaker {
         var focusable = false
         override var canBecomeFocused: Bool { focusable }
         // A view that takes no touches cannot be focused either
-        override func point(inside point: CGPoint, with event: UIEvent?) -> Bool { false }
+        override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+            KeyProbe.way.contains("point") && super.point(inside: point, with: event)
+        }
     }
 }
 

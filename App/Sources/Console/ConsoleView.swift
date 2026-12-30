@@ -641,10 +641,9 @@ struct ConsoleView: View {
             if !cover.covered, cover.inWindow {
                 if caretFocused {
                     KeyProbe.log("GOT after \(asked) \(KeyProbe.first)")
-                    if KeyProbe.way == "handed" { taker.handedOver() }
                     return true
                 }
-                guard asked < (KeyProbe.way == "ten" ? 10 : 60) else {
+                guard asked < 15 else {
                     KeyProbe.log("GIVEUP \(KeyProbe.first)")
                     return false
                 }

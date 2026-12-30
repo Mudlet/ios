@@ -66,8 +66,15 @@ final class PadConditions {
                 return
             }
             Task {
+                let mode = KeyProbe.way.split(separator: "-").last ?? ""
+                KeyProbe.log("mode \(mode)")
+                attach(true, 0)
                 while !Task.isCancelled {
-                    attach(true, 0)
+                    if mode == "always" { attach(true, 0) }
+                    if mode == "steady", GCKeyboard.coalesced == nil {
+                        KeyProbe.log("attached again")
+                        attach(true, 0)
+                    }
                     try? await Task.sleep(for: .milliseconds(200))
                 }
             }
