@@ -130,6 +130,24 @@ struct MapScreen: View {
                 } action: {
                     mapSize = $0
                 }
+                // Over the map, not beside it in the stack: as high as the map was before a turn or the keyboard, it would make
+                // the stack so high, and the map with it, for good
+                .overlay(alignment: sideAlignment) {
+                    if let sideRoom {
+                        RoomCard(room: sideRoom, model: model, walkFirst: low)
+                            .frame(
+                                maxWidth: low ? sideWidth : cardWidth ?? .infinity,
+                                maxHeight: low ? max(mapSize.height - 16, 0) : mapSize.height / 2
+                            )
+                            .fixedSize(horizontal: false, vertical: true)
+                            .onGeometryChange(for: CGFloat.self) {
+                                $0.size.height
+                            } action: {
+                                sideHeight = $0
+                            }
+                            .padding(8)
+                    }
+                }
                 // The keyboard leaves a phone on its side no map for it to be over: it would be drawn over the input line
                 if let info = model.frame?.info, !info.lines.isEmpty,
                     verticalSizeClass != .compact || !PadConditions.shared.keyboardUp
@@ -147,21 +165,6 @@ struct MapScreen: View {
                         .accessibilitySortPriority(1)
                         .frame(maxWidth: .infinity)
                         .padding(cardEdge, besideCard)
-                }
-                if let sideRoom {
-                    RoomCard(room: sideRoom, model: model, walkFirst: low)
-                        .frame(
-                            maxWidth: low ? sideWidth : cardWidth ?? .infinity,
-                            maxHeight: low ? max(mapSize.height - 16, 0) : mapSize.height / 2
-                        )
-                        .fixedSize(horizontal: false, vertical: true)
-                        .onGeometryChange(for: CGFloat.self) {
-                            $0.size.height
-                        } action: {
-                            sideHeight = $0
-                        }
-                        .padding(8)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: sideAlignment)
                 }
                 // Read right after the search field they show under, before the map
                 if let search = model.rooms.search {

@@ -122,6 +122,49 @@ final class MapUITests: UITestCase {
         }
     }
 
+    // Its card was as high as the map had been until then, and the map with it, over the input line
+    @MainActor
+    func testATurnOrTheKeyboardLeavesTheMapWithACardOverTheInputLine() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "a phone on its side")
+        let app = launch(["-uiTestScreen", "mapCorner", "-ignoreHardwareKeyboard", "YES"])
+        addTeardownBlock { @MainActor in XCUIDevice.shared.orientation = .portrait }
+        let toMap = app.navigationBars.buttons["Map"]
+        XCTAssertTrue(toMap.waitForExistence(timeout: 30))
+        toMap.tap()
+        let map = app.descendants(matching: .any)["Map of the game"].firstMatch
+        XCTAssertTrue(map.waitForExistence(timeout: 10))
+        map.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        let close = app.buttons["Close the room"].firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+
+        func check(_ what: String) {
+            // Longer than a turn and the keyboard take
+            Thread.sleep(forTimeInterval: 2)
+            let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            picture.name = "map-card-\(what)"
+            picture.lifetime = .keepAlways
+            add(picture)
+            let line = app.textFields["Command"]
+            XCTAssertTrue(line.isHittable, "\(what): the input line is under the map")
+            XCTAssertLessThanOrEqual(map.frame.maxY, line.frame.minY + 8, "\(what): the map is over the input line")
+        }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        check("turned")
+        app.textFields["Find a room"].tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        check("keyboard")
+        app.typeText("\n")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+        check("keyboard-gone")
+        // Edited, the card stays the one it is through a turn
+        app.descendants(matching: .any)["Edit the map"].firstMatch.tap()
+        XCUIDevice.shared.orientation = .portrait
+        check("edited-upright")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        check("edited-turned-back")
+        XCTAssertTrue(close.isHittable, "the card is still up")
+    }
+
     // An iPad's map is larger than its controls, whose panel is then no larger than they are
     @MainActor
     func testTheSmallMapsControlsAreInAPanelAsSmallAsTheyAre() throws {
