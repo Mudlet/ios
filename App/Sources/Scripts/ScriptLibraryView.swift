@@ -1029,6 +1029,9 @@ struct ScriptSearchResults: View {
     var open: ((ScriptItemKey, Bool) -> Void)?
     /// Whether the last search answered found nothing: not while one is under way, or the switches would jump each time
     @State private var foundNothing = false
+    /// What that search was
+    @State private var searched: [String]?
+    private var asked: [String] { [query, String(options.caseSensitive), String(options.wholeWord)] }
 
     var body: some View {
         let results = searchScripts(query, lists: library.lists, options: options, found: library.found)
@@ -1064,17 +1067,19 @@ struct ScriptSearchResults: View {
                 }
             }
         }
-        .task(id: [query, String(options.caseSensitive), String(options.wholeWord)]) {
+        .task(id: asked) {
             // Typing goes on: the engine is asked once it pauses
             try? await Task.sleep(for: .milliseconds(300))
             await library.engine.untilFree()
             guard !Task.isCancelled else { return }
             library.search(query, options: options)
+            searched = asked
             foundNothing =
                 searchScripts(query, lists: library.lists, options: options, found: library.found).isEmpty
         }
         .onChange(of: results.isEmpty) { _, empty in
-            if !empty { foundNothing = false }
+            // What it found may be deleted since, too
+            foundNothing = empty && searched == asked
         }
     }
 }
