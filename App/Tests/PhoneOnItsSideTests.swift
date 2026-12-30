@@ -68,7 +68,8 @@ private struct TurnedMap: View {
         MapScreen(model: context.game.mapModel)
             .environment(\.horizontalSizeClass, .compact)
             .environment(\.verticalSizeClass, turn.onItsSide ? .compact : .regular)
-            .frame(width: size.width, height: size.height - turn.keyboard)
+            // From the top, as in the game: too high a row goes over what is under it, and not half of that over it
+            .frame(width: size.width, height: size.height - turn.keyboard, alignment: .top)
     }
 }
 

@@ -318,6 +318,17 @@
                     .environment(context.engine)
                     .onAppear { playStyledLines(context.game) })
             },
+            "alertSecure": { context in
+                alertOverKeyboard(context) { context.game.secureOffer(true) }
+            },
+            "alertFile": { context in
+                alertOverKeyboard(context) {
+                    context.engine.filePick(
+                        id: 1, folder: false,
+                        title: String(repeating: "Pick the file your package keeps its settings in. ", count: 6),
+                        location: "")
+                }
+            },
             "map": { context in map(context) },
             "mapDrawn": { context in
                 if let fake = context.game.engine as? FakeEngine, fake.map == nil {
@@ -706,6 +717,23 @@
         }
 
         // The map in front, under the game's title, as in the app
+        private static var alerted = false
+        static func alertOverKeyboard(_ context: Context, _ ask: @escaping @MainActor () -> Void) -> AnyView {
+            if !alerted {
+                alerted = true
+                Task {
+                    try? await Task.sleep(for: .seconds(14))
+                    ask()
+                }
+            }
+            return AnyView(
+                NavigationStack {
+                    GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
+                }
+                .environment(context.engine)
+                .scriptFileRequests(context.engine.fileRequests))
+        }
+
         static func map(_ context: Context) -> AnyView {
             AnyView(
                 NavigationStack {
