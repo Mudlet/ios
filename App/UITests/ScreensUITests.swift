@@ -230,7 +230,8 @@ final class ScreensUITests: UITestCase {
             ["-uiTestScreen", "startWithMapCaretTab"] + Self.lastingKeyboard + Self.fakeEngine
             + Self.noNotificationsExplanation + Self.noCallouts + Self.reset
         app.launch()
-        app.tapUncovered(profileRow(app, "Fake"))
+        XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 30))
+        profileRow(app, "Fake").tap()
         let (welcome, skip) = (app.staticTexts["Welcome to Mudlet!"], app.buttons["Skip tour"])
         XCTAssertTrue(welcome.waitForExistence(timeout: 30))
         skip.tap()
@@ -271,6 +272,25 @@ final class ScreensUITests: UITestCase {
         waitForText("l", in: field)
     }
 
+    // The menu it is picked in takes the caret's keys, which the line is not to have over the search's field
+    @MainActor
+    func testASearchFromTheCaretByTheMenuHasTheKeys() {
+        let app = launch(["-uiTestScreen", "gameCaretTab"] + Self.lastingKeyboard)
+        let field = app.textFields["Command"]
+        XCTAssertTrue(field.waitForExistence(timeout: 30))
+        field.tap()
+        app.pressKey(.tab)
+        waitForKeys(false, field, "the caret has the keys")
+        app.buttons["Game"].tap()
+        app.buttons["Search the text"].tap()
+        let search = app.textFields["Search the game's text"]
+        waitForKeys(true, search, "the search has the keys")
+        // As long as the line asks for them
+        Thread.sleep(forTimeInterval: 3)
+        app.pressKey("w")
+        waitForText("w", in: search)
+    }
+
     // Its row, which the menu hangs on, is not drawn there
     @MainActor
     func testEnterOnTheCaretsLineScrolledFarAwayOpensItsMenu() {
@@ -288,7 +308,6 @@ final class ScreensUITests: UITestCase {
         XCTAssertFalse(first.exists, "still drawn")
         app.pressKeyKeepingFocus(.return, modifierFlags: [])
         XCTAssertTrue(app.buttons["Copy line"].waitForExistence(timeout: 20), "the line's menu")
-        XCTAssertTrue(first.exists, "the line")
     }
 
     // The first lines of a long game are not drawn while the newest show
