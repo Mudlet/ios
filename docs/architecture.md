@@ -1496,9 +1496,9 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   line and is typed there (`InputLine.Request.typed`), as Android's `Console.kt` does, and Esc goes back, as Android's
   Back; a binding on such a key runs instead. The focus is asked for until the console has it, as SwiftUI drops a
   request made while the input line is still giving it up; after a second without it the caret goes back to the input
-  line. On an iPad a UIKit view behind the console (`KeysTaker`) takes the keys first: iPadOS leaves the focus in a
-  field tapped with the keyboard already attached, and once the field alone has resigned it drops each request until the
-  next key. Return or the keypad's Enter opens the caret's line's menu (`ConsoleLineMenu.Items`) in a popover, on the
+  line. On an iPad a UIKit view within what is focusable there (`KeysTaker`) takes the keys first: iPadOS leaves the
+  focus in a field tapped with the keyboard already attached, and once the field alone has resigned it drops each
+  request until the next key. Return or the keypad's Enter opens the caret's line's menu (`ConsoleLineMenu.Items`) in a popover, on the
   key's release as on Android, the caret keeping the keys once it closes, unless Make a trigger or Search takes the
   player elsewhere.
 - The main console (`App/Sources/Console`, Android's `Console.kt` and `ConsoleLine.kt`) draws each line's runs in
