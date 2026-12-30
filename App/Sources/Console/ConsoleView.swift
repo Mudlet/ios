@@ -190,9 +190,10 @@ struct ConsoleView: View {
 
     private func withCaret(_ content: some View, _ proxy: ScrollViewProxy) -> some View {
         content
+            // Within what is focusable, which has the focus while the taker, as the first responder, has the keys
+            .keysTaker(taker)
             .focusable(caret)
             .focused($caretFocused)
-            .keysTaker(taker)
             .onKeyPress(phases: [.down, .repeat, .up]) { press in caretKey(press, proxy) }
             .onChange(of: caret, initial: true) { startCaret(proxy) }
             // The focus asked for once the console is focusable, after the update that made it so. Where it never comes,

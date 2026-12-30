@@ -3,8 +3,9 @@ import UIKit
 
 /// Takes the keys from the field typed in, for a SwiftUI view's focus to be asked for after it. On an iPad whose
 /// keyboard was attached before the field was tapped, iPadOS keeps the focus in the field whatever SwiftUI asks, and
-/// once the field alone has resigned, nothing has the focus and SwiftUI's requests are dropped until the next key. From
-/// a UIKit view that is the first responder and can be focused, the focus goes on to where SwiftUI asks.
+/// once the field alone has resigned, nothing has the focus and SwiftUI's requests are dropped until the next key. A
+/// UIKit view that can be focused, within the SwiftUI view that asks, takes the keys as the first responder: SwiftUI then
+/// gives its view the focus, and the keys go up to it. From beside that view, as behind it, the request is dropped too.
 @MainActor
 final class KeysTaker {
     fileprivate weak var view: TakerView?
@@ -33,7 +34,7 @@ final class KeysTaker {
 }
 
 extension View {
-    /// Puts the taker in this view's background, as it takes the keys only from within a window
+    /// Puts the taker in this view's background: before `focusable`, as it is to be within what has the focus
     func keysTaker(_ taker: KeysTaker) -> some View {
         background(KeysTakerView(taker: taker).accessibilityHidden(true))
     }
