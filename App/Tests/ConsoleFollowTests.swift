@@ -353,6 +353,15 @@ private final class HostedConsole {
         try await until("the console still follows the newest line") { !following }
     }
 
+    /// Scrolls to a little above the text's end, which the keyboard keeps from view
+    func scrollNearTheEnd() async throws {
+        let scroll = try await settled()
+        scroll.setContentOffset(
+            CGPoint(x: 0, y: scroll.contentSize.height - scroll.bounds.height - 100), animated: true)
+        #expect((25..<280).contains(try await belowTheView()), "the end is not where the keyboard was")
+        #expect(!following)
+    }
+
     /// Scrolls up a screen at a time to the text's start, each before the last has come to rest, as a key held down does;
     /// the line at the top as the last begins
     func pageUpToStart() async throws -> Int? {
@@ -734,11 +743,39 @@ struct ConsoleFollowTests {
         console.find(300)
         _ = try await console.settled()
         console.openKeyboard()
-        let scroll = try await console.settled()
-        scroll.setContentOffset(
-            CGPoint(x: 0, y: scroll.contentSize.height - scroll.bounds.height - 100), animated: true)
-        #expect((25..<280).contains(try await console.belowTheView()), "the end is not where the keyboard was")
-        #expect(!console.following)
+        try await console.scrollNearTheEnd()
+        console.closeKeyboard()
+        try await until("the newest line is not followed") { console.following }
+    }
+
+    @Test func theEndIsFollowedPastAMatchScrolledAwayFromInAGameComeBackTo() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.unevenLines(600)
+        _ = try await console.settled()
+        console.find(300)
+        _ = try await console.settled()
+        console.openKeyboard()
+        try await console.scrollNearTheEnd()
+        try await console.show(false)
+        console.closeKeyboard()
+        try await console.show(true)
+        try await until("the newest line is not followed") { console.following }
+    }
+
+    @Test func theEndIsFollowedPastAMatchDroppedWithTheOldestLines() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<9_990)
+        _ = try await console.settled()
+        let match = try #require(console.firstKept) + 5
+        console.find(match)
+        _ = try await console.settled()
+        console.fight(9_990..<12_000)
+        _ = try await console.settled()
+        #expect(try #require(console.firstKept) > match, "it is still there")
+        console.openKeyboard()
+        try await console.scrollNearTheEnd()
         console.closeKeyboard()
         try await until("the newest line is not followed") { console.following }
     }

@@ -454,7 +454,7 @@ struct ConsoleView: View {
             .onChange(of: searchSteps) {
                 guard let searchFound else { return }
                 held = nil
-                laidOut.hasMatch = true
+                place.hasMatch = true
                 // Before the following ends, which forgets that the view was at the end
                 seek(searchFound, anchor: .center)
                 setFollowing(false)
@@ -463,10 +463,10 @@ struct ConsoleView: View {
                 place.shows(top: searchFound, clears: game.clears)
             }
             .onChange(of: searchFound == nil, initial: true) { was, isOver in
-                // A view made anew while the search goes on, as each match found since says so itself
-                if was == isOver { laidOut.hasMatch = !isOver && !following }
-                guard isOver, !was else { return }
-                laidOut.hasMatch = false
+                guard isOver else { return }
+                place.hasMatch = false
+                // Not as the view is made
+                guard !was else { return }
                 followAtEnd(proxy)
                 laidOut.read = nil
             }
@@ -897,7 +897,7 @@ struct ConsoleView: View {
 
     /// What kept the view from going on with new text, at its end, is over
     private func followAtEnd(_ proxy: ScrollViewProxy) {
-        guard placed, isAtEnd, sought?.keeping != false, !playerScrolling, !laidOut.hasMatch, !caret || caretAt == nil
+        guard placed, isAtEnd, sought?.keeping != false, !playerScrolling, !place.hasMatch, !caret || caretAt == nil
         else { return }
         // A line kept in view as the keyboard opened need be no longer
         leaveSought()
@@ -914,12 +914,12 @@ struct ConsoleView: View {
     /// or without the caret the search's match
     private var lineRead: Int? {
         if caret { return caretAt == nil ? nil : caretLine }
-        return laidOut.hasMatch ? searchFound : nil
+        return place.hasMatch ? searchFound : nil
     }
 
     private func setFollowing(_ follows: Bool) {
         // Gone on from, though the search is still open
-        if follows { laidOut.hasMatch = false }
+        if follows { place.hasMatch = false }
         (laidOut.read, laidOut.endedWith) = (nil, nil)
         place.follow(follows, linesAdded: shown.added)
     }
@@ -927,9 +927,11 @@ struct ConsoleView: View {
     /// The player scrolled this far down: a match no longer in view, to within its block, is not read any more, though
     /// the search is open
     private func leaveMatch(at offset: CGFloat) {
-        guard laidOut.hasMatch, let searchFound, let top = laidOut.blockTop(of: searchFound) else { return }
-        let below = searchFound < 0 ? nil : laidOut.blocks.top(of: LineBlocks.block(of: searchFound) + 1)
-        laidOut.hasMatch = top < offset + consoleSize.height && below.map { $0 > offset } != false
+        guard place.hasMatch, let searchFound else { return }
+        // Dropped with the oldest lines
+        guard let top = laidOut.blockTop(of: searchFound) else { return place.hasMatch = false }
+        let bottom = searchFound < 0 ? .infinity : laidOut.blocks.top(of: LineBlocks.block(of: searchFound) + 1)
+        place.hasMatch = top < offset + consoleSize.height && bottom > offset
     }
 
     /// Scrolls a view made for a player scrolled back to the line that was at its top, or the next one kept after it
@@ -959,13 +961,13 @@ struct ConsoleView: View {
         guard !following, !playerScrolling else { return }
         // At the text's end, that of what is read, which a phone on its side has no room for below the top line
         if placed, sought == nil, isAtEnd, let lineRead,
-            (laidOut.inViewBefore ?? laidOut.inView).contains(lineRead)
+            (laidOut.before?.inView ?? laidOut.inView).contains(lineRead)
         {
             return seek(lineRead, anchor: nil, keeping: .init(line: lineRead))
         }
         // One already on its way there goes on to it for as long as a window's divider is dragged
         var kept = sought?.anchor == .top ? sought?.line : nil
-        if placed, sought == nil { kept = laidOut.topBefore ?? laidOut.top }
+        if placed, sought == nil { kept = laidOut.before?.top ?? laidOut.top }
         guard let kept, let first = shown.lines.first?.id else { return }
         // The first of those left once the oldest have been dropped
         let top = max(kept, first)
@@ -1016,7 +1018,7 @@ struct ConsoleView: View {
         if caret, caretLine == sought.line, !sought.keeping { readLine = sought.line }
         // As a player's scroll to the end. A line found in what already showed is not scrolled away by new text, nor is
         // one that a turn or another size of the text left in view
-        let staysAtMatch = laidOut.hasMatch && (sought.fromEnd || sought.staysPut)
+        let staysAtMatch = place.hasMatch && (sought.fromEnd || sought.staysPut)
         if isAtEnd, !dragging, !staysAtMatch, !caret || caretAt == nil { setFollowing(true) }
         // A line within the slack may have come meanwhile
         if following { scrollToNewest(proxy) }
@@ -1136,17 +1138,12 @@ private final class LaidOut {
     var caretAhead: Int?
     /// The line at the view's top, by its id
     private(set) var top: Int?
-    /// The same before the layout that has just given it another: the view tells of the new line first, and only then of
-    /// the width or the text size that put it there
-    private(set) var topBefore: Int?
     /// The lines in view, by their ids, each at least a tenth
     private(set) var inView: Set<Int> = []
-    /// The same before that layout
-    private(set) var inViewBefore: Set<Int>?
+    /// Both before the layout that has just given them others: the view tells of the new lines first, and only then of
+    /// the width or the text size that put them there
+    private(set) var before: (top: Int, inView: Set<Int>)?
     var atBottom = false
-    /// Whether a search goes on whose match the player has not left for the newest text. Not a state, which would build
-    /// the text once more
-    var hasMatch = false
     /// The line being read as the view first got shorter, and how far below its block's top the view then showed; not
     /// once the text is wrapped anew
     struct Read {
@@ -1238,10 +1235,10 @@ private final class LaidOut {
     }
 
     func shows(top: Int, inView: Set<Int>) {
-        if topBefore == nil, let before = self.top {
-            (topBefore, inViewBefore) = (before, self.inView)
+        if before == nil, let was = self.top {
+            before = (was, self.inView)
             // Once what the same layout has to say has all been said
-            Task { (topBefore, inViewBefore) = (nil, nil) }
+            Task { before = nil }
         }
         self.top = top
         self.inView = inView

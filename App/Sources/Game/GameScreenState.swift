@@ -122,6 +122,9 @@ final class ConsolePlace {
     /// The line at the view's top, by its id, to come back to it while scrolled back, and the times the console had been
     /// cleared (`GameSession.clears`) as it was: it is gone after another
     @ObservationIgnored private var top: (line: Int, clears: Int)?
+    /// Whether a search goes on whose match the player has not left, by a scroll or for the newest text. Not observed,
+    /// which would build the text once more
+    @ObservationIgnored var hasMatch = false
     /// The lines selected with the mouse, numbered by their ids, the line still being written by the one it takes once
     /// ended (`SelectedLines.shown`)
     var selection: LineSelection?
