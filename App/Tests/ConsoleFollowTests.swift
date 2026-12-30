@@ -62,6 +62,9 @@ private final class HostedConsole {
         var pages: [Int] = []
         var searchFound: Int?
         var caret = false
+        /// Whether the console gave the keys back, as nothing here takes the caret from it
+        var caretLeft = false
+        var keysGoTo: String?
     }
 
     private struct Screen: View {
@@ -91,7 +94,11 @@ private final class HostedConsole {
                 ConsoleView(
                     game: context.game, place: context.kept.place, atBottom: $atBottom, searchFound: space.searchFound,
                     searchSteps: space.searchFound ?? 0,
-                    lineActions: ConsoleLineActions(search: endSearch), caret: space.caret
+                    lineActions: ConsoleLineActions(search: endSearch), caret: space.caret,
+                    onCaretLeft: {
+                        space.caretLeft = true
+                        space.keysGoTo = $0
+                    }
                 )
                 .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: bar) }
                 .padding(.vertical, 100)
@@ -346,6 +353,21 @@ private final class HostedConsole {
     func giveTheTextTheCaret() { space.caret = true }
 
     func takeTheCaret() { space.caret = false }
+
+    /// Whichever window another test closes, this one's, which UIKit may give the keys then, gets none for its text
+    func anotherWindowHasTheKeys() -> UIWindow {
+        let other = UIWindow(frame: .zero)
+        other.windowScene = window.windowScene
+        other.rootViewController = UIViewController()
+        other.makeKeyAndVisible()
+        return other
+    }
+
+    /// Whether the text ended the caret by itself, as where it cannot have the keys
+    var gaveTheKeysBack: Bool { space.caretLeft }
+
+    /// To the input line with nothing typed, or nil: nowhere
+    var keysGoTo: String? { space.keysGoTo }
 
     /// Something opens over the console, as a line's menu does, or closes
     func cover(_ covered: Bool) async throws {
@@ -755,6 +777,39 @@ struct ConsoleFollowTests {
         try await until("the newest line is not gone to") { (console.top ?? 0) > top + 150 }
         let below = try await console.belowTheView()
         #expect(abs(below) < 1, "\(below) pt from the end")
+    }
+
+    // As Settings opened by a key just after the caret's: the input line would have the keys under it
+    @Test(.takesKeyboardTurn) func theCaretWaitsForTheKeysUnderASheet() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        let keys = console.anotherWindowHasTheKeys()
+        defer { keys.isHidden = true }
+        console.fight(0..<20)
+        _ = try await console.settled()
+        try await console.cover(true)
+        console.giveTheTextTheCaret()
+        // Longer than the text asks for the keys where nothing covers it
+        try await Task.sleep(for: .seconds(3))
+        #expect(!console.gaveTheKeysBack, "under the sheet")
+        try await console.cover(false)
+        try await until("the text asks for the keys no more") { console.gaveTheKeysBack }
+    }
+
+    // Without one the line would bring the on-screen keyboard up over the text
+    @Test(.takesKeyboardTurn, arguments: [true, false])
+    func aTextThatGetsNoKeysLeavesThemToTheLineOnlyWithAKeyboard(attached: Bool) async throws {
+        attachKeyboard(attached)
+        defer { attachKeyboard(nil) }
+        let console = try await HostedConsole()
+        defer { console.close() }
+        let keys = console.anotherWindowHasTheKeys()
+        defer { keys.isHidden = true }
+        console.fight(0..<20)
+        _ = try await console.settled()
+        console.giveTheTextTheCaret()
+        try await until("the text asks for the keys no more") { console.gaveTheKeysBack }
+        #expect(console.keysGoTo == (attached ? "" : nil))
     }
 
     @Test func onlyAStandstillIsNoTimeToAct() {
