@@ -214,14 +214,6 @@ final class ScreensUITests: UITestCase {
         waitForText("lok", in: field)
     }
 
-    @MainActor
-    private func waitForKeys(_ has: Bool, _ field: XCUIElement, _ what: String) {
-        let told = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "hasKeyboardFocus == %@", NSNumber(value: has)), object: field)
-        // One look takes over 4 s on a slow Mac
-        XCTAssertEqual(XCTWaiter().wait(for: [told], timeout: 20), .completed, what)
-    }
-
     // The tour keeps the line from its keys for longer than they are asked for once Help has gone
     @MainActor
     func testTheLineHasTheCaretsKeysAfterTheTour() {
@@ -363,8 +355,7 @@ final class ScreensUITests: UITestCase {
         let field = app.textFields["Command"]
         field.tap()
         app.pressKey(.tab)
-        let left = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == false"), object: field)
-        XCTAssertEqual(XCTWaiter().wait(for: [left], timeout: 5), .completed, "the caret has the keys")
+        waitForKeys(false, field, "the caret has the keys")
         app.pressKeyKeepingFocus(.upArrow, modifierFlags: [])
         let jump = app.buttons["Jump to newest"]
         XCTAssertTrue(jump.waitForExistence(timeout: 5))

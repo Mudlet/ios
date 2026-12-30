@@ -803,12 +803,8 @@ struct GameView: View {
     private func listOverGame(_ up: Bool) {
         lendingLate?.cancel()
         guard up else {
-            // Turned on meanwhile, its focus stays where it is
-            guard !UIAccessibility.isVoiceOverRunning else {
-                coveredKeyboard.forget()
-                return
-            }
-            giveCoveredBack()
+            // VoiceOver turned on meanwhile, its focus stays where it is
+            if UIAccessibility.isVoiceOverRunning { coveredKeyboard.forget() } else { giveCoveredBack() }
             return
         }
         coveredKeyboard.hold()
