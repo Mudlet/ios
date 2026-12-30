@@ -244,6 +244,10 @@ final class AppearanceUITests: XCTestCase {
             forDuration: 0.05, thenDragTo: down ? ends[1] : ends[0], withVelocity: .default, thenHoldForDuration: 0.3)
     }
 
+    /// The starts of the dialog's texts whose contrast the audit misread in dark, all it found there (run 52657013528):
+    /// its title, white on near black, 17 to 1, and its sample with the line under it, on grounds of their own, 14 to 1
+    private static let misreadInDark = ["Foreground", "Contrast: "]
+
     @MainActor
     private func check(_ app: XCUIApplication, named name: String) throws {
         let screenshot = XCTAttachment(screenshot: app.screenshot())
@@ -270,13 +274,13 @@ final class AppearanceUITests: XCTestCase {
                     ignored = inABar || issue.compactDescription.contains("partially")
                 case .textClipped:
                     ignored = inABar
-                case .contrast where inABar && element.elementType == .staticText && element.label == "Foreground":
-                    // The dialog's title, which the audit misread in dark: white on near black in its own picture (run
-                    // 52650404943). Only while its crop, attached, is readable
+                case .contrast
+                where element.elementType == .staticText && Self.misreadInDark.contains { element.label.hasPrefix($0) }:
+                    // Only while its crop, attached, is readable
                     let crop = element.screenshot()
                     ignored = UITestCase.isReadable(crop.image)
                     let attached = XCTAttachment(screenshot: crop)
-                    attached.name = "\(name)-title-crop"
+                    attached.name = "\(name)-crop-\(element.label.prefix(10))"
                     attached.lifetime = .keepAlways
                     self.add(attached)
                 case .contrast where !list.contains(element.frame) && list.intersects(element.frame):
