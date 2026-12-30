@@ -77,12 +77,12 @@ struct GameView: View {
     /// closes; nil while none is owed
     @State private var lineOwedFocus: Bool?
     @State private var givingFocusBack: Task<Void, Never>?
-    /// The field typed in as something came over the game, whose hardware keyboard that has meanwhile
+    /// The field typed in, or the caret, as something came over the game, which has its hardware keyboard meanwhile
     @State private var coveredKeyboard = SwitcherKeyboard()
     @State private var lendingLate: Task<Void, Never>?
-    /// Whether the map was in front as the input line was that field; nil where another was
+    /// Whether the map was in front as the input line was that field, or the caret had the keys; nil for another field
     @State private var coveredLine: Bool?
-    /// Before a field gives its focus up to what comes over the game, as well as while that has it
+    /// Before a field, or the caret, gives its keys up to what comes over the game, as well as while that has them
     private var mapYieldsKeys: Bool {
         navigation.gamesShown || navigation.listOver || coveredKeyboard.owed
             || overGame.contains(true) && cover.keys != nil
@@ -827,6 +827,9 @@ struct GameView: View {
 
     private func giveCoveredBack() {
         coveredKeyboard.giveBack(over: cover, listShown: true, always: true, closing: { false }) {
+            // As a game just opened has it: after the tour too, which Help and about may have asked for, and in whatever
+            // the game has in the line's place by then
+            guard !coveredKeyboard.owesCaret else { return kept.openedByPlayer(from: nil, toPassword: true) }
             // Another took the line's place meanwhile, as the game asked for a password or stopped asking
             guard let besideMap = coveredLine, !UIAccessibility.isVoiceOverRunning else { return }
             lineOwedFocus = besideMap

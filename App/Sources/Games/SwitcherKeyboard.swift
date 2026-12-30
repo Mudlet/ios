@@ -22,8 +22,11 @@ final class SwitcherKeyboard {
     private var loan: Loan?
     @ObservationIgnored private var givingBack: Task<Void, Never>?
 
-    /// Whether a field is still to have its keys back
+    /// Whether a field is still to have its keys back, or the line the caret's
     var owed: Bool { loan != nil }
+
+    /// Whether the keys are the console's caret's, which has ended: no field is to have them back
+    var owesCaret: Bool { loan?.fromCaret == true }
 
     /// Whether `field` is the one to have them back
     func owes(_ field: UIView?) -> Bool { field != nil && loan?.field === field }
@@ -83,10 +86,10 @@ final class SwitcherKeyboard {
 
     /// Once nothing covers the screen, as a field asked for before is refused, and until the field keeps the focus, as
     /// `GameView.giveLineFocus` does. Calls `gone` where the field has gone: with its game closed in the switcher, as a
-    /// password is asked for in the line's place, or with the start screen's list. Waits while a game the player closed
-    /// there is `closing`, as it would take the focus along as it goes, and while the field is disabled, as under the tour.
-    /// A keyboard detached meanwhile, or asleep, has nothing given back, but with `always`: under what covers the field for
-    /// longer it would have kept the focus.
+    /// password is asked for in the line's place, or with the start screen's list; and for the caret's keys, which no
+    /// field had. Waits while a game the player closed there is `closing`, as it would take the focus along as it goes,
+    /// and while the field is disabled, as under the tour. A keyboard detached meanwhile, or asleep, has nothing given
+    /// back, but with `always` a field's: under what covers it for longer it would have kept the focus.
     func giveBack(
         over cover: CoverProbe, listShown: Bool, always: Bool = false, closing: @escaping () -> Bool,
         gone: @escaping () -> Void

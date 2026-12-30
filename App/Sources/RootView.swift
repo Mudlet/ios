@@ -375,7 +375,7 @@ struct RootView: View {
         }
     }
 
-    /// To the field typed in as the switcher opened, or the shown game's line where that has gone
+    /// To the field typed in as the switcher opened, or the shown game's line where that has gone or the caret had them
     private func giveKeyboardBack() {
         let closing = { front.map(engine.closes) ?? false }
         switcherKeyboard.giveBack(over: cover, listShown: listShown, closing: closing) {

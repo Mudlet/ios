@@ -512,7 +512,9 @@ final class KeyboardListsUITests: UITestCase {
 
         app.pressKey(.tab)
         waitForKeys(false, line, "the caret has the keys, then the open games")
-        app.pressKey("c", modifierFlags: [.command, .option])
+        // Not by their key: the keyboard XCTest takes away for one, and that comes again, moves the focus by itself
+        app.buttons["Game"].tap()
+        app.buttons["Games…"].tap()
         let switcher = app.collectionViews["gameSwitcher"]
         XCTAssertTrue(switcher.waitForExistence(timeout: 20))
         let game = switcher.cells.containing(NSPredicate(format: "label CONTAINS 'Fake'")).firstMatch
@@ -520,8 +522,23 @@ final class KeyboardListsUITests: UITestCase {
         XCTAssertTrue(game.hasFocus, "the open games have the arrows")
         app.pressKey(.escape)
         XCTAssertTrue(switcher.waitForNonExistence(timeout: 20), "Escape closes the open games")
+        waitForKeys(true, line, "the line has the keys after the open games")
         app.pressKey("l")
         waitForText("l", in: line)
+
+        app.pressKey(.tab)
+        waitForKeys(false, line, "the caret has the keys, then Help and about")
+        app.buttons["Game"].tap()
+        app.buttons["gameMenuAbout"].tap()
+        let help = app.navigationBars["Help and about"]
+        XCTAssertTrue(help.waitForExistence(timeout: 20))
+        Thread.sleep(forTimeInterval: 1)
+        let report = app.cells.containing(NSPredicate(format: "label BEGINSWITH 'Report a problem'")).firstMatch
+        for _ in 0..<12 where !report.hasFocus { app.pressKey(.downArrow) }
+        XCTAssertTrue(report.hasFocus, "Help and about has the arrows")
+        app.pressKey(.escape)
+        XCTAssertTrue(help.waitForNonExistence(timeout: 20), "Escape closes Help and about")
+        waitForKeys(true, line, "the line has the keys after Help and about")
 
         app.pressKey(.tab)
         waitForKeys(false, line, "the caret has the keys, then the list")
@@ -530,7 +547,7 @@ final class KeyboardListsUITests: UITestCase {
         for _ in 0..<4 where !row.exists { app.pressKey(.downArrow) }
         XCTAssertTrue(row.exists, "the list has the arrows")
         app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.4)).tap()
-        Thread.sleep(forTimeInterval: 1)
+        waitForKeys(true, line, "the line has the keys after the list")
         app.pressKey("o")
         waitForText("lo", in: line)
 

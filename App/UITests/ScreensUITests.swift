@@ -188,7 +188,7 @@ final class ScreensUITests: UITestCase {
         Thread.sleep(forTimeInterval: 1)
         app.pressKey(.escape)
         XCTAssertTrue(settings.waitForNonExistence(timeout: 20))
-        Thread.sleep(forTimeInterval: 1)
+        waitForKeys(true, field, "the line has the keys after the settings")
         app.pressKey("o")
         waitForText("lo", in: field)
         app.pressKey(.tab)
@@ -220,6 +220,75 @@ final class ScreensUITests: UITestCase {
             predicate: NSPredicate(format: "hasKeyboardFocus == %@", NSNumber(value: has)), object: field)
         // One look takes over 4 s on a slow Mac
         XCTAssertEqual(XCTWaiter().wait(for: [told], timeout: 20), .completed, what)
+    }
+
+    // The tour keeps the line from its keys for longer than they are asked for once Help has gone
+    @MainActor
+    func testTheLineHasTheCaretsKeysAfterTheTour() {
+        let app = XCUIApplication()
+        app.launchArguments +=
+            ["-uiTestScreen", "startWithMapCaretTab"] + Self.lastingKeyboard + Self.fakeEngine
+            + Self.noNotificationsExplanation + Self.noCallouts + Self.reset
+        app.launch()
+        app.tapUncovered(profileRow(app, "Fake"))
+        let (welcome, skip) = (app.staticTexts["Welcome to Mudlet!"], app.buttons["Skip tour"])
+        XCTAssertTrue(welcome.waitForExistence(timeout: 30))
+        skip.tap()
+        let field = app.textFields["Command"]
+        waitForKeys(true, field, "the line has the keys after the first tour")
+        app.pressKey(.tab)
+        waitForKeys(false, field, "the caret has the keys")
+        app.buttons["Game"].tap()
+        app.buttons["gameMenuAbout"].tap()
+        let again = app.buttons["Take a UI tour"]
+        scrollTo(again, in: app)
+        again.tap()
+        XCTAssertTrue(welcome.waitForExistence(timeout: 20))
+        Thread.sleep(forTimeInterval: 8)
+        skip.tap()
+        waitForKeys(true, field, "the line has the keys after the tour")
+        app.pressKey("l")
+        waitForText("l", in: field)
+    }
+
+    @MainActor
+    func testTheLineHasTheCaretsKeysAfterTheOpenGames() {
+        let app = launch(["-uiTestScreen", "startWithMapCaretTab"] + Self.lastingKeyboard)
+        profileRow(app, "Fake").tap()
+        let field = app.textFields["Command"]
+        waitForKeys(true, field, "the line has the keys")
+        app.pressKey(.tab)
+        waitForKeys(false, field, "the caret has the keys")
+        app.buttons["Game"].tap()
+        app.buttons["Games…"].tap()
+        let another = app.buttons["Open another game"].firstMatch
+        XCTAssertTrue(another.waitForExistence(timeout: 20))
+        Thread.sleep(forTimeInterval: 1)
+        app.pressKey(.escape)
+        XCTAssertTrue(another.waitForNonExistence(timeout: 20))
+        waitForKeys(true, field, "the line has the keys after the open games")
+        app.pressKey("l")
+        waitForText("l", in: field)
+    }
+
+    // Its row, which the menu hangs on, is not drawn there
+    @MainActor
+    func testEnterOnTheCaretsLineScrolledFarAwayOpensItsMenu() {
+        let app = launch(["-uiTestScreen", "gameCaretTabLong"] + Self.lastingKeyboard)
+        let field = app.textFields["Command"]
+        XCTAssertTrue(field.waitForExistence(timeout: 30))
+        field.tap()
+        app.pressKey(.tab)
+        waitForKeys(false, field, "the caret has the keys")
+        app.pressKeyKeepingFocus(.upArrow, modifierFlags: .command)
+        let first = app.staticTexts["Line 0 of a long game"]
+        waitUntilInView(first)
+        let console = app.scrollViews.containing(.staticText, identifier: "consoleLine").firstMatch
+        for _ in 0..<12 where first.exists { console.swipeUp(velocity: .fast) }
+        XCTAssertFalse(first.exists, "still drawn")
+        app.pressKeyKeepingFocus(.return, modifierFlags: [])
+        XCTAssertTrue(app.buttons["Copy line"].waitForExistence(timeout: 20), "the line's menu")
+        XCTAssertTrue(first.exists, "the line")
     }
 
     // The first lines of a long game are not drawn while the newest show

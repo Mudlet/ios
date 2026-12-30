@@ -371,8 +371,7 @@ struct SelectLinesPresenter: ViewModifier {
     /// The scripts, with the trigger's page, are over the game screen
     let scriptsUp: Bool
     /// Gives the keys to the line, or to the map in front of it: the field they were taken from is no more, as a password
-    /// is asked for in its place, or there was none, as with the console's caret, which ends as a line of the sheet takes
-    /// the focus
+    /// is asked for in its place, or there was none, as with the console's caret, which ends as the sheet comes up
     let toGame: () -> Void
 
     @State private var keyboard = SwitcherKeyboard()
