@@ -1480,12 +1480,14 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   menu works only while that menu is open. The Game menu's items do nothing while anything is presented over the game
   screen, its own sheets or the history's, a pad's, a launch notice's or the transfers' window's (`CoverProbe`, which
   asks UIKit as the item runs, as UIKit tells no one of a presentation): the keys are then for what is in front.
-- A hardware key the profile binds goes to the binding (`pressKey`) before the input line, the search bar or the
-  input line's arrows and Tab take it, as on Android (`App/Sources/Input/BoundKeys.swift`): each binding is a
-  `UIKeyCommand` (`BoundKeyCommand`) on a view controller above the game screen's content, which has a hosting
-  controller of its own for that, as a key command is matched before a focused text field types the key only from a
-  responder above the field. A key a main window shortcut takes (⌘R, ⌘D) stays the shortcut's, and a binding on
-  Control+R takes it from the history, as Android's bindings come before its Control keys.
+- A hardware key the profile binds goes to the binding (`pressKey`) before the input line, the search bar or the input
+  line's arrows and Tab take it, as on Android (`App/Sources/Input/BoundKeys.swift`): each binding is a `UIKeyCommand`
+  (`BoundKeyCommand`) on a view controller above the game screen's content, which has a hosting controller of its own
+  for that, as a key command is matched before a focused text field types the key only from a responder above the
+  field. SwiftUI's `onKeyPress` has the key before that, so those of the game screen, as the input line's, the
+  console's caret's, the map's and a script label's, leave the bound keys and the caret key alone (`KeysAbove`). A key
+  a main window shortcut takes (⌘R, ⌘D) stays the shortcut's, and a binding on Control+R takes it from the history, as
+  Android's bindings come before its Control keys.
 - The game's caret key (`AppSetting.caretKey`: Tab, Control+Tab or F6) is a key command of its own on that controller,
   before the bindings, as desktop's beats a binding on it, and before Tab's completion; the Game menu drops its
   Control+Tab while that is the caret key, as a menu's key would beat it. From iOS 26 it does not repeat while held, or

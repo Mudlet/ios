@@ -39,6 +39,14 @@ final class SelectLinesUITests: UITestCase {
     }
 
     @MainActor
+    private func selectAllByKey(_ app: XCUIApplication, line: UInt = #line) {
+        app.pressKey("a", modifierFlags: .command)
+        XCTAssertTrue(
+            app.buttons["Select all"].wait(for: \.isEnabled, toEqual: false, timeout: 20), "every line selected",
+            line: line)
+    }
+
+    @MainActor
     private func openSheet(_ app: XCUIApplication) {
         app.buttons["Game"].tap()
         app.buttons["Select text"].tap()
@@ -171,10 +179,7 @@ final class SelectLinesUITests: UITestCase {
         openSheet(app)
         app.buttons[Self.fountain].tap()
         XCTAssertTrue(app.buttons["Select all"].isEnabled)
-        app.pressKey("a", modifierFlags: .command)
-        let allSelected = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "isEnabled == false"), object: app.buttons["Select all"])
-        XCTAssertEqual(XCTWaiter().wait(for: [allSelected], timeout: 5), .completed, "every line selected")
+        selectAllByKey(app)
         // The first line, above the list's top until scrolled to, as the list opens at the newest and makes the rows
         // in view alone
         let first = app.buttons["Welcome to Fake MUD!"]
@@ -192,10 +197,7 @@ final class SelectLinesUITests: UITestCase {
         app.textFields["Command"].typeText("sa")
         openSheet(app)
         XCTAssertTrue(app.buttons["Select all"].isEnabled)
-        app.pressKey("a", modifierFlags: .command)
-        let allSelected = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "isEnabled == false"), object: app.buttons["Select all"])
-        XCTAssertEqual(XCTWaiter().wait(for: [allSelected], timeout: 5), .completed, "every line selected")
+        selectAllByKey(app)
         app.pressKey("c", modifierFlags: .command)
         XCTAssertTrue(
             app.navigationBars.buttons["Done"].waitForNonExistence(timeout: 5), "copied, which closes it")
@@ -203,6 +205,19 @@ final class SelectLinesUITests: UITestCase {
             predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: app.textFields["Command"])
         XCTAssertEqual(XCTWaiter().wait(for: [focused], timeout: 5), .completed, "the command goes on")
         XCTAssertEqual(app.textFields["Command"].value as? String, "sa")
+    }
+
+    /// No binding runs under the sheet, so a key it takes from the game is the sheet's
+    @MainActor
+    func testTheSheetsKeysAreItsOwnThoughTheProfileBindsOne() throws {
+        let app = launch(["-uiTestScreen", "gameCaretTabAndUpBound"])
+        let field = app.textFields["Command"]
+        XCTAssertTrue(field.waitForExistence(timeout: 30))
+        field.tap()
+        field.typeText("sa")
+        openSheet(app)
+        XCTAssertTrue(app.buttons["Select all"].isEnabled)
+        selectAllByKey(app)
     }
 
     @MainActor

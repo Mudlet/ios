@@ -282,6 +282,7 @@ private struct MapSearchBar: View {
     let onDown: () -> Bool
     let onFound: () -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.keysAbove) private var keysAbove
     @FocusState private var searching: Bool
     @State private var cover = CoverProbe()
 
@@ -305,7 +306,8 @@ private struct MapSearchBar: View {
             // Japanese, to its candidates
             .onKeyPress(keys: [.downArrow]) { press in
                 let composing = (cover.typingInWindow as? UITextInput)?.markedTextRange != nil
-                return InputLine.unmodified(press.modifiers) && !composing && onDown() ? .handled : .ignored
+                guard InputLine.unmodified(press.modifiers), !composing, !keysAbove.take(press) else { return .ignored }
+                return onDown() ? .handled : .ignored
             }
             .coverProbe(cover)
             .onSubmit {

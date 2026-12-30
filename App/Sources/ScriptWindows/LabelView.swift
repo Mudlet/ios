@@ -560,6 +560,7 @@ private struct LabelClick: ViewModifier {
     let session: ScriptWindowsSession
     /// The label clicked
     let clicked: ScriptWindowInfo?
+    @Environment(\.keysAbove) private var keysAbove
     // When the left button last clicked it from here
     @State private var lastClick: ContinuousClock.Instant?
 
@@ -574,7 +575,8 @@ private struct LabelClick: ViewModifier {
                 // With a hardware keyboard alone: on a phone without one, SwiftUI gives a view that can have the keyboard's
                 // focus it as a menu opens over the game, and iOS puts its on-screen keyboard up for it
                 .focusable(PadConditions.shared.hardwareKeyboard, interactions: .activate)
-                .onKeyPress(keys: [.return, .space]) { _ in
+                .onKeyPress(keys: [.return, .space]) { press in
+                    if keysAbove.take(press) { return .ignored }
                     click(clicked)
                     return .handled
                 }

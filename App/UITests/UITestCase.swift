@@ -80,6 +80,11 @@ class UITestCase: XCTestCase {
             "typed \(text), the field holds \(field.value ?? "nothing")")
     }
 
+    @MainActor
+    func hasKeys(_ field: XCUIElement) -> Bool {
+        NSPredicate(format: "hasKeyboardFocus == true").evaluate(with: field)
+    }
+
     /// Waits for the field to have the keyboard's focus, or to have it no more
     @MainActor
     func waitForKeys(_ has: Bool, _ field: XCUIElement, _ what: String) {

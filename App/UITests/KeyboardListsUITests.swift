@@ -582,6 +582,68 @@ final class KeyboardListsUITests: UITestCase {
     }
 
     @MainActor
+    func testABindingOnAnArrowRunsWithTheMapInFront() throws {
+        let app = try openScreen("startWithMapAndKeysBound")
+        profileRow(app, "Fake").tap()
+        XCTAssertTrue(app.textFields["Command"].waitForExistence(timeout: 30))
+        let map = app.navigationBars.buttons["Map"]
+        map.tap()
+        XCTAssertTrue(app.textFields["Find a room"].waitForExistence(timeout: 20))
+        arrowsMoveTheMap(app, "before the bound one", by: .leftArrow)
+        let follow = app.buttons["Centre the map on you"].firstMatch
+        follow.tap()
+        XCTAssertTrue(follow.waitForNonExistence(timeout: 20))
+        app.pressKey(.rightArrow)
+        XCTAssertFalse(follow.waitForExistence(timeout: 2), "the map stays where it is")
+        app.pressKey(.escape)
+        XCTAssertFalse(
+            app.textFields["Find a room"].waitForNonExistence(timeout: 2), "the map stays in front")
+        map.tap()
+        let bows = app.staticTexts.matching(NSPredicate(format: "label == 'bow'"))
+        XCTAssertTrue(bows.element(boundBy: 1).waitForExistence(timeout: 20), "each binding's command")
+    }
+
+    @MainActor
+    func testBindingsOnEscapeAndDownRunFromTheLineAndTheMapBesideTheText() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's map beside the text")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        addTeardownBlock { @MainActor in XCUIDevice.shared.orientation = .portrait }
+        let app = try openScreen("startWithMapAndKeysBound")
+        profileRow(app, "Fake").tap()
+        let line = app.textFields["Command"]
+        XCTAssertTrue(line.waitForExistence(timeout: 30))
+        line.tap()
+        waitForKeys(true, line, "the line has the keys")
+        let bows = app.staticTexts.matching(NSPredicate(format: "label == 'bow'"))
+        var ran = 0
+        func runs(_ key: XCUIKeyboardKey, _ from: String, line: UInt = #line) {
+            app.pressKey(key)
+            ran += 1
+            let told = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == %d", ran), object: bows)
+            XCTAssertEqual(XCTWaiter().wait(for: [told], timeout: 20), .completed, "from \(from)", line: line)
+        }
+        app.pressKey("l")
+        waitForText("l", in: line)
+        runs(.escape, "the line")
+        // Unselected, as the line's own Escape would leave it
+        app.pressKey("o")
+        waitForText("lo", in: line)
+
+        let search = app.textFields["Find a room"]
+        XCTAssertTrue(search.waitForExistence(timeout: 20))
+        search.tap()
+        search.typeText("a\n")
+        XCTAssertTrue(button(app, "Gatehouse").waitForExistence(timeout: 20))
+        search.tap()
+        waitForKeys(true, search, "the room search has the keys")
+        runs(.downArrow, "the room search, with rooms found")
+        XCTAssertTrue(hasKeys(search), "the rooms have not taken the keys")
+        runs(.escape, "the room search")
+        XCTAssertTrue(button(app, "Gatehouse").exists, "the rooms found stay")
+        XCTAssertTrue(hasKeys(search), "nor has the line")
+    }
+
+    @MainActor
     func testATurnWithTheMapInFrontLeavesTheTextsSearchTheKeys() throws {
         let app = try openScreen("startWithMap")
         profileRow(app, "Fake").tap()
@@ -605,11 +667,13 @@ final class KeyboardListsUITests: UITestCase {
 
     /// Pressed until one arrives, as the map has the keys a moment late
     @MainActor
-    private func arrowsMoveTheMap(_ app: XCUIApplication, _ when: String, line: UInt = #line) {
+    private func arrowsMoveTheMap(
+        _ app: XCUIApplication, _ when: String, by arrow: XCUIKeyboardKey = .rightArrow, line: UInt = #line
+    ) {
         let follow = app.buttons["Centre the map on you"].firstMatch
         XCTAssertFalse(follow.exists, when, line: line)
         for _ in 0..<6 where !follow.exists {
-            app.pressKey(.rightArrow)
+            app.pressKey(arrow)
             Thread.sleep(forTimeInterval: 0.5)
         }
         XCTAssertTrue(follow.exists, "the map has the arrows \(when)", line: line)

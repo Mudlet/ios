@@ -124,11 +124,6 @@ final class ScreensUITests: UITestCase {
     }
 
     @MainActor
-    private func hasKeys(_ field: XCUIElement) -> Bool {
-        NSPredicate(format: "hasKeyboardFocus == true").evaluate(with: field)
-    }
-
-    @MainActor
     func testTheCaretTakesTheKeysOfAKeyboardAttachedFromTheStartAndGivesThemBack() {
         checkTheCaretsKeys(launch(["-uiTestScreen", "gameCaretTab"] + Self.lastingKeyboard))
     }
@@ -456,6 +451,55 @@ final class ScreensUITests: UITestCase {
         app.pressKey("l")
         waitForKeys(true, field, "the line has the keys")
         waitForText("l", in: field)
+    }
+
+    // A focused field sees a key before the key commands do
+    @MainActor
+    func testTheCaretKeyCompletesNoWordOnItsWayToTheText() throws {
+        let app = launch(["-uiTestScreen", "gameCaretTabAndUpBound"])
+        let field = app.textFields["Command"]
+        XCTAssertTrue(field.waitForExistence(timeout: 30))
+        field.tap()
+        field.typeText("zz")
+        waitForText("zz", in: field)
+        app.pressKey(.tab)
+        waitForKeys(false, field, "the caret has the keys")
+        XCTAssertEqual(field.value as? String, "zz")
+        // Held, it may still be down as the line gets the keys back
+        app.holdKey(.tab, for: 1)
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertTrue(hasKeys(field), "the line has the keys back")
+        XCTAssertEqual(field.value as? String, "zz")
+    }
+
+    @MainActor
+    func testABindingOnUpRunsInPlaceOfTheHistory() throws {
+        let app = launch(["-uiTestScreen", "gameCaretTabAndUpBound"])
+        let field = app.textFields["Command"]
+        XCTAssertTrue(field.waitForExistence(timeout: 30))
+        field.tap()
+        app.pressKey(.upArrow)
+        XCTAssertTrue(app.staticTexts["bow"].waitForExistence(timeout: 10), "the binding's command")
+        XCTAssertNotEqual(field.value as? String, "wave", "the history's last line")
+    }
+
+    @MainActor
+    func testABindingOnALetterRunsFromTheCaret() throws {
+        let app = launch(["-uiTestScreen", "gameCaretTabAndUpBound"])
+        let field = app.textFields["Command"]
+        XCTAssertTrue(field.waitForExistence(timeout: 30))
+        field.tap()
+        app.pressKey(.tab)
+        waitForKeys(false, field, "the caret has the keys")
+        app.pressKey("b")
+        XCTAssertTrue(app.staticTexts["bow"].waitForExistence(timeout: 10), "the binding's command")
+        waitForKeys(true, field, "the line has the keys back")
+        XCTAssertNotEqual(field.value as? String, "b")
+        // Bound elsewhere on the keyboard alone, so typed
+        app.pressKey(.tab)
+        waitForKeys(false, field, "the caret has the keys again")
+        app.pressKeypad8()
+        waitForText("8", in: field)
     }
 
     @MainActor

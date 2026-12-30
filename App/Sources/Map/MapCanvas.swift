@@ -44,6 +44,7 @@ struct MapCanvas: View {
     // A hardware keyboard's keys reach the map only while it has the focus, which it takes as it shows
     @FocusState private var focused: Bool
     @Environment(\.mapYieldsKeys) private var yields
+    @Environment(\.keysAbove) private var keysAbove
     /// It had the focus as something came over the game
     @State private var yielded = false
     @State private var takingAgain: Task<Void, Never>?
@@ -176,7 +177,7 @@ struct MapCanvas: View {
                 Task { if cover.typingInWindow == nil { takeFocus() } }
             }
             .onKeyPress(keys: [.upArrow, .downArrow, .leftArrow, .rightArrow]) { press in
-                guard let fit else { return .ignored }
+                guard let fit, !keysAbove.take(press) else { return .ignored }
                 switch press.key {
                 case .upArrow: model.pan(x: 0, y: 1, centre: fit.centre)
                 case .downArrow: model.pan(x: 0, y: -1, centre: fit.centre)
@@ -186,12 +187,14 @@ struct MapCanvas: View {
                 return .handled
             }
             .onKeyPress(characters: CharacterSet(charactersIn: "+=-")) { press in
-                guard let fit else { return .ignored }
+                guard let fit, !keysAbove.take(press) else { return .ignored }
                 model.zoom(in: press.characters != "-", centre: fit.centre)
                 return .handled
             }
             .onKeyPress(keys: [.pageUp, .pageDown]) { press in
-                guard let view = model.frame != nil ? model.mover.view : nil else { return .ignored }
+                guard let view = model.frame != nil ? model.mover.view : nil, !keysAbove.take(press) else {
+                    return .ignored
+                }
                 let level =
                     press.key == .pageUp
                     ? view.levels.first(where: { $0 > view.level }) : view.levels.last(where: { $0 < view.level })
@@ -200,7 +203,7 @@ struct MapCanvas: View {
                 return .handled
             }
             .onKeyPress(keys: [.return]) { press in
-                guard let fit, fit.scale > 0 else { return .ignored }
+                guard let fit, fit.scale > 0, !keysAbove.take(press) else { return .ignored }
                 let kind: PointerEvent.Kind = press.modifiers.contains(.shift) ? .doubleClick : .press
                 model.touch(kind, at: fit.centre, reach: Self.tapReach / fit.scale)
                 return .handled
