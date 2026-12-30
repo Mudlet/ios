@@ -26,6 +26,11 @@ final class KeysTaker {
         view.becomeFirstResponder()
     }
 
+    /// Once what asked for them has ended and nothing else takes them: it would seem to have them still
+    func leave() {
+        if view?.isFirstResponder == true { view?.resignFirstResponder() }
+    }
+
     final class TakerView: UIView {
         fileprivate(set) var takes = false
         fileprivate weak var taker: KeysTaker?
