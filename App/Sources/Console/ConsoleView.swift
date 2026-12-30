@@ -233,11 +233,11 @@ struct ConsoleView: View {
         content
             // With the text's height and the view's end, so each change that leaves a followed view short of the end,
             // a scroll that landed short among them, scrolls it again
-            .onScrollGeometryChange(for: TextEnd.self) {
+            .onScrollGeometryChange(for: TextEnd.self) { [row = ConsoleMetrics.cell(font, points: points).height] in
                 TextEnd(
                     atBottom: Self.atBottom($0), height: $0.contentSize.height,
                     shownTo: $0.visibleRect.maxY.rounded(), view: $0.containerSize.height,
-                    width: $0.containerSize.width, bar: $0.contentInsets.top)
+                    width: $0.containerSize.width, bar: $0.contentInsets.top, row: row)
             } action: { old, end in
                 endMoved(from: old, to: end, proxy)
             }
@@ -321,12 +321,12 @@ struct ConsoleView: View {
         guard !playerScrolling, sought == nil || keeps, placed || following else { return }
         let covers = end.view < old.view
         // Not by a few points that wrap no line elsewhere, as a window dragged by its corner
-        let wrapsAnew = columns(in: end) != columns(in: old)
+        let wrapsAnew = columns(in: end) != columns(in: old) || end.row != old.row
         if !following, old.atBottom, covers || wrapsAnew { laidOut.endedWith = shown.added }
         if !following, old.atBottom || keeps || (covers && lineRead != nil) {
             // Still at the end is not come to it: one more row is within the slack, and the line being read stays. Nor is
             // it once a keyboard that covered the end has gone.
-            guard covers, let line = lineToKeep(lineRead, from: old) else { return }
+            guard covers, let line = lineToKeep(from: old) else { return }
             // The newest text is the line still being written, which is no line to keep the place by: it is soon another
             let shows = lineRead == nil && old.atBottom ? shown.tail?.id ?? line : line
             if !wrapsAnew {
@@ -336,11 +336,10 @@ struct ConsoleView: View {
                 seek(shows, anchor: nil, keeping: .init(line: line))
             }
         } else if end.atBottom {
-            // Nor is the end come to by a keyboard that goes, or a turn, with a line read above it
-            if lineRead != nil, end.view > old.view || wrapsAnew { return }
-            // A drag of the mouse that scrolls up is within the slack at first, and the view on its way to the caret says
-            // once more that it is at the end
-            if !dragging, laidOut.caretAhead == nil { setFollowing(true) }
+            // Nor is the end come to by a keyboard that goes, a turn or smaller text, with a line read above it. A drag
+            // of the mouse that scrolls up is within the slack at first, and the view on its way to the caret says once
+            // more that it is at the end
+            if lineRead == nil, !dragging, laidOut.caretAhead == nil { setFollowing(true) }
         } else if following {
             // New lines, a keyboard or a pinch moved the bottom: still followed
             scrollToNewest(proxy)
@@ -353,7 +352,7 @@ struct ConsoleView: View {
 
     /// The line to keep in view as the view gets shorter: the one being read, or the newest at the text's end if none
     /// shows
-    private func lineToKeep(_ lineRead: Int?, from old: TextEnd) -> Int? {
+    private func lineToKeep(from old: TextEnd) -> Int? {
         // Once the text is wrapped anew it may be out of view
         let kept = laidOut.read.flatMap { $0.below != nil || sought?.keeping == true ? $0.line : nil }
         if let lineRead, kept == lineRead || laidOut.shows(lineRead, above: old.shownTo) { return lineRead }
@@ -368,18 +367,17 @@ struct ConsoleView: View {
         guard sought?.keeping != true || laidOut.read?.below != nil, let top = laidOut.blockTop(of: line) else {
             return
         }
-        let read =
-            laidOut.read.flatMap { $0.line == line && $0.below != nil ? $0 : nil }
-            ?? .init(line: line, below: min(old.shownTo, old.height) - top)
-        guard let below = read.below else { return }
+        let known = laidOut.read?.line == line ? laidOut.read?.below : nil
+        let below = known ?? min(old.shownTo, old.height) - top
+        let read = LaidOut.Read(line: line, below: below)
         laidOut.read = read
         let end = top + below - view
         // Since the keyboard last went, the text has stayed as far up as it took it
         guard end > old.shownTo - old.view else { return }
         // The newest needs no room below it, and may be taller than the view
         let isNewest = shows == shown.tail?.id ?? shown.lines.last?.id
-        let lineTop = isNewest ? end + old.bar : laidOut.lineTop(shows) ?? top
-        Self.still { scroll.scrollTo(y: max(min(end, lineTop - old.bar), -old.bar)) }
+        let to = isNewest ? end : min(end, (laidOut.lineTop(shows) ?? top) - old.bar)
+        Self.still { scroll.scrollTo(y: max(to, -old.bar)) }
         // The block's top is known, the line's within it only roughly
         if !isNewest, end > top - old.bar { seek(shows, anchor: nil, keeping: read) }
     }
@@ -413,6 +411,7 @@ struct ConsoleView: View {
             // A search as the scroll slowed down
             guard sought == nil else { return }
             setFollowing(Self.atBottom(geometry))
+            leaveMatch(at: geometry.contentOffset.y)
             if following {
                 scrollToNewest(proxy)
                 if caret && caretAt == nil { readLine = caretLine }
@@ -820,6 +819,7 @@ struct ConsoleView: View {
         leaveSought()
         placed = true
         setFollowing(following)
+        leaveMatch(at: offset)
         // Kept at once, as a quick turn's next notch may come before the scroll view reports where it went
         wheelRoom = room
         scroll.scrollTo(y: room.offset)
@@ -924,6 +924,14 @@ struct ConsoleView: View {
         place.follow(follows, linesAdded: shown.added)
     }
 
+    /// The player scrolled this far down: a match no longer in view, to within its block, is not read any more, though
+    /// the search is open
+    private func leaveMatch(at offset: CGFloat) {
+        guard laidOut.hasMatch, let searchFound, let top = laidOut.blockTop(of: searchFound) else { return }
+        let below = searchFound < 0 ? nil : laidOut.blocks.top(of: LineBlocks.block(of: searchFound) + 1)
+        laidOut.hasMatch = top < offset + consoleSize.height && below.map { $0 > offset } != false
+    }
+
     /// Scrolls a view made for a player scrolled back to the line that was at its top, or the next one kept after it
     private func bringBack(_ proxy: ScrollViewProxy) async {
         guard !following else {
@@ -950,7 +958,9 @@ struct ConsoleView: View {
         if !following, laidOut.atBottom { laidOut.endedWith = shown.added }
         guard !following, !playerScrolling else { return }
         // At the text's end, that of what is read, which a phone on its side has no room for below the top line
-        if placed, sought == nil, laidOut.atBottom, let lineRead, laidOut.inView.contains(lineRead) {
+        if placed, sought == nil, isAtEnd, let lineRead,
+            (laidOut.inViewBefore ?? laidOut.inView).contains(lineRead)
+        {
             return seek(lineRead, anchor: nil, keeping: .init(line: lineRead))
         }
         // One already on its way there goes on to it for as long as a window's divider is dragged
@@ -969,11 +979,13 @@ struct ConsoleView: View {
     private func seek(_ line: Int, anchor: UnitPoint?, keeping read: LaidOut.Read? = nil) {
         // Of the first of several searches one right after the other
         let fromEnd = sought?.fromEnd ?? (placed && isAtEnd)
-        let sought = Sought(line: line, anchor: anchor, fromEnd: fromEnd, keeping: read != nil)
-        self.sought = sought
+        sought = Sought(line: line, anchor: anchor, fromEnd: fromEnd, keeping: read != nil)
         laidOut.caretAhead = nil
-        if let read { laidOut.read = read }
-        if !sought.staysPut { (laidOut.read, laidOut.endedWith) = (nil, nil) }
+        if let read {
+            laidOut.read = read
+        } else if anchor != .top {
+            (laidOut.read, laidOut.endedWith) = (nil, nil)
+        }
         seeks += 1
     }
 
@@ -1129,6 +1141,8 @@ private final class LaidOut {
     private(set) var topBefore: Int?
     /// The lines in view, by their ids, each at least a tenth
     private(set) var inView: Set<Int> = []
+    /// The same before that layout
+    private(set) var inViewBefore: Set<Int>?
     var atBottom = false
     /// Whether a search goes on whose match the player has not left for the newest text. Not a state, which would build
     /// the text once more
@@ -1225,9 +1239,9 @@ private final class LaidOut {
 
     func shows(top: Int, inView: Set<Int>) {
         if topBefore == nil, let before = self.top {
-            topBefore = before
+            (topBefore, inViewBefore) = (before, self.inView)
             // Once what the same layout has to say has all been said
-            Task { topBefore = nil }
+            Task { (topBefore, inViewBefore) = (nil, nil) }
         }
         self.top = top
         self.inView = inView
@@ -1260,6 +1274,8 @@ private struct TextEnd: Equatable {
     let width: CGFloat
     /// Of what covers its top
     let bar: CGFloat
+    /// How tall a row of the text is, which the text's size changes
+    let row: CGFloat
 }
 
 /// The jump to the newest line, jump, where `JumpSpot` puts it in the console: its bottom end corner, or clear of the
