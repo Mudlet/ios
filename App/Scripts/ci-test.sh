@@ -45,6 +45,8 @@ trap 'stop_touches; kill "$(cat "build/$name-fake-game.log.pid")" 2> /dev/null |
 
 # The simulator booted before the tests: a run of UI tests alone would otherwise boot it in its first launch, which
 # XCTest gives up on after about a minute ("Timed out while launching application")
+xcrun simctl create Small "iPhone SE (3rd generation)" "$(xcrun simctl list runtimes -j | python3 -c "import json,sys; print([r['identifier'] for r in json.load(sys.stdin)['runtimes'] if r['identifier'].endswith('iOS-26-5')][0])")"
+destination=$(printf '%s' "$destination" | sed 's/name=[^,]*/name=Small/')
 simulator=$(python3 -c '
 import json, subprocess, sys
 fields = dict(f.split("=", 1) for f in sys.argv[1].split(",") if "=" in f)
@@ -58,6 +60,7 @@ for runtime, devices in listed["devices"].items():
 ' "$destination")
 if [ -n "$simulator" ]; then
   xcrun simctl bootstatus "$simulator" -b > /dev/null
+  xcrun simctl spawn "$simulator" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
 fi
 
 # Runs the tests of the -only-testing options given, or all, with the touches' log, the results' summary, and the rest
