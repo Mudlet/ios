@@ -34,11 +34,7 @@ import UIKit
         attachKeyboard(true)
         defer { attachKeyboard(nil) }
         let (taker, cover) = (KeysTaker(), CoverProbe())
-        var ended = false
-        taker.onGivenUp = {
-            ended = true
-            taker.takes = false
-        }
+        taker.onGivenUp = { taker.takes = false }
         let (window, view) = try await shown(taker, cover, byFocus: byFocus)
         defer {
             window.isHidden = true
@@ -48,7 +44,7 @@ import UIKit
 
         let keyboard = SwitcherKeyboard()
         keyboard.lend(from: cover, listShown: false)
-        #expect(!view.isFirstResponder && ended && keyboard.owed)
+        #expect(!view.isFirstResponder && !taker.takes && keyboard.owed)
 
         attachKeyboard(attachedStill)
         var (toTheLine, closing) = (false, true)
