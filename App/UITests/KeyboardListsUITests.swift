@@ -541,6 +541,29 @@ final class KeyboardListsUITests: UITestCase {
         arrowsMoveTheMap(app, "from the caret")
     }
 
+    // Beside the text on its side, the map comes in front of it as the iPad is turned back
+    @MainActor
+    func testAMapATurnBringsOverTheCaretHasTheArrows() throws {
+        let app = try openScreen("startWithMapCaretTab")
+        profileRow(app, "Fake").tap()
+        let line = app.textFields["Command"]
+        XCTAssertTrue(line.waitForExistence(timeout: 30))
+        waitForKeys(true, line, "the line has the keys")
+        app.navigationBars.buttons["Map"].tap()
+        XCTAssertTrue(app.textFields["Find a room"].waitForExistence(timeout: 20))
+        addTeardownBlock { @MainActor in XCUIDevice.shared.orientation = .portrait }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        Thread.sleep(forTimeInterval: 3)
+        line.tap()
+        waitForKeys(true, line, "the line has the keys beside the map")
+        app.pressKey(.tab)
+        waitForKeys(false, line, "the caret has the keys")
+        Thread.sleep(forTimeInterval: 2)
+        XCUIDevice.shared.orientation = .portrait
+        Thread.sleep(forTimeInterval: 4)
+        arrowsMoveTheMap(app, "after the turn")
+    }
+
     @MainActor
     private func waitForKeys(_ has: Bool, _ field: XCUIElement, _ what: String) {
         let told = XCTNSPredicateExpectation(

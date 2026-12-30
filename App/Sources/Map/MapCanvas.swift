@@ -159,8 +159,10 @@ struct MapCanvas: View {
                         return
                     }
                     guard !UIAccessibility.isVoiceOverRunning else { return }
-                    // Not from the search of an iPad's list, over the game
-                    if takesKeys, !(cover.keys is UISearchTextField) { cover.keys?.giveKeysUp() }
+                    // Not from the search of an iPad's list, over the game. The caret's never go on under the map, as a
+                    // line's typing may
+                    let keys = cover.keys
+                    if keys is KeysTaker.TakerView || takesKeys && !(keys is UISearchTextField) { keys?.giveKeysUp() }
                     await takeFocusAgain()
                 }
             }
