@@ -26,4 +26,32 @@ final class CaretKeyProbeUITests: UITestCase {
             XCTContext.runActivity(named: "MENUKEYS lasting \(lasting): \(seen)") { _ in }
         }
     }
+
+    /// Whether an alert that comes up over the caret, or over the line typed in, answers to the keyboard
+    @MainActor
+    func testAlertKeys() {
+        continueAfterFailure = true
+        for (lasting, caret) in [(false, true), (true, true), (true, false), (false, false)] {
+            let app = launch(["-uiTestScreen", "gameCaretTabOffer"] + (lasting ? Self.lastingKeyboard : []))
+            let field = app.textFields["Command"]
+            guard field.waitForExistence(timeout: 60) else { continue }
+            field.tap()
+            Thread.sleep(forTimeInterval: 1)
+            if caret { app.pressKey(.tab) }
+            let alert = app.alerts.firstMatch
+            var seen = "up \(alert.waitForExistence(timeout: 90))"
+            Thread.sleep(forTimeInterval: 2)
+            app.pressKey(.escape)
+            seen += "; Escape closes it \(alert.waitForNonExistence(timeout: 10))"
+            if alert.exists {
+                app.pressKey(.return)
+                seen += "; Return closes it \(alert.waitForNonExistence(timeout: 10))"
+            }
+            Thread.sleep(forTimeInterval: 2)
+            app.pressKey("x")
+            Thread.sleep(forTimeInterval: 2)
+            seen += "; then x gives '\(field.value ?? "")'"
+            XCTContext.runActivity(named: "ALERTKEYS lasting \(lasting) caret \(caret): \(seen)") { _ in }
+        }
+    }
 }
