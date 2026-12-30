@@ -5,7 +5,7 @@ final class CaretKeyProbeUITests: UITestCase {
     @MainActor
     func testEscapeOverTheCaret() {
         continueAfterFailure = true
-        for (from, way) in [("nothing", 0), ("line", 0), ("caret", 0), ("caret", 1), ("caret", 2), ("caret", 3), ("caret", 4)] {
+        for (from, way) in [("nothing", 0), ("line", 0), ("caret", 5), ("caret", 0), ("caret", 1), ("caret", 2), ("caret", 3), ("caret", 4)] {
             let app = launch(["-uiTestScreen", "gameCaretTab", "-caretProbe", "\(way)"] + Self.lastingKeyboard)
             let field = app.textFields["Command"]
             guard field.waitForExistence(timeout: 60) else { continue }

@@ -36,7 +36,9 @@ final class KeysTaker {
         fileprivate weak var taker: KeysTaker?
         var takes: Bool { taker?.takes == true }
         /// The first responder or not
-        var hasKeys: Bool { isFirstResponder || takes && taker?.hasFocus == true }
+        var hasKeys: Bool {
+            isFirstResponder || UserDefaults.standard.integer(forKey: "caretProbe") != 5 && takes && taker?.hasFocus == true
+        }
         override var canBecomeFirstResponder: Bool { takes }
         override var canBecomeFocused: Bool { takes }
         // Rather than `isUserInteractionEnabled = false`, with which it could not be focused
