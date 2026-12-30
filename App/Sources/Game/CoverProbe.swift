@@ -80,6 +80,8 @@ final class CoverProbe {
         return false
     }
 
+    /// Looked for in the views, as an action with no target finds only the first responder of the window with the keys,
+    /// not that of an iPad's other one
     private static func typing(in view: UIView) -> UIView? {
         firstResponder(in: view).flatMap { $0 is UITextInput ? $0 : nil }
     }
@@ -88,8 +90,6 @@ final class CoverProbe {
         firstResponder(in: view).flatMap { $0 is UITextInput || $0 is KeysTaker.TakerView ? $0 : nil }
     }
 
-    /// Looked for in the views, as an action with no target finds only the first responder of the window with the keys,
-    /// not that of an iPad's other one
     private static func firstResponder(in view: UIView) -> UIView? {
         if view.isFirstResponder { return view }
         for part in view.subviews {
