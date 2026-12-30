@@ -56,7 +56,9 @@ import UIKit
 
         attach(attachedStill)
         var (toTheLine, closing) = (false, true)
-        keyboard.giveBack(over: cover, listShown: false, always: true, closing: { closing }) { toTheLine = true }
+        keyboard.giveBack(over: cover, listShown: false, always: true, closing: { closing }) {
+            toTheLine = keyboard.owesCaret
+        }
         // The line would be that of the game being closed
         try await Task.sleep(for: .milliseconds(300))
         #expect(!toTheLine && keyboard.owed)
@@ -80,7 +82,9 @@ import UIKit
         let keyboard = SwitcherKeyboard()
         keyboard.lendCaret()
         var toTheLine = false
-        keyboard.giveBack(over: cover, listShown: true, always: true, closing: { false }) { toTheLine = true }
+        keyboard.giveBack(over: cover, listShown: true, always: true, closing: { false }) {
+            toTheLine = keyboard.owesCaret
+        }
         try await until("the keys are still owed") { !keyboard.owed }
         #expect(toTheLine)
     }

@@ -728,6 +728,8 @@ struct GameView: View {
     private func openSearch() {
         // Before the search's field asks for the focus, which a caret still waiting for it would take back
         caret = false
+        // Nor is the line to have the keys the menu this was picked in took from the caret
+        if coveredKeyboard.owesCaret { coveredKeyboard.forget() }
         // Emptied here rather than as it closes, when its field can still write its text once more as editing ends
         if !kept.searching { kept.search.queryChanged("") }
         kept.searching = true
@@ -896,7 +898,8 @@ struct GameView: View {
 
     private var openedNow: Opened {
         Opened(
-            times: kept.opened, enabled: isEnabled, hidesInput: game.hidesInput, listOver: navigation.listOver)
+            times: kept.opened, enabled: isEnabled, hidesInput: game.hidesInput, listOver: navigation.listOver,
+            gamesShown: navigation.gamesShown)
     }
 
     private struct Opened: Equatable {
@@ -904,17 +907,19 @@ struct GameView: View {
         let enabled: Bool
         let hidesInput: Bool
         let listOver: Bool
+        // From before they are up: asked for just then, the focus would come to the line under them
+        let gamesShown: Bool
     }
 
     /// Gives the input line a hardware keyboard once the player has opened the game, as desktop's command line has it:
-    /// once the tour, an alert, a sheet or an iPad's list over the screen, or the game's question for a password has
-    /// gone. Not without one, whose place the on-screen keyboard would take, over the text; nor with VoiceOver, whose
-    /// place on the screen the focus would move; nor once the player has gone elsewhere: to the caret, a search or
-    /// another field
+    /// once the tour, an alert, a sheet, the open games or an iPad's list over the screen, or the game's question for a
+    /// password has gone. Not without one, whose place the on-screen keyboard would take, over the text; nor with
+    /// VoiceOver, whose place on the screen the focus would move; nor once the player has gone elsewhere: to the caret,
+    /// a search or another field
     private func giveOpenedKeyboard() async {
-        guard kept.openedOwed, isEnabled, !game.hidesInput || kept.openedToPassword, !navigation.listOver else {
-            return
-        }
+        guard kept.openedOwed, isEnabled, !game.hidesInput || kept.openedToPassword, !navigation.listOver,
+            !navigation.gamesShown
+        else { return }
         let searches = searchFocusRequests
         var held = 0
         var asked = 0
