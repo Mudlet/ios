@@ -191,6 +191,25 @@ final class ScreensUITests: UITestCase {
         Thread.sleep(forTimeInterval: 1)
         app.pressKey("o")
         waitForText("lo", in: field)
+        // An iPhone's caret ends as the history takes the keys
+        guard UIDevice.current.userInterfaceIdiom == .pad else { return }
+        app.pressKey(.tab)
+        waitForKeys(false, field, "the caret has the keys, then the history")
+        app.buttons["History"].tap()
+        let history = app.navigationBars["Command history"]
+        XCTAssertTrue(history.waitForExistence(timeout: 20))
+        Thread.sleep(forTimeInterval: 1)
+        app.pressKey(.escape)
+        XCTAssertTrue(history.waitForNonExistence(timeout: 20))
+        Thread.sleep(forTimeInterval: 1)
+        app.pressKey(.return)
+        let copy = app.buttons["Copy line"]
+        XCTAssertTrue(copy.waitForExistence(timeout: 20), "the caret has the keys back after the history")
+        app.pressKey(.escape)
+        XCTAssertTrue(copy.waitForNonExistence(timeout: 20))
+        Thread.sleep(forTimeInterval: 1)
+        app.pressKey("k")
+        waitForText("lok", in: field)
     }
 
     @MainActor

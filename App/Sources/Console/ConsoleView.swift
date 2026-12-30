@@ -70,6 +70,8 @@ struct ConsoleView: View {
     // The caret's line's menu, which Enter opens; leaving, once one of its items takes the player elsewhere
     @State private var caretMenu = false
     @State private var caretMenuLeaves = false
+    /// How often the caret lost its keys to what came over the screen
+    @State private var caretLosses = 0
     @AccessibilityFocusState private var readLine: Int?
     // The text as a finger came down on it, until that is up again and what it opened has closed
     @State private var held: Shown?
@@ -203,7 +205,10 @@ struct ConsoleView: View {
                 guard caret else {
                     // By then the input line has the keys, where they go there: a field asked for while nothing has them
                     // is refused, as the text is
-                    guard (try? await Task.sleep(for: .seconds(1))) != nil else { return }
+                    // What comes over the game meanwhile takes them itself, for the line
+                    repeat {
+                        guard (try? await Task.sleep(for: .seconds(1))) != nil else { return }
+                    } while cover.covered
                     return taker.leave()
                 }
                 guard !caretLines.isEmpty, await focusCaret() == false else { return }
@@ -224,7 +229,13 @@ struct ConsoleView: View {
             .onChange(of: shown.lines.first?.id) { settle() }
             .onChange(of: caretFocused) { wasFocused, focused in
                 // The line's menu takes the focus while it shows
-                if caret && wasFocused && !focused && !caretMenu { onCaretLeft(nil) }
+                guard caret, wasFocused, !focused, !caretMenu else { return }
+                // On an iPad a field gets its keys back from what came over it, as the commands' history. So does this
+                if cover.covered, taker.isNeeded { caretLosses += 1 } else { onCaretLeft(nil) }
+            }
+            .task(id: caretLosses) {
+                guard caretLosses > 0, caret, await focusCaret() == false else { return }
+                leaveKeysToTheLine()
             }
             .putAwayForAGame { caretMenu = false }
             .task(id: caretMenu) {

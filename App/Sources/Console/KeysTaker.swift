@@ -17,11 +17,12 @@ final class KeysTaker {
     /// Told as what comes over the text takes the keys from it (`giveKeysUp`)
     var onGivenUp: () -> Void = {}
 
-    /// Only where there is a focus to move, on an iPad: an iPhone's field gives the keys up by itself. Not from what is
-    /// over the screen, nor from another window.
+    /// Whether there is a focus to move, as on an iPad: an iPhone's field gives the keys up by itself
+    var isNeeded: Bool { view.flatMap { UIFocusSystem.focusSystem(for: $0) } != nil }
+
+    /// Not from what is over the screen, nor from another window
     func take(unless cover: CoverProbe) {
-        guard takes, let view, !view.isFirstResponder, !cover.covered, view.window?.isKeyWindow == true,
-            UIFocusSystem.focusSystem(for: view) != nil
+        guard takes, isNeeded, let view, !view.isFirstResponder, !cover.covered, view.window?.isKeyWindow == true
         else { return }
         view.becomeFirstResponder()
     }
