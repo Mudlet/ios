@@ -83,6 +83,25 @@
                     }
                     .environment(context.engine))
             },
+            // With a word Tab would complete, and bindings on Up, the history's, on a letter, on an 8 not the number
+            // pad's and on Select text's Command-A
+            "gameCaretTabAndUpBound": { context in
+                caretOnTab(context)
+                if let fake = context.game.engine as? FakeEngine, fake.keyBindings.isEmpty {
+                    fake.send("wave")
+                    fake.completions = ["zz": "zzyzx"]
+                    bindKeys(
+                        [
+                            KeyBinding(key: QtKeys.up), KeyBinding(key: 0x42), KeyBinding(key: 0x38),
+                            KeyBinding(key: 0x41, modifiers: KeyModifier.meta.bit),
+                        ], fake, context)
+                }
+                return AnyView(
+                    NavigationStack {
+                        GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
+                    }
+                    .environment(context.engine))
+            },
             // As many lines as are kept, and 30 more each second, for which the oldest go
             "gameCaretTabFight": { context in
                 caretOnTab(context)
@@ -130,6 +149,13 @@
             "startWithMapCaretTab": { context in
                 caretOnTab(context)
                 giveDemoMap(context)
+                return AnyView(RootView(engine: context.engine))
+            },
+            "startWithMapAndKeysBound": { context in
+                giveDemoMap(context)
+                if let fake = context.game.engine as? FakeEngine, fake.keyBindings.isEmpty {
+                    bindKeys([QtKeys.right, QtKeys.down, QtKeys.escape].map { KeyBinding(key: $0) }, fake, context)
+                }
                 return AnyView(RootView(engine: context.engine))
             },
             "gameRefusedCertificate": { context in
@@ -859,6 +885,13 @@
             }
         }
 
+        /// Has the profile bind `keys` to "bow"
+        private static func bindKeys(_ keys: [KeyBinding], _ fake: FakeEngine, _ context: Context) {
+            fake.keyBindings = Set(keys)
+            fake.boundCommand = "bow"
+            context.game.keyBindings(keys)
+        }
+
         /// A binding on Help's key that sends "bow", and Tab as the caret key
         private static func bindHelpsKey(_ context: Context) {
             // Logged in once only, as the host makes the screen again on each update
@@ -867,9 +900,7 @@
             else { return }
             fake.send("Ann")
             fake.sendHidden("secret")
-            fake.keyBindings = [help]
-            fake.boundCommand = "bow"
-            context.game.keyBindings([help])
+            bindKeys([help], fake, context)
             fake.configValues[AppSetting.caretKey.key] = .string(CaretKey.tab.mudletValue)
             try? context.game.settings.refresh()
         }
