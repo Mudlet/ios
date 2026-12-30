@@ -130,38 +130,44 @@ struct MapScreen: View {
                 } action: {
                     mapSize = $0
                 }
-                // The keyboard leaves a phone on its side no map for it to be over: it would be drawn over the input line
-                if let info = model.frame?.info, !info.lines.isEmpty,
-                    verticalSizeClass != .compact || !PadConditions.shared.keyboardUp
-                {
-                    MapInfoBox(info: info)
-                        // Over the map, of which it hides least on one line
-                        .modifier(PhoneBarTextSize(largest: .xxxLarge))
-                        .onGeometryChange(for: CGFloat.self) {
-                            $0.size.height
-                        } action: {
-                            infoHeight = $0
-                        }
-                        .onDisappear { infoHeight = 0 }
-                        .allowsHitTesting(false)
-                        .accessibilitySortPriority(1)
-                        .frame(maxWidth: .infinity)
-                        .padding(cardEdge, besideCard)
+                // Both over the map, not beside it in the stack: higher than it, as the card is for a moment after a turn, they
+                // would make the stack so high, and the map with it, the card for good
+                .overlay(alignment: .top) {
+                    // The keyboard leaves a phone on its side no map for it to be over: it would be drawn over the input line
+                    if let info = model.frame?.info, !info.lines.isEmpty,
+                        verticalSizeClass != .compact || !PadConditions.shared.keyboardUp
+                    {
+                        MapInfoBox(info: info)
+                            // Over the map, of which it hides least on one line
+                            .modifier(PhoneBarTextSize(largest: .xxxLarge))
+                            .onGeometryChange(for: CGFloat.self) {
+                                $0.size.height
+                            } action: {
+                                infoHeight = $0
+                            }
+                            .onDisappear { infoHeight = 0 }
+                            .allowsHitTesting(false)
+                            .accessibilitySortPriority(1)
+                            .frame(maxWidth: .infinity, maxHeight: mapSize.height, alignment: .top)
+                            .padding(cardEdge, besideCard)
+                            .clipped()
+                    }
                 }
-                if let sideRoom {
-                    RoomCard(room: sideRoom, model: model, walkFirst: low)
-                        .frame(
-                            maxWidth: low ? sideWidth : cardWidth ?? .infinity,
-                            maxHeight: low ? max(mapSize.height - 16, 0) : mapSize.height / 2
-                        )
-                        .fixedSize(horizontal: false, vertical: true)
-                        .onGeometryChange(for: CGFloat.self) {
-                            $0.size.height
-                        } action: {
-                            sideHeight = $0
-                        }
-                        .padding(8)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: sideAlignment)
+                .overlay(alignment: sideAlignment) {
+                    if let sideRoom {
+                        RoomCard(room: sideRoom, model: model, walkFirst: low)
+                            .frame(
+                                maxWidth: low ? sideWidth : cardWidth ?? .infinity,
+                                maxHeight: low ? max(mapSize.height - 16, 0) : mapSize.height / 2
+                            )
+                            .fixedSize(horizontal: false, vertical: true)
+                            .onGeometryChange(for: CGFloat.self) {
+                                $0.size.height
+                            } action: {
+                                sideHeight = $0
+                            }
+                            .padding(8)
+                    }
                 }
                 // Read right after the search field they show under, before the map
                 if let search = model.rooms.search {
