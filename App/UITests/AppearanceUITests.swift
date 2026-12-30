@@ -15,7 +15,9 @@ final class AppearanceUITests: XCTestCase {
     @MainActor
     func testColourDialogInDarkMode() throws {
         // Not XCUIDevice's appearance, which says it is dark while CI's simulator stays light (run 52640171459)
-        try checkColourDialog(named: "colour-dialog-dark", arguments: ["-uiTestDark", "YES"], lightness: 0..<0.3)
+        try checkColourDialog(
+            named: "colour-dialog-dark", arguments: ["-uiTestDark", "YES"], lightness: 0..<0.3,
+            misread: Self.misreadInDark)
     }
 
     @MainActor
@@ -152,7 +154,8 @@ final class AppearanceUITests: XCTestCase {
 
     @MainActor
     private func checkColourDialog(
-        named name: String, arguments: [String] = [], lightness expected: Range<CGFloat>? = nil
+        named name: String, arguments: [String] = [], lightness expected: Range<CGFloat>? = nil,
+        misread: [String: CGFloat] = [:]
     ) throws {
         let app = launch(screen: "colourDialog", arguments: arguments)
         // Its first heading: at the largest text size the colour's field is below the fold, which a list makes only
@@ -164,7 +167,7 @@ final class AppearanceUITests: XCTestCase {
             let white = try lightness(of: app, at: CGPoint(x: list.minX + 3, y: list.midY))
             XCTAssertTrue(expected.contains(white), "the dialog's background is \(white) of white")
         }
-        try check(app, named: name)
+        try check(app, named: name, misread: misread)
     }
 
     /// How light the app is drawn at a point, from 0, black, to 1
@@ -244,12 +247,20 @@ final class AppearanceUITests: XCTestCase {
             forDuration: 0.05, thenDragTo: down ? ends[1] : ends[0], withVelocity: .default, thenHoldForDuration: 0.3)
     }
 
-    /// The starts of the dialog's texts whose contrast the audit misread in dark, all it found there (run 52657013528):
-    /// its title, white on near black, 17 to 1, and its sample with the line under it, on grounds of their own, 14 to 1
-    private static let misreadInDark = ["Foreground", "Contrast: "]
+    /// The dialog's texts whose contrast the audit misread in dark, all it found there (run 52657013528), by how each
+    /// begins, with the part of its picture, from the foot up, that is the text's own: the title, white on near black, and
+    /// the line under the sample, white on dark grey, which are one element. Waived only while that is readable
+    private static let misreadInDark: [String: CGFloat] = ["Foreground": 1, "Contrast: ": 0.35]
+
+    private static func foot(_ part: CGFloat, of picture: UIImage) -> UIImage {
+        guard let whole = picture.cgImage else { return picture }
+        let height = CGFloat(whole.height) * part
+        let foot = CGRect(x: 0, y: CGFloat(whole.height) - height, width: CGFloat(whole.width), height: height)
+        return whole.cropping(to: foot).map { UIImage(cgImage: $0) } ?? picture
+    }
 
     @MainActor
-    private func check(_ app: XCUIApplication, named name: String) throws {
+    private func check(_ app: XCUIApplication, named name: String, misread: [String: CGFloat] = [:]) throws {
         let screenshot = XCTAttachment(screenshot: app.screenshot())
         screenshot.name = name
         screenshot.lifetime = .keepAlways
@@ -274,19 +285,20 @@ final class AppearanceUITests: XCTestCase {
                     ignored = inABar || issue.compactDescription.contains("partially")
                 case .textClipped:
                     ignored = inABar
-                case .contrast
-                where element.elementType == .staticText && Self.misreadInDark.contains { element.label.hasPrefix($0) }:
-                    // Only while its crop, attached, is readable
-                    let crop = element.screenshot()
-                    ignored = UITestCase.isReadable(crop.image)
-                    let attached = XCTAttachment(screenshot: crop)
-                    attached.name = "\(name)-crop-\(element.label.prefix(10))"
-                    attached.lifetime = .keepAlways
-                    self.add(attached)
                 case .contrast where !list.contains(element.frame) && list.intersects(element.frame):
                     // Only one that is found again by its label
                     ignored = !element.label.isEmpty && called(element.elementType, element.label).count == 1
                     if ignored { cut.append((element.elementType, element.label)) }
+                case .contrast:
+                    guard element.elementType == .staticText,
+                        let foot = misread.first(where: { element.label.hasPrefix($0.key) })?.value
+                    else { break }
+                    let crop = element.screenshot()
+                    ignored = UITestCase.isReadable(Self.foot(foot, of: crop.image))
+                    let attached = XCTAttachment(screenshot: crop)
+                    attached.name = "\(name)-crop-\(element.label.prefix(10))"
+                    attached.lifetime = .keepAlways
+                    self.add(attached)
                 default:
                     ignored = false
                 }
