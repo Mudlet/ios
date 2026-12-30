@@ -680,6 +680,7 @@ struct ConsoleView: View {
     private func leaveKeysToTheLine() { onCaretLeft(PadConditions.shared.hardwareKeyboard ? "" : nil) }
 
     private func startCaret(_ proxy: ScrollViewProxy) {
+        laidOut.menuKeyDown = false
         caretAt = nil
         caretMenu = false
         laidOut.caretAhead = nil
@@ -715,7 +716,11 @@ struct ConsoleView: View {
             caretMenu = false
             return .handled
         }
-        guard !cover.covered else { return .ignored }
+        guard !cover.covered else {
+            // Its release may go elsewhere, and that of another come here
+            laidOut.menuKeyDown = false
+            return .ignored
+        }
         let held = HardwareKeys.Held(press.modifiers)
         if HardwareKeys.opensCaretLineMenu(held, press.characters) {
             // On the key's release, as on Android: a menu opened on its press would take the release as a choice.
