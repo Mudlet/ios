@@ -832,6 +832,7 @@
         /// Logged in once only, as the host makes the screen again on each update; Tab made the caret key, and the
         /// settings read again, as the game read them as it loaded
         private static func caretOnTab(_ context: Context) {
+            CaretProbe.show()
             guard let fake = context.game.engine as? FakeEngine else { return }
             if fake.sent.isEmpty {
                 fake.send("Ann")

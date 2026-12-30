@@ -47,8 +47,19 @@ final class KeysTaker {
 extension UIView {
     /// What has the keys gives them up to what comes over it, as a popover, say, leaves them where they are
     func giveKeysUp() {
+        let way = UserDefaults.standard.integer(forKey: "caretProbe")
+        if way == 3, self is KeysTaker.TakerView { becomeFirstResponder() }
         resignFirstResponder()
+        if way == 1 { window?.endEditing(true) }
+        if way == 2 { CaretProbe.first()?.resignFirstResponder() }
         (self as? KeysTaker.TakerView)?.taker?.onGivenUp()
+        if way == 4 {
+            Task {
+                try? await Task.sleep(for: .milliseconds(400))
+                CaretProbe.first()?.resignFirstResponder()
+            }
+        }
+        CaretProbe.given += 1
     }
 }
 
