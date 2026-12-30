@@ -43,4 +43,47 @@ extension ScreenChecksTests {
         // Aliases fits its row either way
         #expect(abs(triggers.height - aliases.height) < 4, "Triggers at \(triggers), Aliases at \(aliases)")
     }
+
+    // As high as the title and the search field leave a small phone on its side
+    @Test(arguments: [ScreenHost.Variant.plain, .largestText])
+    func aSearchThatFindsNothingSaysSoClearOfItsSwitches(_ variant: ScreenHost.Variant) async throws {
+        let library = ScriptLibrary(engine: try ScreenHost.context().game.engine)
+        let results = ScriptSearchResults(library: library, query: "zzz", options: .constant(ScriptSearchOptions()))
+            .frame(height: 240)
+        _ = try await ScreenHost.show(results, variant, ready: "No Results") { elements in
+            let said = try #require(elements.first { $0.label.hasPrefix("No Results") }).frame
+            // Not made where they are below the list's foot
+            for label in ["Match Case", "Whole Words"] {
+                guard let at = elements.first(where: { $0.label == label })?.frame else { continue }
+                #expect(!said.intersects(at), "\(said) over \(label) at \(at)")
+            }
+        }
+    }
+
+    @Test func aCalloutKeepsGotItInSightAtTheLargestTextOnAPhoneOnItsSide() async throws {
+        let suite = "LargeTextScriptsTests.callout"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let height: CGFloat = 290
+        let screen = Color.black
+            .featureCallout(
+                .gameSwitching, wanted: true, place: .underTop, callouts: FeatureCallouts(defaults: defaults)
+            )
+            .frame(width: Self.smallWidth, height: height)
+        _ = try await ScreenHost.show(screen, .largestText, ready: "Switch between") { elements in
+            let windows = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }
+            let window = try #require(windows.first)
+            let foot = window.bounds.inset(by: window.safeAreaInsets).midY + height / 2
+            let button = try #require(elements.first { $0.label == "Got it" }, "\(elements)").frame
+            #expect(button.maxY <= foot, "Got it at \(button), the screen's foot at \(foot)")
+        }
+    }
+
+    @Test func aScriptWindowsTitleIsNoHigherThanItsRowAtTheLargestText() async throws {
+        let header = DockHeaderView(title: "Chat") {}.frame(width: 167, height: WindowsMetrics.header)
+        let (elements, _) = try await ScreenHost.show(header, .largestText, ready: "Chat")
+        let title = try #require(elements.first { $0.label == "Chat" }, "\(elements)").frame
+        #expect(title.height <= WindowsMetrics.header, "the title at \(title)")
+    }
 }

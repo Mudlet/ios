@@ -37,13 +37,14 @@ struct ListedGame: Decodable, Identifiable, Hashable, Sendable {
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         name = try values.decode(String.self, forKey: .name)
-        host = try values.decode(String.self, forKey: .host)
+        // The walk: a stray tap on a listed game connects to nothing real
+        host = UserDefaults.standard.integer(forKey: "walkPort") > 0 ? "127.0.0.1" : try values.decode(String.self, forKey: .host)
         port = try values.decode(Int.self, forKey: .port)
         tls = try values.decode(Bool.self, forKey: .tls)
         links = try values.decode([Link].self, forKey: .links)
         description = try values.decode(String.self, forKey: .description)
         icon = try values.decode(String.self, forKey: .icon)
-        alternateHosts = try values.decodeIfPresent([String].self, forKey: .alternateHosts) ?? []
+        alternateHosts = UserDefaults.standard.integer(forKey: "walkPort") > 0 ? [] : try values.decodeIfPresent([String].self, forKey: .alternateHosts) ?? []
     }
 }
 
