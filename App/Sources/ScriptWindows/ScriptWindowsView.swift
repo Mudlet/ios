@@ -161,6 +161,8 @@ struct DockHeaderView: View {
             Text(verbatim: title)
                 .font(.subheadline.bold())
                 .lineLimit(1)
+                // Taller than the row, it would be over the window's first line
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityShowsLargeContentViewer()
                 // A header given nothing to focus matches no window, so a focus of nil never lands on it
@@ -170,6 +172,7 @@ struct DockHeaderView: View {
                 // As wide as a touch, but only as high as the layout's row: taller, it would take the taps of the
                 // window under the header
                 Image(systemName: "xmark")
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                     .frame(minWidth: 44, maxHeight: .infinity)
                     .contentShape(.rect)
                     .accessibilityLabel(Text(.windowsClose(title)))

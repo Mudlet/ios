@@ -147,41 +147,52 @@ struct FeatureCallout: ViewModifier {
         case .popover:
             content
                 .popover(isPresented: $presented) {
-                    // At the largest text sizes the callout is taller than the room a popover has, so it scrolls there
-                    ViewThatFits(in: .vertical) {
-                        callout
-                        ScrollView { callout }
-                    }
-                    .frame(idealWidth: 360, maxWidth: 420)
-                    // Opaque under the text, as the popover's own background lets what is behind it show through
-                    .background(Color(.systemBackground))
-                    .accessibilityElement(children: .contain)
-                    .accessibilityIdentifier("featureCallout")
-                    .presentationCompactAdaptation(.popover)
+                    fitted
+                        .frame(idealWidth: 360, maxWidth: 420)
+                        // Opaque under the text, as the popover's own background lets what is behind it show through
+                        .background(Color(.systemBackground))
+                        .accessibilityElement(children: .contain)
+                        .accessibilityIdentifier("featureCallout")
+                        .presentationCompactAdaptation(.popover)
                 }
         case .underTop:
             content
                 .overlay(alignment: .top) {
                     if presented {
-                        ViewThatFits(in: .vertical) {
-                            callout
-                            ScrollView { callout }
-                        }
-                        .frame(maxWidth: 420)
-                        .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 12))
-                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.accentColor, lineWidth: 2))
-                        .shadow(radius: 8)
-                        .padding(.horizontal)
-                        .padding(.top, 8)
-                        .accessibilityElement(children: .contain)
-                        .accessibilityIdentifier("featureCallout")
-                        .transition(.opacity)
+                        fitted
+                            .frame(maxWidth: 420)
+                            .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 12))
+                            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.accentColor, lineWidth: 2))
+                            .shadow(radius: 8)
+                            .padding(.horizontal)
+                            .padding(.vertical, 8)
+                            .accessibilityElement(children: .contain)
+                            .accessibilityIdentifier("featureCallout")
+                            .transition(.opacity)
                     }
                 }
         }
     }
 
-    private var callout: some View {
+    /// The callout, or where it is taller than its room, as at the largest text sizes, its words scrolling over Got it
+    private var fitted: some View {
+        ViewThatFits(in: .vertical) {
+            VStack(spacing: 0) {
+                words
+                gotIt
+            }
+            VStack(spacing: 0) {
+                ScrollView { words }
+                    .scrollIndicatorsFlash(onAppear: true)
+                Divider()
+                // Small enough to leave the words the room
+                gotIt
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            }
+        }
+    }
+
+    private var words: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(feature.title)
                 .font(.headline)
@@ -189,20 +200,25 @@ struct FeatureCallout: ViewModifier {
                 .accessibilityFocused($titleFocused)
                 .onAppear { if place == .popover { titleFocused = true } }
             Text(feature.body(voiceOver: voiceOver))
-            HStack {
-                Spacer()
-                Button {
-                    callouts.dismiss(feature)
-                    presented = false
-                } label: {
-                    Text(.calloutGotIt)
-                }
-                .buttonStyle(.borderedProminent)
-                .keyboardShortcut(place == .popover ? KeyboardShortcut.defaultAction : nil)
-            }
         }
         .fixedSize(horizontal: false, vertical: true)
-        .padding()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding([.top, .horizontal])
+        .padding(.bottom, 8)
+    }
+
+    private var gotIt: some View {
+        Button {
+            callouts.dismiss(feature)
+            presented = false
+        } label: {
+            Text(.calloutGotIt)
+        }
+        .buttonStyle(.borderedProminent)
+        .keyboardShortcut(place == .popover ? KeyboardShortcut.defaultAction : nil)
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .padding([.bottom, .horizontal])
+        .padding(.top, 4)
     }
 }
 
