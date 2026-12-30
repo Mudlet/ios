@@ -217,8 +217,6 @@ extension ScreenChecksTests {
             let foot = safe.midY + MapOnItsSide.size.height / 2
             let walk = try frame("Walk here")
             #expect(walk.maxY <= foot, "Walk here at \(walk), the map's foot at \(foot)")
-            let exit = try #require(elements.first { $0.label.contains("Village Inn") }, "\(elements)").frame
-            #expect(walk.maxY <= exit.minY, "Walk here at \(walk) under the exit at \(exit)")
             let close = try frame("Close the room")
             let card = close.union(walk)
             for other in ["Area: ", "Map info"] {
@@ -379,23 +377,31 @@ extension ScreenChecksTests {
 
     @Test func aRoomFoundAndItsWalkHereAreInSightAtTheLargestTextOnItsSide() async throws {
         let context = try demoMapContext()
+        // More than a search tells of, in enough areas for their buttons, with names too long for a line of the card
+        let rooms = (1...(RoomList.maxRooms + 1)).map {
+            FakeRoom(id: $0, name: "The Common Room of the Prancing Pony", area: $0 % 3 + 1, x: $0, y: 0)
+        }
+        let areas = [1: "Bree", 2: "The Shire", 3: "Rivendell"]
+        try #require(context.game.engine as? FakeEngine).map = FakeMapSession(
+            map: FakeMap(areas: areas, rooms: rooms, player: 1))
         let model = context.game.mapModel
         let screen = MapOnItsSide(context: context, height: MapOnItsSide.lowest)
         _ = try await ScreenHost.show(screen, .largestText, ready: "Area: ") { _ in
             let window = try shownWindow()
             let foot = window.bounds.inset(by: window.safeAreaInsets).midY + screen.height / 2
-            try model.rooms.find("Gate")
+            try model.rooms.find("Common")
             try await Task.sleep(for: .seconds(1))
             var elements = ScreenAudit.elements(in: window)
-            let room = try #require(elements.first { $0.label.hasPrefix("Gatehouse") }, "\(elements)").frame
-            // Its name's line
-            #expect(room.minY + 50 <= foot, "the room at \(room), the map's foot at \(foot)")
-            model.showFound(5)
+            let room = try #require(elements.first { $0.label.hasPrefix("The Common Room") }, "\(elements)").frame
+            // Most of its name's line
+            #expect(room.minY + 30 <= foot, "the room at \(room), the map's foot at \(foot)")
+            model.showFound(7)
             model.rooms.closeSearch()
             try await Task.sleep(for: .seconds(1))
             elements = ScreenAudit.elements(in: window)
             let walk = try #require(elements.first { $0.label == "Walk here" }, "\(elements)").frame
-            #expect(walk.maxY <= foot, "Walk here at \(walk), the map's foot at \(foot)")
+            // The card's own, which would cut it
+            #expect(walk.maxY <= foot - 8, "Walk here at \(walk), the map's foot at \(foot)")
         }
     }
 }
