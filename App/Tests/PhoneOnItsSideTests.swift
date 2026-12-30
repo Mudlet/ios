@@ -129,4 +129,28 @@ extension ScreenChecksTests {
             #expect(strip == (height == .regular), "\(height)")
         }
     }
+
+    @Test(.takesKeyboardTurn) func aLineOfTheGamesTextShowsOverTheKeyboardAtTheLargestTextOnItsSide() async throws {
+        let context = try ScreenHost.context()
+        let suggestions = CommandSuggestions.state(for: context.game.name)
+        suggestions.pin("look")
+        defer { CommandSuggestions.forget(context.game.name) }
+        context.game.line("A rat attacks!", runs: [], isPrompt: false, time: 0, lineId: 0)
+        // What is told of the keyboard is asked for first, as it listens from then
+        #expect(!PadConditions.shared.keyboardUp)
+        NotificationCenter.default.post(name: UIResponder.keyboardWillShowNotification, object: nil)
+        defer { NotificationCenter.default.post(name: UIResponder.keyboardWillHideNotification, object: nil) }
+        let screen = GameOverAKeyboardOnItsSide(context: context)
+        _ = try await ScreenHost.show(screen, .largestText, ready: "A rat attacks!") { elements in
+            let windows = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }
+            let window = try #require(windows.first)
+            let top = window.bounds.inset(by: window.safeAreaInsets).midY - GameOverAKeyboardOnItsSide.size.height / 2
+            let line = try #require(elements.first { $0.label == "Command" }, "\(elements)").frame
+            let send = try #require(elements.first { $0.label == "Send" }, "\(elements)").frame
+            let text = try #require(elements.first { $0.label == "A rat attacks!" }, "\(elements)").frame
+            // The space over a line's letters may be cut
+            let room = min(line.minY, send.minY) - top
+            #expect(room >= text.height - 4, "\(room) points for a line of \(text.height)")
+        }
+    }
 }
