@@ -226,6 +226,7 @@ struct ConsoleView: View {
             // The oldest lines went, which may have the space they leave show
             .onChange(of: shown.lines.first?.id) { settle() }
             .onChange(of: caretFocused) { wasFocused, focused in
+                taker.hasFocus = focused
                 // The line's menu takes the focus while it shows
                 guard caret, wasFocused, !focused, !caretMenu else { return }
                 if cover.under { onCaretCovered() } else { onCaretLeft(nil) }

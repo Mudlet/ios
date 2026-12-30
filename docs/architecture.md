@@ -1499,9 +1499,10 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   caret goes back to the input line, or with no hardware keyboard by then just ends. On an iPad a UIKit view within what
   is focusable there (`KeysTaker`) takes the keys first: iPadOS leaves the focus in a field tapped with the keyboard
   already attached, and once the field alone has resigned it drops each request until the next key. What comes over the
-  game takes them from that view as from a field typed in (`CoverProbe.keys`) or by a field of its own, as the commands'
-  history does, which ends the caret: the map in front keeps them, and after anything else the input line has them, with
-  the keyboard still attached, and with VoiceOver on only after the open games. Return or the keypad's Enter opens the
+  game takes them from that view as from a field typed in (`CoverProbe.keys`; on an iPhone SwiftUI's focus alone has
+  them) or by a field of its own, as the commands' history does, which ends the caret: the map in front keeps them, and
+  after anything else the input line has them, with the keyboard still attached, and with VoiceOver on only after the
+  open games. Return or the keypad's Enter opens the
   caret's line's menu (`ConsoleLineMenu.Items`) in a popover, on the key's release as on Android, the caret keeping the
   keys once it closes, unless Make a trigger or Search takes the player elsewhere.
 - The main console (`App/Sources/Console`, Android's `Console.kt` and `ConsoleLine.kt`) draws each line's runs in
