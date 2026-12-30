@@ -200,7 +200,13 @@ struct ConsoleView: View {
             // the keys, which would reach nothing here, go back to the input line. A task of the caret's, so one that
             // ends is cancelled, rather than one that would read the caret as it was.
             .task(id: caret) {
-                guard caret, !caretLines.isEmpty, await focusCaret() == false else { return }
+                guard caret else {
+                    // By then the input line has the keys, where they go there: a field asked for while nothing has them
+                    // is refused, as the text is
+                    guard (try? await Task.sleep(for: .seconds(1))) != nil else { return }
+                    return taker.leave()
+                }
+                guard !caretLines.isEmpty, await focusCaret() == false else { return }
                 leaveKeysToTheLine()
             }
             .onChange(of: CaretPlace(line: caretLine, isMoved: caretAt != nil)) { was, now in
@@ -218,9 +224,7 @@ struct ConsoleView: View {
             .onChange(of: shown.lines.first?.id) { settle() }
             .onChange(of: caretFocused) { wasFocused, focused in
                 // The line's menu takes the focus while it shows
-                guard caret, wasFocused, !focused, !caretMenu else { return }
-                taker.leave()
-                onCaretLeft(nil)
+                if caret && wasFocused && !focused && !caretMenu { onCaretLeft(nil) }
             }
             .putAwayForAGame { caretMenu = false }
             .task(id: caretMenu) {
@@ -673,11 +677,7 @@ struct ConsoleView: View {
 
     /// The text cannot have the keys. With the hardware keyboard gone meanwhile the input line would bring the on-screen
     /// one up over the text
-    private func leaveKeysToTheLine() {
-        let keyboard = PadConditions.shared.hardwareKeyboard
-        if !keyboard { taker.leave() }
-        onCaretLeft(keyboard ? "" : nil)
-    }
+    private func leaveKeysToTheLine() { onCaretLeft(PadConditions.shared.hardwareKeyboard ? "" : nil) }
 
     private func startCaret(_ proxy: ScrollViewProxy) {
         caretAt = nil
@@ -715,10 +715,16 @@ struct ConsoleView: View {
             caretMenu = false
             return .handled
         }
+        // Nor under an alert, say
+        guard !cover.covered else { return .ignored }
         let held = HardwareKeys.Held(press.modifiers)
         if HardwareKeys.opensCaretLineMenu(held, press.characters) {
-            // On the key's release, as on Android: a menu opened on its press would take the release as a choice
-            if press.phase == .up, let line = caretLineText, ConsoleLineMenu.offered(for: line) {
+            // On the key's release, as on Android: a menu opened on its press would take the release as a choice.
+            // Nor on the release of one that chose from the menu, which went down there
+            if press.phase == .down { laidOut.menuKeyDown = true }
+            guard press.phase == .up, laidOut.menuKeyDown else { return .handled }
+            laidOut.menuKeyDown = false
+            if let line = caretLineText, ConsoleLineMenu.offered(for: line) {
                 caretMenuLeaves = false
                 caretMenu = true
             }
@@ -1070,6 +1076,8 @@ private final class LaidOut {
     var touched = false
     /// Lets the text go on once the finger is up and what it opened has closed
     var lifted: Task<Void, Never>?
+    /// Whether the key that opens the caret's line's menu went down in the text
+    var menuKeyDown = false
     /// The caret's line, by its id, until the view shows it
     var caretAhead: Int?
     /// The line at the view's top, by its id
