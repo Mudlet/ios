@@ -152,6 +152,48 @@ final class ScreensUITests: UITestCase {
         XCTAssertTrue(first.waitForNonExistence(timeout: 10))
     }
 
+    // One line up scrolls nothing: with the caret gone the text's end, still in view, is followed again
+    @MainActor
+    func testTheEndIsFollowedAgainOnceTheCaretLeavesALineAboveIt() throws {
+        let app = launch(["-uiTestScreen", "gameCaretTabLong"] + Self.lastingKeyboard)
+        XCTAssertTrue(app.textFields["Command"].waitForExistence(timeout: 30))
+        goALineUpAndBack(app)
+    }
+
+    // The match is no longer what is read once the player has gone on to the newest text
+    @MainActor
+    func testTheEndIsFollowedAgainAfterTheCaretWithASearchLeftOpen() throws {
+        let app = launch(["-uiTestScreen", "gameCaretTabLong"] + Self.lastingKeyboard)
+        let field = app.textFields["Command"]
+        XCTAssertTrue(field.waitForExistence(timeout: 30))
+        field.tap()
+        app.pressKey("f", modifierFlags: .command)
+        let search = app.textFields["Search the game's text"]
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        search.typeText("Line 100 of\n")
+        XCTAssertTrue(app.staticTexts["Found"].waitForExistence(timeout: 5))
+        let jump = app.buttons["Jump to newest"]
+        XCTAssertTrue(jump.waitForExistence(timeout: 5))
+        jump.tap()
+        XCTAssertTrue(jump.waitForNonExistence(timeout: 5))
+        goALineUpAndBack(app)
+        XCTAssertTrue(search.exists)
+    }
+
+    @MainActor
+    private func goALineUpAndBack(_ app: XCUIApplication) {
+        let field = app.textFields["Command"]
+        field.tap()
+        app.pressKey(.tab)
+        let left = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == false"), object: field)
+        XCTAssertEqual(XCTWaiter().wait(for: [left], timeout: 5), .completed, "the caret has the keys")
+        app.pressKeyKeepingFocus(.upArrow, modifierFlags: [])
+        let jump = app.buttons["Jump to newest"]
+        XCTAssertTrue(jump.waitForExistence(timeout: 5))
+        app.pressKeyKeepingFocus(.escape, modifierFlags: [])
+        XCTAssertTrue(jump.waitForNonExistence(timeout: 5))
+    }
+
     @MainActor
     private func waitUntilInView(_ line: XCUIElement) {
         let inView = XCTNSPredicateExpectation(
@@ -194,7 +236,20 @@ final class ScreensUITests: UITestCase {
         XCTAssertFalse(copy.waitForNonExistence(timeout: 20), "the menu closed by itself")
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY)).tap()
         XCTAssertTrue(copy.waitForNonExistence(timeout: 5), "the item took no tap")
-        XCTAssertGreaterThan(try newestBlow(app), before + 100)
+        try waitForBlow(before + 100, app)
+    }
+
+    /// Waits until the fight's newest line on screen is past `number`. XCUITest asking for the screen again and again
+    /// leaves the app few lines a second on some of CI's Macs, 39 in 24 s in run 52605631115
+    @MainActor
+    private func waitForBlow(_ number: Int, _ app: XCUIApplication, line: UInt = #line) throws {
+        let deadline = Date.now + 120
+        var newest = try newestBlow(app)
+        while newest <= number, Date.now < deadline {
+            Thread.sleep(forTimeInterval: 2)
+            newest = try newestBlow(app)
+        }
+        XCTAssertGreaterThan(newest, number, line: line)
     }
 
     /// The number of the fight's newest line on screen
@@ -229,7 +284,7 @@ final class ScreensUITests: UITestCase {
         app.pressKey(.escape)
         XCTAssertTrue(copy.waitForNonExistence(timeout: 5))
         app.pressKeyKeepingFocus(.downArrow, modifierFlags: .command)
-        XCTAssertGreaterThan(try newestBlow(app), before + 100)
+        try waitForBlow(before + 100, app)
     }
 
     // Return on the caret's line: its menu, which Esc closes, the caret keeping the keys
