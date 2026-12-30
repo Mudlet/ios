@@ -1027,13 +1027,15 @@ struct ScriptSearchResults: View {
     @Binding var options: ScriptSearchOptions
     /// What a tap on a result does in place of opening its page: whether the text is in more of it than its name
     var open: ((ScriptItemKey, Bool) -> Void)?
+    /// Whether the last search answered found nothing: not while one is under way, or the switches would jump each time
+    @State private var foundNothing = false
 
     var body: some View {
         let results = searchScripts(query, lists: library.lists, options: options, found: library.found)
         List {
             // A row, not over the list, whose switches it would cover where there is little room, and before them, or the
             // keyboard would hide it there
-            if results.isEmpty {
+            if foundNothing, results.isEmpty {
                 Section {
                     ContentUnavailableView.search(text: query)
                         .frame(maxWidth: .infinity)
@@ -1068,6 +1070,11 @@ struct ScriptSearchResults: View {
             await library.engine.untilFree()
             guard !Task.isCancelled else { return }
             library.search(query, options: options)
+            foundNothing =
+                searchScripts(query, lists: library.lists, options: options, found: library.found).isEmpty
+        }
+        .onChange(of: results.isEmpty) { _, empty in
+            if !empty { foundNothing = false }
         }
     }
 }
