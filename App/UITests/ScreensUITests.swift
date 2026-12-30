@@ -159,10 +159,12 @@ final class ScreensUITests: UITestCase {
             app.pressKey(.return)
             let copy = app.buttons["Copy line"]
             XCTAssertTrue(copy.waitForExistence(timeout: 20), "the line's menu, then \(name)")
-            app.pressKey(.escape)
+            // Held, it does no more than close the menu
+            app.holdKey(.escape, for: 1)
             XCTAssertTrue(copy.waitForNonExistence(timeout: 20))
             // The caret has the keys back a moment after its menu has gone
             Thread.sleep(forTimeInterval: 1)
+            waitForKeys(false, field, "the caret has the keys after its line's menu, then \(name)")
             app.pressKey(key)
             waitForKeys(true, field, "the line has the keys back by \(name)")
         }
