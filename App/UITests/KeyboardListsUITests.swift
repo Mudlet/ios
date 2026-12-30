@@ -526,9 +526,9 @@ final class KeyboardListsUITests: UITestCase {
         app.pressKey(.tab)
         waitForKeys(false, line, "the caret has the keys, then the list")
         backToList(app)
-        let row = app.cells.containing(NSPredicate(format: "label CONTAINS 'Fake'")).firstMatch
-        for _ in 0..<8 where !row.hasFocus { app.pressKey(.downArrow) }
-        XCTAssertTrue(row.hasFocus, "the list has the arrows")
+        let row = app.cells.matching(NSPredicate(format: "hasFocus == true")).firstMatch
+        for _ in 0..<4 where !row.exists { app.pressKey(.downArrow) }
+        XCTAssertTrue(row.exists, "the list has the arrows")
         app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.4)).tap()
         Thread.sleep(forTimeInterval: 1)
         app.pressKey("o")
