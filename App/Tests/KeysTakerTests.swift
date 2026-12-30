@@ -49,8 +49,12 @@ import UIKit
         #expect(!view.isFirstResponder && ended && keyboard.owed)
 
         attach(attachedStill)
-        var toTheLine = false
-        keyboard.giveBack(over: cover, listShown: false, always: true, closing: { false }) { toTheLine = true }
+        var (toTheLine, closing) = (false, true)
+        keyboard.giveBack(over: cover, listShown: false, always: true, closing: { closing }) { toTheLine = true }
+        // The line would be that of the game being closed
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(!toTheLine && keyboard.owed)
+        closing = false
         try await until("the keys are still owed") { !keyboard.owed }
         #expect(toTheLine == attachedStill)
     }
