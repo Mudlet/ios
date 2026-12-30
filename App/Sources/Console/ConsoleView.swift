@@ -740,7 +740,7 @@ struct ConsoleView: View {
             guard press.phase == .up, laidOut.menuKeyDown else { return .handled }
             laidOut.menuKeyDown = false
             if let line = caretLineText, ConsoleLineMenu.offered(for: line) {
-                // Scrolled away from, its row, which the menu hangs on, may not be drawn
+                // Scrolled away from: the menu hangs on it
                 if let caretLine, !laidOut.inView.contains(caretLine) { showCaret(caretLine, proxy) }
                 caretMenuLeaves = false
                 caretMenu = true
