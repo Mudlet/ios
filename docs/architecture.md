@@ -1500,8 +1500,9 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   focus in a field tapped with the keyboard already attached, and once the field alone has resigned it drops each
   request until the next key. What comes over the game takes them from that view as from a field typed in
   (`CoverProbe.keys`) or by a field of its own, as the commands' history does, which ends the caret, and the input line
-  has them once it has gone. Return or the keypad's Enter opens the caret's line's menu (`ConsoleLineMenu.Items`) in a popover, on the key's release as on Android, the caret
-  keeping the keys once it closes, unless Make a trigger or Search takes the player elsewhere.
+  has them once it has gone. Return or the keypad's Enter opens the caret's line's menu (`ConsoleLineMenu.Items`) in a
+  popover, on the key's release as on Android, the caret keeping the keys once it closes, unless Make a trigger or
+  Search takes the player elsewhere.
 - The main console (`App/Sources/Console`, Android's `Console.kt` and `ConsoleLine.kt`) draws each line's runs in
   their colours and styles (`ConsoleRendering`, from `ConsoleText.spans`, a span that ends inside a character taking it
   whole) on the console's background colour (`ConsoleColors.of` status `consoleColors`), as Android's `AnsiText`; the
