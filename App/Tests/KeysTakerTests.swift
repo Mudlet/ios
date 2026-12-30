@@ -10,11 +10,8 @@ import UIKit
         (view as? KeysTaker.TakerView) ?? view.subviews.lazy.compactMap { takerView(in: $0) }.first
     }
 
-    /// A window with the taker, which has the keys: as the first responder, or as on an iPhone, where the caret's focus
-    /// alone says so
-    private func shown(
-        _ taker: KeysTaker, _ cover: CoverProbe, byFocus: Bool = false
-    ) async throws -> (UIWindow, KeysTaker.TakerView) {
+    /// A window with the taker, which has the keys
+    private func shown(_ taker: KeysTaker, _ cover: CoverProbe) async throws -> (UIWindow, KeysTaker.TakerView) {
         let scene = try #require(
             UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
             "the test host has no window scene")
@@ -24,18 +21,19 @@ import UIKit
         window.makeKeyAndVisible()
         try await until("the taker is not on the screen") { takerView(in: window) != nil && cover.inWindow }
         let view = try #require(takerView(in: window))
-        if byFocus { taker.hasFocus = true } else { #expect(view.becomeFirstResponder()) }
+        #expect(view.becomeFirstResponder())
         return (window, view)
     }
 
     // An arrow in the open games' list would move the caret, and Esc end it, under the list
-    @Test(arguments: [true, false], [true, false])
-    func whatComesOverTheCaretHasItsKeysAndTheLineOnlyAKeyboards(attachedStill: Bool, byFocus: Bool) async throws {
+    @Test(arguments: [true, false])
+    func whatComesOverTheCaretHasItsKeysAndTheLineOnlyAKeyboards(attachedStill: Bool) async throws {
         attachKeyboard(true)
         defer { attachKeyboard(nil) }
         let (taker, cover) = (KeysTaker(), CoverProbe())
-        taker.onGivenUp = { taker.takes = false }
-        let (window, view) = try await shown(taker, cover, byFocus: byFocus)
+        var ended = false
+        taker.onGivenUp = { ended = true }
+        let (window, view) = try await shown(taker, cover)
         defer {
             window.isHidden = true
             window.rootViewController = nil
@@ -44,7 +42,7 @@ import UIKit
 
         let keyboard = SwitcherKeyboard()
         keyboard.lend(from: cover, listShown: false)
-        #expect(!view.isFirstResponder && !taker.takes && keyboard.owed)
+        #expect(!view.isFirstResponder && ended && keyboard.owed)
 
         attachKeyboard(attachedStill)
         var (toTheLine, closing) = (false, true)

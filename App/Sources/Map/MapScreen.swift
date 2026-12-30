@@ -6,11 +6,12 @@ import UIKit
 /// the map's download and map file under way or how they ended (MapTransfers), the map (MapCanvas) with its map info
 /// over its top and, while no map is drawn, the map the game offers in its middle (MapOffer), and at its bottom why the
 /// engine refused a request, the area and level shown with the button that centres the map on the player while it does
-/// not follow them, and the room picked (RoomCard), under the map where the search found it. It asks the engine for the
-/// map at its own size, at the screen's scale. With takesFocus the map takes the keyboard's focus as it shows
-/// (MapCanvas). The searchKey goes to the search, Command-= and Command-- zoom, and Command-L centres the map on the player. At regular width the search's
-/// results and the room card keep to the leading side, as Maps' cards do. Without transfers, as a script's mapper on a
-/// page of the dock, as Android's: no map files menu, MapTransfers or MapOffer, which are the app's map's.
+/// not follow them, and the room picked (RoomCard): under the map where the search found it, and on a phone on its side
+/// over a side of the app's map. It asks the engine for the map at its own size, at the screen's scale. With takesFocus
+/// the map takes the keyboard's focus as it shows (MapCanvas). The searchKey goes to the search, Command-= and Command--
+/// zoom, and Command-L centres the map on the player. At regular width the search's results, and the room card but on a
+/// phone on its side, keep to the leading side, as Maps' cards do. Without transfers, as a script's mapper on a page of
+/// the dock, as Android's: no map files menu, MapTransfers or MapOffer, which are the app's map's.
 struct MapScreen: View {
     let model: AppMapModel
     var takesFocus = false
@@ -34,8 +35,15 @@ struct MapScreen: View {
     /// The height that card came up with, which it keeps for the rooms tapped since, for the same reason: until another
     /// is found, editing begins or ends, or its room or the text's size changes
     @State private var cardHeight = CardHeight()
+    /// Whether the card is over a side of the map, up to as high as it: on a phone on its side half the map's height has
+    /// no room for Walk here. Still so on an edited map turned upright, where that card is over the map's bottom
+    @State private var cardOverSide = false
+    /// Whether that side is the leading one, as the room would be under the card on the trailing one
+    @State private var cardLeads = false
     /// The map's, with what is under it
-    @State private var mapWidth: CGFloat = 0
+    @State private var mapSize = CGSize.zero
+    /// That card's height, which the area's bar is above once the phone is turned upright
+    @State private var sideHeight: CGFloat = 0
     /// The map info's over the map, 0 while there is none
     @State private var infoHeight: CGFloat = 0
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
@@ -43,9 +51,21 @@ struct MapScreen: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.layoutDirection) private var direction
 
     var body: some View {
         let cardWidth: CGFloat? = sizeClass == .regular ? 420 : nil
+        // Away while an exit waits for its room, which may be in another area: the area's bar and what asks for the room
+        // have the map's width
+        let linking = model.rooms.linking != nil && model.frame?.viewOnly == false
+        let sideRoom = cardOverSide && !linking ? model.rooms.room : nil
+        // Turned upright while the map is edited, that card stays, over the map's bottom as another is
+        let low = verticalSizeClass == .compact
+        // The map's middle, where a room the search found is, stays clear of it
+        let sideWidth = mapSize.width * 0.45
+        let besideCard = sideRoom != nil && low ? sideWidth + 8 : 0
+        let cardEdge: Edge.Set = cardLeads ? .leading : .trailing
+        let underControls = sideRoom != nil && !low ? sideHeight + 8 : 0
         VStack(spacing: 0) {
             MapSearchBar(
                 model: model, text: $searchText, files: transfers, searchKey: searchKey,
@@ -82,8 +102,12 @@ struct MapScreen: View {
                             }
                             .overlay(alignment: .bottom) {
                                 MapBottom(
-                                    model: model, showsRoom: !cardUnderMap, maxCardHeight: maxCardHeight,
-                                    cardWidth: cardWidth, height: geometry.size.height - infoHeight)
+                                    model: model, showsRoom: !cardUnderMap && !cardOverSide,
+                                    maxCardHeight: maxCardHeight, cardWidth: cardWidth,
+                                    height: geometry.size.height - infoHeight, besideCard: besideCard,
+                                    cardEdge: cardEdge
+                                )
+                                .padding(.bottom, underControls)
                             }
                         }
                         if cardUnderMap, let room = model.rooms.room {
@@ -101,24 +125,49 @@ struct MapScreen: View {
                         }
                     }
                 }
-                .onGeometryChange(for: CGFloat.self) {
-                    $0.size.width
+                .onGeometryChange(for: CGSize.self) {
+                    $0.size
                 } action: {
-                    mapWidth = $0
+                    mapSize = $0
                 }
-                if let info = model.frame?.info, !info.lines.isEmpty {
-                    MapInfoBox(info: info)
-                        // Over the map, of which it hides least on one line
-                        .modifier(PhoneBarTextSize(largest: .xxxLarge))
-                        .onGeometryChange(for: CGFloat.self) {
-                            $0.size.height
-                        } action: {
-                            infoHeight = $0
-                        }
-                        .onDisappear { infoHeight = 0 }
-                        .allowsHitTesting(false)
-                        .accessibilitySortPriority(1)
-                        .frame(maxWidth: .infinity)
+                // Both over the map, not beside it in the stack: higher than it, as the card is for a moment after a turn, they
+                // would make the stack so high, and the map with it, the card for good
+                .overlay(alignment: .top) {
+                    // The keyboard leaves a phone on its side no map for it to be over: it would be drawn over the input line
+                    if let info = model.frame?.info, !info.lines.isEmpty,
+                        verticalSizeClass != .compact || !PadConditions.shared.keyboardUp
+                    {
+                        MapInfoBox(info: info)
+                            // Over the map, of which it hides least on one line
+                            .modifier(PhoneBarTextSize(largest: .xxxLarge))
+                            .onGeometryChange(for: CGFloat.self) {
+                                $0.size.height
+                            } action: {
+                                infoHeight = $0
+                            }
+                            .onDisappear { infoHeight = 0 }
+                            .allowsHitTesting(false)
+                            .accessibilitySortPriority(1)
+                            .frame(maxWidth: .infinity, maxHeight: mapSize.height, alignment: .top)
+                            .padding(cardEdge, besideCard)
+                            .clipped()
+                    }
+                }
+                .overlay(alignment: sideAlignment) {
+                    if let sideRoom {
+                        RoomCard(room: sideRoom, model: model, walkFirst: low)
+                            .frame(
+                                maxWidth: low ? sideWidth : cardWidth ?? .infinity,
+                                maxHeight: low ? max(mapSize.height - 16, 0) : mapSize.height / 2
+                            )
+                            .fixedSize(horizontal: false, vertical: true)
+                            .onGeometryChange(for: CGFloat.self) {
+                                $0.size.height
+                            } action: {
+                                sideHeight = $0
+                            }
+                            .padding(8)
+                    }
                 }
                 // Read right after the search field they show under, before the map
                 if let search = model.rooms.search {
@@ -139,23 +188,53 @@ struct MapScreen: View {
             // On an edited map not as the screen turns or its window changes: a card made anew would close the sheet the
             // room is edited in
             let anew = before.found != now.found || before.ofFound != now.ofFound || before.laidOut != now.laidOut
-            guard now.viewOnly != false || anew || before == now else { return }
+            guard now.viewOnly != false || anew || before == now || !now.shown else { return }
             cardUnderMap = now.ofFound && now.covers
+            cardOverSide = now.low
         }
+        // The map's next frame has a room just made, and where a walk or a move took the one shown
+        .onChange(of: cardOverSide ? roomPlace : nil, initial: true) { placeCard() }
         .onChange(of: model.rooms.search == nil) { _, closed in
             if closed { goesToFound = 0 }
         }
         .modifier(MapTransferAnnouncements(model: model))
     }
 
-    /// What cardUnderMap follows
+    /// Where the card over a side is: over the map's bottom once the phone is turned upright
+    private var sideAlignment: Alignment {
+        if verticalSizeClass != .compact { return .bottomLeading }
+        return cardLeads ? .topLeading : .topTrailing
+    }
+
+    private var roomPlace: MapRoomPlace? {
+        model.rooms.room.flatMap { room in model.mover.view?.rooms.first { $0.id == room.id } }
+    }
+
+    /// Moves a card over a side to the other only where the room would be under it: each of its exits' buttons shows another
+    /// room, and is not to go from under the finger
+    private func placeCard() {
+        guard cardOverSide, let room = roomPlace, let width = model.frame?.size.width, width > 0 else { return }
+        let across = model.mover.shown(room).x / Double(width)
+        let fromLeading = direction == .leftToRight ? across : 1 - across
+        cardLeads = Self.cardLeads(cardLeads, over: fromLeading)
+    }
+
+    /// Whether the card is on the leading side for a room at that part of the map's width, given whether it was
+    nonisolated static func cardLeads(_ leads: Bool, over room: Double) -> Bool {
+        // A little more than the card's share, for the room's own size
+        leads ? room >= 0.49 : room > 0.51
+    }
+
+    /// What cardUnderMap and cardOverSide follow
     private var cardPlace: CardPlace {
         // Over a map wide enough it is beside the room, and a phone on its side has no height for both. A script's mapper is
         // drawn at its own size, which would only be shown smaller
-        let covers = (sizeClass == .regular ? 420 : mapWidth) + 8 > mapWidth / 2
+        let covers = (sizeClass == .regular ? 420 : mapSize.width) + 8 > mapSize.width / 2
         return CardPlace(
-            ofFound: model.cardIsOfFound, found: model.found, viewOnly: model.frame?.viewOnly, laidOut: mapWidth > 0,
-            covers: covers && mapWidth > 0 && model.target == .app && verticalSizeClass != .compact)
+            shown: model.rooms.room != nil, ofFound: model.cardIsOfFound, found: model.found,
+            viewOnly: model.frame?.viewOnly, laidOut: mapSize.width > 0,
+            covers: covers && mapSize.width > 0 && model.target == .app && verticalSizeClass != .compact,
+            low: model.target == .app && verticalSizeClass == .compact)
     }
 
     /// False where there is none to go to
@@ -168,11 +247,14 @@ struct MapScreen: View {
 }
 
 private struct CardPlace: Equatable {
+    let shown: Bool
     let ofFound: Bool
     let found: Int
     let viewOnly: Bool?
     let laidOut: Bool
     let covers: Bool
+    /// The app's map on a phone on its side
+    let low: Bool
 }
 
 /// The height of a room's card, and what it was measured with
@@ -516,17 +598,26 @@ private struct MapBottom: View {
     let cardWidth: CGFloat?
     /// The map's height under its info
     let height: CGFloat
+    /// What a card over a side of the map takes of its width, and the side
+    let besideCard: CGFloat
+    let cardEdge: Edge.Set
     /// The area's bar's, as it last showed
     @State private var barHeight: CGFloat = 0
 
-    /// Whether the area's bar waits for the keyboard to go: in what that leaves of a small phone at the largest text, it
-    /// would be over the map info
-    private var barYields: Bool { PadConditions.shared.keyboardUp && height < barHeight + 8 }
+    /// Whether the area's bar waits for the keyboard, or a card beside it, to go: in what either leaves of a small phone at
+    /// the largest text, it would be over the map info
+    private var barYields: Bool {
+        // Beside a card a refusal has the bar's room too, as it wraps to more lines there
+        if besideCard > 0, model.refusal != nil { return true }
+        return (PadConditions.shared.keyboardUp || besideCard > 0) && height < barHeight + 8
+    }
 
     var body: some View {
         VStack(spacing: 8) {
             if let refusal = model.refusal {
                 MapRefusal(refusal: refusal, model: model)
+                    // Larger, in what the card leaves, it is higher than the map
+                    .dynamicTypeSize(...(besideCard > 0 ? DynamicTypeSize.xxxLarge : .accessibility5))
             }
             if let exit = model.rooms.linking, model.frame?.viewOnly == false {
                 ExitLinkBanner(exit: exit, model: model)
@@ -568,6 +659,7 @@ private struct MapBottom: View {
             }
         }
         .padding(8)
+        .padding(cardEdge, besideCard)
     }
 }
 

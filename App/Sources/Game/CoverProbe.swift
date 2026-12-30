@@ -85,17 +85,15 @@ final class CoverProbe {
     }
 
     private static func keys(in view: UIView) -> UIView? {
-        typing(in: view) ?? first(in: view) { ($0 as? KeysTaker.TakerView)?.hasKeys == true }
+        firstResponder(in: view).flatMap { $0 is UITextInput || $0 is KeysTaker.TakerView ? $0 : nil }
     }
-
-    private static func firstResponder(in view: UIView) -> UIView? { first(in: view) { $0.isFirstResponder } }
 
     /// Looked for in the views, as an action with no target finds only the first responder of the window with the keys,
     /// not that of an iPad's other one
-    private static func first(in view: UIView, where fits: (UIView) -> Bool) -> UIView? {
-        if fits(view) { return view }
+    private static func firstResponder(in view: UIView) -> UIView? {
+        if view.isFirstResponder { return view }
         for part in view.subviews {
-            if let first = first(in: part, where: fits) { return first }
+            if let first = firstResponder(in: part) { return first }
         }
         return nil
     }

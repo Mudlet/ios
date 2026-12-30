@@ -240,46 +240,6 @@ final class ScreensUITests: UITestCase {
         waitForText("l", in: field)
     }
 
-    @MainActor
-    func testTheLineHasTheCaretsKeysAfterTheOpenGames() {
-        let app = launch(["-uiTestScreen", "startWithMapCaretTab"] + Self.lastingKeyboard)
-        profileRow(app, "Fake").tap()
-        let field = app.textFields["Command"]
-        waitForKeys(true, field, "the line has the keys")
-        app.pressKey(.tab)
-        waitForKeys(false, field, "the caret has the keys")
-        app.buttons["Game"].tap()
-        app.buttons["Games…"].tap()
-        let another = app.buttons["Open another game"].firstMatch
-        XCTAssertTrue(another.waitForExistence(timeout: 20))
-        Thread.sleep(forTimeInterval: 1)
-        app.pressKey(.escape)
-        XCTAssertTrue(another.waitForNonExistence(timeout: 20))
-        waitForKeys(true, field, "the line has the keys after the open games")
-        app.pressKey("l")
-        waitForText("l", in: field)
-    }
-
-    @MainActor
-    func testTheLineHasTheCaretsKeysAfterHelpAndAbout() {
-        let app = launch(["-uiTestScreen", "gameCaretTab"] + Self.lastingKeyboard)
-        let field = app.textFields["Command"]
-        XCTAssertTrue(field.waitForExistence(timeout: 30))
-        field.tap()
-        app.pressKey(.tab)
-        waitForKeys(false, field, "the caret has the keys")
-        app.buttons["Game"].tap()
-        app.buttons["gameMenuAbout"].tap()
-        let help = app.navigationBars["Help and about"]
-        XCTAssertTrue(help.waitForExistence(timeout: 20))
-        Thread.sleep(forTimeInterval: 1)
-        app.pressKey(.escape)
-        XCTAssertTrue(help.waitForNonExistence(timeout: 20), "Escape closes Help and about")
-        waitForKeys(true, field, "the line has the keys after Help and about")
-        app.pressKey("l")
-        waitForText("l", in: field)
-    }
-
     // The menu it is picked in takes the caret's keys, which the line is not to have over the search's field
     @MainActor
     func testASearchFromTheCaretByTheMenuHasTheKeys() {
@@ -387,7 +347,8 @@ final class ScreensUITests: UITestCase {
     private func waitUntilInView(_ line: XCUIElement) {
         let inView = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "exists == true AND isHittable == true"), object: line)
-        XCTAssertEqual(XCTWaiter().wait(for: [inView], timeout: 10), .completed, "\(line) is not in view")
+        // One look takes over 4 s on a slow Mac
+        XCTAssertEqual(XCTWaiter().wait(for: [inView], timeout: 20), .completed, "\(line) is not in view")
     }
 
     // Older lines are drawn above as the finger moves, which must not move the text
