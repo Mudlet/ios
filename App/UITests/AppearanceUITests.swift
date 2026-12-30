@@ -268,6 +268,15 @@ final class AppearanceUITests: XCTestCase {
                     ignored = inABar || issue.compactDescription.contains("partially")
                 case .textClipped:
                     ignored = inABar
+                case .contrast where inABar && element.elementType == .staticText && element.label == "Foreground":
+                    // The dialog's title, which the audit misread in dark: white on near black in its own picture (run
+                    // 52650404943). Only while its crop, attached, is readable
+                    let crop = element.screenshot()
+                    ignored = UITestCase.isReadable(crop.image)
+                    let attached = XCTAttachment(screenshot: crop)
+                    attached.name = "\(name)-title-crop"
+                    attached.lifetime = .keepAlways
+                    self.add(attached)
                 case .contrast where !list.contains(element.frame) && list.intersects(element.frame):
                     // Only one that is found again by its label
                     ignored = !element.label.isEmpty && called(element.elementType, element.label).count == 1
