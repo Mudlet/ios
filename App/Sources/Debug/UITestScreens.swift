@@ -131,6 +131,13 @@
                 }
                 return AnyView(RootView(engine: context.engine))
             },
+            "startWithMapCaretTab": { context in
+                caretOnTab(context)
+                if let fake = context.game.engine as? FakeEngine, fake.map == nil {
+                    fake.map = FakeMapSession(map: .demo)
+                }
+                return AnyView(RootView(engine: context.engine))
+            },
             "gameRefusedCertificate": { context in
                 context.game.certificateRefused(
                     RefusedCertificate(issuedTo: "other.example", serial: "02", others: true))

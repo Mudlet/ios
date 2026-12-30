@@ -199,7 +199,7 @@ struct ConsoleView: View {
             // ends is cancelled, rather than one that would read the caret as it was.
             .task(id: caret) {
                 guard caret, !caretLines.isEmpty, await focusCaret() == false else { return }
-                onCaretLeft("")
+                leaveKeysToTheLine()
             }
             .onChange(of: CaretPlace(line: caretLine, isMoved: caretAt != nil)) { was, now in
                 caretMenu = false
@@ -222,7 +222,7 @@ struct ConsoleView: View {
             .putAwayForAGame { caretMenu = false }
             .task(id: caretMenu) {
                 guard !caretMenu, caret, !caretMenuLeaves, await focusCaret() == false else { return }
-                onCaretLeft("")
+                leaveKeysToTheLine()
             }
     }
 
@@ -658,6 +658,10 @@ struct ConsoleView: View {
             guard (try? await Task.sleep(for: .milliseconds(100))) != nil, !caretMenu, taker.takes else { return nil }
         }
     }
+
+    /// The text cannot have the keys. With the hardware keyboard gone meanwhile the input line would bring the on-screen
+    /// one up over the text
+    private func leaveKeysToTheLine() { onCaretLeft(PadConditions.shared.hardwareKeyboard ? "" : nil) }
 
     private func startCaret(_ proxy: ScrollViewProxy) {
         caretAt = nil

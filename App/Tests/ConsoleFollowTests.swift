@@ -1,3 +1,4 @@
+import GameController
 import MudletCore
 import MudletCoreTesting
 import SwiftUI
@@ -64,6 +65,7 @@ private final class HostedConsole {
         var caret = false
         /// Whether the console gave the keys back, as nothing here takes the caret from it
         var caretLeft = false
+        var keysGoTo: String?
     }
 
     private struct Screen: View {
@@ -94,7 +96,10 @@ private final class HostedConsole {
                     game: context.game, place: context.kept.place, atBottom: $atBottom, searchFound: space.searchFound,
                     searchSteps: space.searchFound ?? 0,
                     lineActions: ConsoleLineActions(search: endSearch), caret: space.caret,
-                    onCaretLeft: { _ in space.caretLeft = true }
+                    onCaretLeft: {
+                        space.caretLeft = true
+                        space.keysGoTo = $0
+                    }
                 )
                 .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: bar) }
                 .padding(.vertical, 100)
@@ -342,6 +347,9 @@ private final class HostedConsole {
 
     /// Whether the text gave the keys back to the input line, as where it cannot have them
     var gaveTheKeysBack: Bool { space.caretLeft }
+
+    /// To the input line with nothing typed, or nil: nowhere
+    var keysGoTo: String? { space.keysGoTo }
 
     /// Something opens over the console, as a line's menu does, or closes
     func cover(_ covered: Bool) async throws {
@@ -674,6 +682,27 @@ struct ConsoleFollowTests {
         try await console.cover(false)
         // The test's window has no keys to give
         try await until("the text asks for the keys no more") { console.gaveTheKeysBack }
+    }
+
+    // Without one the line would bring the on-screen keyboard up over the text
+    @Test(arguments: [true, false])
+    func aTextThatGetsNoKeysLeavesThemToTheLineOnlyWithAKeyboard(attached: Bool) async throws {
+        let defaults = UserDefaults.standard
+        let key = attached ? "keepHardwareKeyboard" : "ignoreHardwareKeyboard"
+        let look = { NotificationCenter.default.post(name: .GCKeyboardDidDisconnect, object: nil) }
+        defaults.set(true, forKey: key)
+        look()
+        defer {
+            defaults.removeObject(forKey: key)
+            look()
+        }
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<20)
+        _ = try await console.settled()
+        console.giveTheTextTheCaret()
+        try await until("the text asks for the keys no more") { console.gaveTheKeysBack }
+        #expect(console.keysGoTo == (attached ? "" : nil))
     }
 
     @Test func onlyAStandstillIsNoTimeToAct() {
