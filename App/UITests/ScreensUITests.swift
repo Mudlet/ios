@@ -283,7 +283,7 @@ final class ScreensUITests: UITestCase {
         waitForText("w", in: search)
     }
 
-    // Its row, which the menu hangs on, is not drawn there
+    // The menu hangs on the line, which is brought back into view for it
     @MainActor
     func testEnterOnTheCaretsLineScrolledFarAwayOpensItsMenu() {
         let app = launch(["-uiTestScreen", "gameCaretTabLong"] + Self.lastingKeyboard)
@@ -296,10 +296,14 @@ final class ScreensUITests: UITestCase {
         let first = app.staticTexts["Line 0 of a long game"]
         waitUntilInView(first)
         let console = app.scrollViews.containing(.staticText, identifier: "consoleLine").firstMatch
-        for _ in 0..<12 where first.exists { console.swipeUp(velocity: .fast) }
-        XCTAssertFalse(first.exists, "still drawn")
+        for _ in 0..<3 { console.swipeUp(velocity: .fast) }
+        XCTAssertFalse(first.exists && first.isHittable, "still in view")
         app.pressKeyKeepingFocus(.return, modifierFlags: [])
-        XCTAssertTrue(app.buttons["Copy line"].waitForExistence(timeout: 20), "the line's menu")
+        let copy = app.buttons["Copy line"]
+        XCTAssertTrue(copy.waitForExistence(timeout: 20), "the line's menu")
+        app.pressKeyKeepingFocus(.escape, modifierFlags: [])
+        XCTAssertTrue(copy.waitForNonExistence(timeout: 20), "the menu closed")
+        waitUntilInView(first)
     }
 
     // The first lines of a long game are not drawn while the newest show
