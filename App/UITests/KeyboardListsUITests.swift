@@ -501,6 +501,86 @@ final class KeyboardListsUITests: UITestCase {
         arrowsMoveTheMap(app, "after the open games")
     }
 
+    // The caret has the keys with no field typed in
+    @MainActor
+    func testWhatComesOverTheCaretHasTheArrows() throws {
+        let app = try openScreen("startWithMapCaretTab")
+        profileRow(app, "Fake").tap()
+        let line = app.textFields["Command"]
+        XCTAssertTrue(line.waitForExistence(timeout: 30))
+        waitForKeys(true, line, "the line has the keys")
+
+        app.pressKey(.tab)
+        waitForKeys(false, line, "the caret has the keys, then the open games")
+        // Not by their key: the keyboard XCTest takes away for one, and that comes again, moves the focus by itself
+        app.buttons["Game"].tap()
+        app.buttons["Games…"].tap()
+        let switcher = app.collectionViews["gameSwitcher"]
+        XCTAssertTrue(switcher.waitForExistence(timeout: 20))
+        let game = switcher.cells.containing(NSPredicate(format: "label CONTAINS 'Fake'")).firstMatch
+        for _ in 0..<4 where !game.hasFocus { app.pressKey(.downArrow) }
+        XCTAssertTrue(game.hasFocus, "the open games have the arrows")
+        app.pressKey(.escape)
+        XCTAssertTrue(switcher.waitForNonExistence(timeout: 20), "Escape closes the open games")
+        waitForKeys(true, line, "the line has the keys after the open games")
+        app.pressKey("l")
+        waitForText("l", in: line)
+
+        app.pressKey(.tab)
+        waitForKeys(false, line, "the caret has the keys, then Help and about")
+        app.buttons["Game"].tap()
+        app.buttons["gameMenuAbout"].tap()
+        let help = app.navigationBars["Help and about"]
+        XCTAssertTrue(help.waitForExistence(timeout: 20))
+        Thread.sleep(forTimeInterval: 1)
+        let report = app.cells.containing(NSPredicate(format: "label BEGINSWITH 'Report a problem'")).firstMatch
+        for _ in 0..<12 where !report.hasFocus { app.pressKey(.downArrow) }
+        XCTAssertTrue(report.hasFocus, "Help and about has the arrows")
+        app.pressKey(.escape)
+        XCTAssertTrue(help.waitForNonExistence(timeout: 20), "Escape closes Help and about")
+        waitForKeys(true, line, "the line has the keys after Help and about")
+
+        app.pressKey(.tab)
+        waitForKeys(false, line, "the caret has the keys, then the list")
+        backToList(app)
+        let row = app.cells.matching(NSPredicate(format: "hasFocus == true")).firstMatch
+        for _ in 0..<4 where !row.exists { app.pressKey(.downArrow) }
+        XCTAssertTrue(row.exists, "the list has the arrows")
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.4)).tap()
+        waitForKeys(true, line, "the line has the keys after the list")
+        app.pressKey("o")
+        waitForText("lo", in: line)
+
+        app.pressKey(.tab)
+        waitForKeys(false, line, "the caret has the keys, then the map")
+        app.navigationBars.buttons["Map"].tap()
+        XCTAssertTrue(app.textFields["Find a room"].waitForExistence(timeout: 20))
+        arrowsMoveTheMap(app, "from the caret")
+    }
+
+    // Beside the text on its side, the map comes in front of it as the iPad is turned back
+    @MainActor
+    func testAMapATurnBringsOverTheCaretHasTheArrows() throws {
+        let app = try openScreen("startWithMapCaretTab")
+        profileRow(app, "Fake").tap()
+        let line = app.textFields["Command"]
+        XCTAssertTrue(line.waitForExistence(timeout: 30))
+        waitForKeys(true, line, "the line has the keys")
+        app.navigationBars.buttons["Map"].tap()
+        XCTAssertTrue(app.textFields["Find a room"].waitForExistence(timeout: 20))
+        addTeardownBlock { @MainActor in XCUIDevice.shared.orientation = .portrait }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        Thread.sleep(forTimeInterval: 3)
+        line.tap()
+        waitForKeys(true, line, "the line has the keys beside the map")
+        app.pressKey(.tab)
+        waitForKeys(false, line, "the caret has the keys")
+        Thread.sleep(forTimeInterval: 2)
+        XCUIDevice.shared.orientation = .portrait
+        Thread.sleep(forTimeInterval: 4)
+        arrowsMoveTheMap(app, "after the turn")
+    }
+
     @MainActor
     func testATurnWithTheMapInFrontLeavesTheTextsSearchTheKeys() throws {
         let app = try openScreen("startWithMap")

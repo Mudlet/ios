@@ -74,6 +74,15 @@
                     }
                     .environment(context.engine))
             },
+            "gameCaretTabMap": { context in
+                caretOnTab(context)
+                giveDemoMap(context)
+                return AnyView(
+                    NavigationStack {
+                        GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
+                    }
+                    .environment(context.engine))
+            },
             // As many lines as are kept, and 30 more each second, for which the oldest go
             "gameCaretTabFight": { context in
                 caretOnTab(context)
@@ -115,9 +124,12 @@
                 return AnyView(RootView(engine: context.engine))
             },
             "startWithMap": { context in
-                if let fake = context.game.engine as? FakeEngine, fake.map == nil {
-                    fake.map = FakeMapSession(map: .demo)
-                }
+                giveDemoMap(context)
+                return AnyView(RootView(engine: context.engine))
+            },
+            "startWithMapCaretTab": { context in
+                caretOnTab(context)
+                giveDemoMap(context)
                 return AnyView(RootView(engine: context.engine))
             },
             "gameRefusedCertificate": { context in
@@ -265,9 +277,7 @@
             },
             "mapCorner": { context in
                 // A profile with a map, drawn small in the corner of the text, as by default
-                if let fake = context.game.engine as? FakeEngine, fake.map == nil {
-                    fake.map = FakeMapSession(map: .demo)
-                }
+                giveDemoMap(context)
                 return AnyView(
                     NavigationStack {
                         GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
@@ -320,9 +330,7 @@
             },
             "map": { context in map(context) },
             "mapDrawn": { context in
-                if let fake = context.game.engine as? FakeEngine, fake.map == nil {
-                    fake.map = FakeMapSession(map: .demo)
-                }
+                giveDemoMap(context)
                 return map(context)
             },
             // The sheets that edit a room, each field with something in it: the Kitchen, whose symbol is K
@@ -716,9 +724,7 @@
         }
 
         static func mapRoom(_ context: Context, _ sheet: (RoomDetails) -> AnyView) -> AnyView {
-            if let fake = context.game.engine as? FakeEngine, fake.map == nil {
-                fake.map = FakeMapSession(map: .demo)
-            }
+            giveDemoMap(context)
             let kitchen = FakeMap.demo.details(3) ?? RoomDetails()
             return AnyView(NavigationStack { sheet(kitchen) })
         }
@@ -814,6 +820,13 @@
                     GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
                 }
                 .environment(context.engine))
+        }
+
+        /// Once, as the host makes the screen again on each update
+        private static func giveDemoMap(_ context: Context) {
+            if let fake = context.game.engine as? FakeEngine, fake.map == nil {
+                fake.map = FakeMapSession(map: .demo)
+            }
         }
 
         /// Logged in once only, as the host makes the screen again on each update; Tab made the caret key, and the
