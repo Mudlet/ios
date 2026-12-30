@@ -173,6 +173,8 @@ final class AppearanceUITests: XCTestCase {
         let picture = app.screenshot().image
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
+        // Of a byte for each colour, as they are read below
+        format.preferredRange = .standard
         let dot = UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1), format: format).image { _ in
             picture.draw(at: CGPoint(x: -point.x, y: -point.y))
         }
