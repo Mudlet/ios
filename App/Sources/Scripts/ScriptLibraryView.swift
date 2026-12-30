@@ -1027,10 +1027,25 @@ struct ScriptSearchResults: View {
     @Binding var options: ScriptSearchOptions
     /// What a tap on a result does in place of opening its page: whether the text is in more of it than its name
     var open: ((ScriptItemKey, Bool) -> Void)?
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.verticalSizeClass) private var height
+
+    /// Whether the switches fill what is in view, and that nothing was found is said over them
+    private var low: Bool { typeSize.isAccessibilitySize || height == .compact }
+
+    // A row, not over the list, whose switches it would cover where there is little room
+    private var nothing: some View {
+        ContentUnavailableView.search(text: query)
+            .frame(maxWidth: .infinity)
+            .listRowBackground(Color.clear)
+    }
 
     var body: some View {
         let results = searchScripts(query, lists: library.lists, options: options, found: library.found)
         List {
+            if results.isEmpty, low {
+                Section { nothing }
+            }
             Section {
                 Toggle(isOn: $options.caseSensitive) {
                     Text(.scriptsSearchMatchCase)
@@ -1051,12 +1066,7 @@ struct ScriptSearchResults: View {
                         found: (result, query), onTap: open.map { open in { open(result.key, !result.places.isEmpty) } }
                     )
                 }
-                // A row, not over the list: a phone on its side, or large text, leaves no room beside the switches
-                if results.isEmpty {
-                    ContentUnavailableView.search(text: query)
-                        .frame(maxWidth: .infinity)
-                        .listRowBackground(Color.clear)
-                }
+                if results.isEmpty, !low { nothing }
             }
         }
         .task(id: [query, String(options.caseSensitive), String(options.wholeWord)]) {

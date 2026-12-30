@@ -49,15 +49,15 @@ extension ScreenChecksTests {
     func aSearchThatFindsNothingSaysSoClearOfItsSwitches(_ variant: ScreenHost.Variant) async throws {
         let library = ScriptLibrary(engine: try ScreenHost.context().game.engine)
         let results = ScriptSearchResults(library: library, query: "zzz", options: .constant(ScriptSearchOptions()))
+            .environment(\.verticalSizeClass, .compact)
             .frame(height: 240)
-        _ = try await ScreenHost.show(results, variant, ready: "Match Case") { _ in
-            let windows = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }
-            let window = try #require(windows.first)
-            let switches = try #require(ScreenAudit.elements(in: window).first { $0.label == "Whole Words" }).frame
-            let nothing = ScreenAudit.elements(in: window).first { $0.label.hasPrefix("No Results") }?.frame
-            // Not made yet where it is below the list's foot
-            if let nothing { #expect(nothing.minY >= switches.maxY, "\(nothing) over the switches, to \(switches)") }
-            if variant == .plain { #expect(nothing != nil, "nothing says so") }
+        _ = try await ScreenHost.show(results, variant, ready: "No Results") { elements in
+            let said = try #require(elements.first { $0.label.hasPrefix("No Results") }).frame
+            // Not made where they are below the list's foot
+            for label in ["Match Case", "Whole Words"] {
+                guard let at = elements.first(where: { $0.label == label })?.frame else { continue }
+                #expect(!said.intersects(at), "\(said) over \(label) at \(at)")
+            }
         }
     }
 
