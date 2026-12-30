@@ -448,7 +448,9 @@ struct ConsoleView: View {
                 sought = nil
                 guard playerScrolling else { return }
                 playerScrolling = false
-                if !seeking { setFollowing(laidOut.atBottom) }
+                guard !seeking else { return }
+                setFollowing(laidOut.atBottom)
+                leaveMatch(at: laidOut.offset)
             }
             .onChange(of: jumpRequests) { jumpToNewest(proxy) }
             .onChange(of: searchSteps) {

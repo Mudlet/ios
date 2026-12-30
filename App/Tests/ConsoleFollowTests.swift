@@ -763,6 +763,29 @@ struct ConsoleFollowTests {
         try await until("the newest line is not followed") { console.following }
     }
 
+    @Test func theEndIsFollowedPastAMatchScrolledAwayFromAsTheGameIsLeft() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.unevenLines(600)
+        _ = try await console.settled()
+        console.find(300)
+        _ = try await console.settled()
+        console.openKeyboard()
+        let scroll = try await console.settled()
+        // Wherever on its way the scroll stops, the end is no further than the keyboard is high
+        let end = scroll.contentSize.height - scroll.bounds.height
+        scroll.setContentOffset(CGPoint(x: 0, y: end - 250), animated: false)
+        _ = try await console.settled()
+        let from = scroll.contentOffset.y
+        scroll.setContentOffset(CGPoint(x: 0, y: end - 60), animated: true)
+        try await until("the text is not scrolled") { scroll.contentOffset.y > from + 5 }
+        try await console.show(false)
+        #expect(!console.following)
+        console.closeKeyboard()
+        try await console.show(true)
+        try await until("the newest line is not followed") { console.following }
+    }
+
     @Test func theEndIsFollowedPastAMatchDroppedWithTheOldestLines() async throws {
         let console = try await HostedConsole()
         defer { console.close() }
