@@ -188,8 +188,6 @@ struct FeatureCallout: ViewModifier {
                 gotIt
                     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             }
-            // The keyboard leaves a phone on its side less than that
-            ScrollView { whole }
         }
     }
 

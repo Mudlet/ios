@@ -1080,7 +1080,7 @@ struct ScriptSearchResults: View {
         }
         .onChange(of: results.isEmpty) { _, empty in
             // What it found may be deleted since, too
-            foundNothing = empty && searched == asked
+            _ = empty
         }
     }
 }
