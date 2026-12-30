@@ -3,7 +3,7 @@ import UIKit
 /// A hardware keyboard's keys while the game switcher is up. A popover leaves them with the field typed in under it, so
 /// the switcher's list would have no arrows, Return or Delete, and its Close no Esc: `lend` takes them from the field as
 /// the switcher opens, and `giveBack` returns them to that field, as it was, once the switcher has gone. The console's
-/// caret, which has them on an iPad with no field typed in, gives them up for good: `giveBack` calls `gone` for it.
+/// caret, which has them with no field typed in, gives them up for good: `giveBack` calls `gone` for it.
 @MainActor @Observable
 final class SwitcherKeyboard {
     private struct Loan {
