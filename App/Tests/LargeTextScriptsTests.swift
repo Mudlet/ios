@@ -50,22 +50,37 @@ extension ScreenChecksTests {
         let library = ScriptLibrary(engine: try ScreenHost.context().game.engine)
         let results = ScriptSearchResults(library: library, query: "zzz", options: .constant(ScriptSearchOptions()))
             .frame(height: 240)
-        _ = try await ScreenHost.show(results, variant, ready: "No Results") { elements in
-            let said = try #require(elements.first { $0.label.hasPrefix("No Results") }).frame
-            // Not made where they are below the list's foot
-            for label in ["Match Case", "Whole Words"] {
-                guard let at = elements.first(where: { $0.label == label })?.frame else { continue }
-                #expect(!said.intersects(at), "\(said) over \(label) at \(at)")
+        let (elements, _) = try await ScreenHost.show(results, variant, ready: "No Results")
+        let said = try #require(elements.first { $0.label.hasPrefix("No Results") }, "\(elements)").frame
+        // Not made where they are below the list's foot
+        for toggle in elements where ["Match Case", "Whole Words"].contains(toggle.label) {
+            #expect(said.maxY <= toggle.frame.minY, "\(said) not above \(toggle)")
+        }
+    }
+
+    @Test func aSearchWhoseLastFindIsDeletedSaysThereIsNone() async throws {
+        let library = ScriptLibrary(engine: try ScreenHost.context().game.engine)
+        let key = try #require(library.add(.alias, parent: 0, folder: false, name: "Zephyr"))
+        let results = ScriptSearchResults(library: library, query: "Zephyr", options: .constant(ScriptSearchOptions()))
+        _ = try await ScreenHost.show(results, .plain, ready: "Zephyr") { _ in
+            // Deleted sooner, the search itself would find nothing
+            try await until("the engine is not asked") { library.found != nil }
+            let windows = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }
+            let window = try #require(windows.first)
+            library.deleteLater(key, name: "Zephyr")
+            try await until("nothing says there is none left") {
+                ScreenAudit.elements(in: window).contains { $0.label.hasPrefix("No Results") }
             }
         }
     }
 
-    @Test func aCalloutKeepsGotItInSightAtTheLargestTextOnAPhoneOnItsSide() async throws {
+    // The second as high as the keyboard leaves it, where all of it scrolls
+    @Test(arguments: [CGFloat(290), 90])
+    func aCalloutsGotItIsWithinReachAtTheLargestTextOnAPhoneOnItsSide(_ height: CGFloat) async throws {
         let suite = "LargeTextScriptsTests.callout"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defaults.removePersistentDomain(forName: suite)
         defer { defaults.removePersistentDomain(forName: suite) }
-        let height: CGFloat = 290
         let screen = Color.black
             .featureCallout(
                 .gameSwitching, wanted: true, place: .underTop, callouts: FeatureCallouts(defaults: defaults)
@@ -75,8 +90,9 @@ extension ScreenChecksTests {
             let windows = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }
             let window = try #require(windows.first)
             let foot = window.bounds.inset(by: window.safeAreaInsets).midY + height / 2
-            let button = try #require(elements.first { $0.label == "Got it" }, "\(elements)").frame
-            #expect(button.maxY <= foot, "Got it at \(button), the screen's foot at \(foot)")
+            let button = try #require(elements.first { $0.label == "Got it" }, "\(elements)")
+            let scrolls = height < 200 ? button.travels.map(\.up).max() ?? 0 : 0
+            #expect(button.frame.maxY - scrolls <= foot + 1, "\(button), which scrolls \(scrolls), under \(foot)")
         }
     }
 

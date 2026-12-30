@@ -177,10 +177,7 @@ struct FeatureCallout: ViewModifier {
     /// The callout, or where it is taller than its room, as at the largest text sizes, its words scrolling over Got it
     private var fitted: some View {
         ViewThatFits(in: .vertical) {
-            VStack(spacing: 0) {
-                words
-                gotIt
-            }
+            whole
             VStack(spacing: 0) {
                 ScrollView { words }
                     .scrollIndicatorsFlash(onAppear: true)
@@ -192,12 +189,14 @@ struct FeatureCallout: ViewModifier {
                     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             }
             // The keyboard leaves a phone on its side less than that
-            ScrollView {
-                VStack(spacing: 0) {
-                    words
-                    gotIt
-                }
-            }
+            ScrollView { whole }
+        }
+    }
+
+    private var whole: some View {
+        VStack(spacing: 0) {
+            words
+            gotIt
         }
     }
 
