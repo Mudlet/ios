@@ -26,9 +26,9 @@ final class KeysTaker {
         view.becomeFirstResponder()
     }
 
-    /// Once what asked for them has ended and nothing else takes them: it would seem to have them still
+    /// Once what asked for them has ended and nothing else has taken them: it would seem to have them still
     func leave() {
-        if view?.isFirstResponder == true { view?.resignFirstResponder() }
+        if !takes, view?.isFirstResponder == true { view?.resignFirstResponder() }
     }
 
     final class TakerView: UIView {
