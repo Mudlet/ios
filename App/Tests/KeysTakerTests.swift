@@ -20,28 +20,34 @@ import UIKit
         (view as? KeysTaker.TakerView) ?? view.subviews.lazy.compactMap { takerView(in: $0) }.first
     }
 
+    /// A window with the taker, which has the keys
+    private func shown(_ taker: KeysTaker, _ cover: CoverProbe) async throws -> (UIWindow, KeysTaker.TakerView) {
+        let scene = try #require(
+            UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+            "the test host has no window scene")
+        taker.takes = true
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIHostingController(rootView: Color.clear.keysTaker(taker).coverProbe(cover))
+        window.makeKeyAndVisible()
+        try await until("the taker is not on the screen") { takerView(in: window) != nil && cover.inWindow }
+        let view = try #require(takerView(in: window))
+        #expect(view.becomeFirstResponder())
+        return (window, view)
+    }
+
     // An arrow in the open games' list would move the caret, and Esc end it, under the list
     @Test(arguments: [true, false])
     func whatComesOverTheCaretHasItsKeysAndTheLineOnlyAKeyboards(attachedStill: Bool) async throws {
         attach(true)
         defer { attach(nil) }
-        let scene = try #require(
-            UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
-            "the test host has no window scene")
         let (taker, cover) = (KeysTaker(), CoverProbe())
-        taker.takes = true
         var ended = false
         taker.onGivenUp = { ended = true }
-        let window = UIWindow(windowScene: scene)
-        window.rootViewController = UIHostingController(rootView: Color.clear.keysTaker(taker).coverProbe(cover))
-        window.makeKeyAndVisible()
+        let (window, view) = try await shown(taker, cover)
         defer {
             window.isHidden = true
             window.rootViewController = nil
         }
-        try await until("the taker is not on the screen") { takerView(in: window) != nil && cover.inWindow }
-        let view = try #require(takerView(in: window))
-        #expect(view.becomeFirstResponder())
         #expect(cover.keys === view && cover.keysInWindow === view && cover.typing == nil)
 
         let keyboard = SwitcherKeyboard()
@@ -57,5 +63,24 @@ import UIKit
         closing = false
         try await until("the keys are still owed") { !keyboard.owed }
         #expect(toTheLine == attachedStill)
+    }
+    // Its focus went to an alert, say, which leaves the first responder where it is
+    @Test func theLineHasTheKeysOfACaretThatEndedWithThem() async throws {
+        attach(true)
+        defer { attach(nil) }
+        let (taker, cover) = (KeysTaker(), CoverProbe())
+        let (window, view) = try await shown(taker, cover)
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+        taker.takes = false
+        #expect(view.isFirstResponder)
+        let keyboard = SwitcherKeyboard()
+        keyboard.lendCaret()
+        var toTheLine = false
+        keyboard.giveBack(over: cover, listShown: true, always: true, closing: { false }) { toTheLine = true }
+        try await until("the keys are still owed") { !keyboard.owed }
+        #expect(toTheLine)
     }
 }

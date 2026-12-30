@@ -205,9 +205,11 @@ struct ConsoleView: View {
                 guard caret else {
                     // By then the input line has the keys, where they go there: a field asked for while nothing has them
                     // is refused, as the text is. What comes over the game meanwhile takes them itself, for the line
-                    repeat {
-                        guard (try? await Task.sleep(for: .seconds(1))) != nil else { return }
-                    } while cover.under
+                    var clear = 0
+                    while clear < 10 {
+                        guard (try? await Task.sleep(for: .milliseconds(100))) != nil else { return }
+                        clear = cover.under ? 0 : clear + 1
+                    }
                     return taker.leave()
                 }
                 guard !caretLines.isEmpty, await focusCaret() == false else { return }
