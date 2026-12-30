@@ -788,7 +788,7 @@ struct ConsoleFollowTests {
     }
 
     // Without one the line would bring the on-screen keyboard up over the text
-    @Test(arguments: [true, false])
+    @Test(.takesKeyboardTurn, arguments: [true, false])
     func aTextThatGetsNoKeysLeavesThemToTheLineOnlyWithAKeyboard(attached: Bool) async throws {
         let defaults = UserDefaults.standard
         let key = attached ? "keepHardwareKeyboard" : "ignoreHardwareKeyboard"

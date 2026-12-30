@@ -218,7 +218,9 @@ struct ConsoleView: View {
             .onChange(of: shown.lines.first?.id) { settle() }
             .onChange(of: caretFocused) { wasFocused, focused in
                 // The line's menu takes the focus while it shows
-                if caret && wasFocused && !focused && !caretMenu { onCaretLeft(nil) }
+                guard caret, wasFocused, !focused, !caretMenu else { return }
+                taker.leave()
+                onCaretLeft(nil)
             }
             .putAwayForAGame { caretMenu = false }
             .task(id: caretMenu) {
@@ -671,7 +673,11 @@ struct ConsoleView: View {
 
     /// The text cannot have the keys. With the hardware keyboard gone meanwhile the input line would bring the on-screen
     /// one up over the text
-    private func leaveKeysToTheLine() { onCaretLeft(PadConditions.shared.hardwareKeyboard ? "" : nil) }
+    private func leaveKeysToTheLine() {
+        let keyboard = PadConditions.shared.hardwareKeyboard
+        if !keyboard { taker.leave() }
+        onCaretLeft(keyboard ? "" : nil)
+    }
 
     private func startCaret(_ proxy: ScrollViewProxy) {
         caretAt = nil
