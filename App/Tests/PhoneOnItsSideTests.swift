@@ -361,6 +361,14 @@ extension ScreenChecksTests {
         }
     }
 
+    @Test func aRoomsCardGoesToTheMapsOtherSideOnlyFromOverTheRoom() {
+        // In the middle, as the search's rooms are, it is clear of both
+        for leads in [false, true] { #expect(MapScreen.cardLeads(leads, over: 0.5) == leads) }
+        #expect(MapScreen.cardLeads(false, over: 0.8))
+        #expect(!MapScreen.cardLeads(false, over: 0.2))
+        #expect(MapScreen.cardLeads(true, over: 0.8))
+        #expect(!MapScreen.cardLeads(true, over: 0.2))
+    }
 
     // The keyboard leaves the map in front the search's row alone: the input line would be over another
     @Test func theMapsButtonsAreBesideItsSearchAtTheLargestTextOnItsSide() async throws {
