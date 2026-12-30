@@ -375,15 +375,20 @@ extension ScreenChecksTests {
         }
     }
 
-    @Test func aRoomFoundAndItsWalkHereAreInSightAtTheLargestTextOnItsSide() async throws {
-        let context = try demoMapContext()
-        // More than a search tells of, in enough areas for their buttons, with names too long for a line of the card
+    // More than a search tells of, in enough areas for their buttons, with names too long for a line of the card
+    private func manyRooms() throws -> UITestScreens.Context {
+        let context = try ScreenHost.context()
         let rooms = (1...(RoomList.maxRooms + 1)).map {
             FakeRoom(id: $0, name: "The Common Room of the Prancing Pony", area: $0 % 3 + 1, x: $0, y: 0)
         }
         let areas = [1: "Bree", 2: "The Shire", 3: "Rivendell"]
         try #require(context.game.engine as? FakeEngine).map = FakeMapSession(
             map: FakeMap(areas: areas, rooms: rooms, player: 1))
+        return context
+    }
+
+    @Test func aRoomFoundIsInSightAtTheLargestTextOnItsSide() async throws {
+        let context = try manyRooms()
         let model = context.game.mapModel
         let screen = MapOnItsSide(context: context, height: MapOnItsSide.lowest)
         _ = try await ScreenHost.show(screen, .largestText, ready: "Area: ") { _ in
@@ -391,17 +396,44 @@ extension ScreenChecksTests {
             let foot = window.bounds.inset(by: window.safeAreaInsets).midY + screen.height / 2
             try model.rooms.find("Common")
             try await Task.sleep(for: .seconds(1))
-            var elements = ScreenAudit.elements(in: window)
+            let elements = ScreenAudit.elements(in: window)
             let room = try #require(elements.first { $0.label.hasPrefix("The Common Room") }, "\(elements)").frame
-            // Most of its name's line
+            // About half of its name's line
             #expect(room.minY + 30 <= foot, "the room at \(room), the map's foot at \(foot)")
-            model.showFound(7)
-            model.rooms.closeSearch()
+        }
+    }
+
+    @Test(arguments: [ScreenHost.Variant.plain, .largestText])
+    func aRoomsWalkHereIsInSightHoweverLongItsNameIsOnItsSide(_ variant: ScreenHost.Variant) async throws {
+        let context = try manyRooms()
+        let screen = MapOnItsSide(context: context, height: MapOnItsSide.lowest)
+        _ = try await ScreenHost.show(screen, variant, ready: "Area: ") { _ in
+            let window = try shownWindow()
+            let foot = window.bounds.inset(by: window.safeAreaInsets).midY + screen.height / 2
+            context.game.mapModel.showFound(7)
             try await Task.sleep(for: .seconds(1))
-            elements = ScreenAudit.elements(in: window)
+            let elements = ScreenAudit.elements(in: window)
             let walk = try #require(elements.first { $0.label == "Walk here" }, "\(elements)").frame
             // The card's own, which would cut it
             #expect(walk.maxY <= foot - 8, "Walk here at \(walk), the map's foot at \(foot)")
+        }
+    }
+
+    @Test func anOpenRoomsCardIsNotOverTheMapsButtonsWithTheKeyboardUpOnItsSide() async throws {
+        let context = try demoMapContext()
+        let turn = TurnedMap.Turn()
+        turn.onItsSide = true
+        _ = try await ScreenHost.show(TurnedMap(context: context, turn: turn), .plain, ready: "Area: ") { _ in
+            let window = try shownWindow()
+            try context.game.mapModel.rooms.ask(3)
+            try await Task.sleep(for: .seconds(1))
+            #expect(ScreenAudit.elements(in: window).contains { $0.label == "Walk here" })
+            turn.keyboard = 200
+            try await Task.sleep(for: .seconds(1))
+            let elements = ScreenAudit.elements(in: window)
+            let file = try #require(elements.first { $0.label == "Map file" }, "\(elements)").frame
+            let walk = elements.first { $0.label == "Walk here" }?.frame ?? .null
+            #expect(!walk.intersects(file.insetBy(dx: -300, dy: 0)), "Walk here at \(walk), the buttons at \(file)")
         }
     }
 }
