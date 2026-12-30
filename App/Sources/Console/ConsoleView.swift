@@ -678,6 +678,7 @@ struct ConsoleView: View {
         caretMenu = false
         laidOut.caretAhead = nil
         taker.takes = caret
+        taker.onGivenUp = { [onCaretLeft] in onCaretLeft(nil) }
         guard caret else {
             readLine = nil
             followAtEnd(proxy)
@@ -702,6 +703,12 @@ struct ConsoleView: View {
 
     private func caretKey(_ press: KeyPress, _ proxy: ScrollViewProxy) -> KeyPress.Result {
         guard caret else { return .ignored }
+        // Where the taker has the keys they come here still, under the line's menu, whose they are but for Esc
+        if caretMenu {
+            guard press.key == .escape, press.phase == .down else { return .ignored }
+            caretMenu = false
+            return .handled
+        }
         let held = HardwareKeys.Held(press.modifiers)
         if HardwareKeys.opensCaretLineMenu(held, press.characters) {
             // On the key's release, as on Android: a menu opened on its press would take the release as a choice
@@ -733,6 +740,8 @@ struct ConsoleView: View {
             return .handled
         }
         if press.key == .escape {
+            // Held, the one that closed the line's menu does no more
+            guard press.phase == .down else { return .handled }
             // The selection's Esc comes first, as without the caret
             if place.selection != nil {
                 place.selection = nil

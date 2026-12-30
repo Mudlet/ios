@@ -2,7 +2,8 @@ import UIKit
 
 /// A hardware keyboard's keys while the game switcher is up. A popover leaves them with the field typed in under it, so
 /// the switcher's list would have no arrows, Return or Delete, and its Close no Esc: `lend` takes them from the field as
-/// the switcher opens, and `giveBack` returns them to that field, as it was, once the switcher has gone.
+/// the switcher opens, and `giveBack` returns them to that field, as it was, once the switcher has gone. The console's
+/// caret, which has them on an iPad with no field typed in, gives them up for good: `giveBack` calls `gone` for it.
 @MainActor @Observable
 final class SwitcherKeyboard {
     private struct Loan {
@@ -34,7 +35,13 @@ final class SwitcherKeyboard {
             return
         }
         // None yet where the switcher opens again before the field had the keys back: they are still owed to it
-        guard let field = cover.typingInWindow as? UIView & UITextInput else { return }
+        guard let keys = cover.keysInWindow else { return }
+        guard let field = keys as? UIView & UITextInput else {
+            loan = Loan(
+                field: nil, text: nil, selected: nil, inList: false, voiceOver: UIAccessibility.isVoiceOverRunning)
+            keys.giveKeysUp()
+            return
+        }
         let selected = field.selectedTextRange.map { range in
             let start = field.offset(from: field.beginningOfDocument, to: range.start)
             return start..<start + field.offset(from: range.start, to: range.end)

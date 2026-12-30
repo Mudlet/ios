@@ -322,13 +322,13 @@ struct RootView: View {
 
     private func openSwitcher() {
         guard !showingGames, !openingGames else { return }
-        guard PadConditions.shared.hardwareKeyboard, cover.typingInWindow != nil else {
+        guard PadConditions.shared.hardwareKeyboard, cover.keysInWindow != nil else {
             switcherKeyboard.lend(from: cover, listShown: listShown)
             showingGames = true
             return
         }
-        // The field gives its keys up only once the map cannot take them (`mapYieldsKeys`), and before the switcher is
-        // up: later, the arrows would go to the fields under it
+        // The field, or the caret, gives its keys up only once the map cannot take them (`mapYieldsKeys`), and before
+        // the switcher is up: later, the arrows would go to the fields under it
         openingGames = true
         Task {
             try? await Task.sleep(for: .milliseconds(100))

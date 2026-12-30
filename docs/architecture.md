@@ -1498,9 +1498,10 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   request made while the input line is still giving it up; after a second without it the caret goes back to the input
   line. On an iPad a UIKit view within what is focusable there (`KeysTaker`) takes the keys first: iPadOS leaves the
   focus in a field tapped with the keyboard already attached, and once the field alone has resigned it drops each
-  request until the next key. Return or the keypad's Enter opens the caret's line's menu (`ConsoleLineMenu.Items`) in a popover, on the
-  key's release as on Android, the caret keeping the keys once it closes, unless Make a trigger or Search takes the
-  player elsewhere.
+  request until the next key. What comes over the game takes them from that view as from a field typed in
+  (`CoverProbe.keys`), which ends the caret, and the input line has them once it has gone. Return or the keypad's Enter
+  opens the caret's line's menu (`ConsoleLineMenu.Items`) in a popover, on the key's release as on Android, the caret
+  keeping the keys once it closes, unless Make a trigger or Search takes the player elsewhere.
 - The main console (`App/Sources/Console`, Android's `Console.kt` and `ConsoleLine.kt`) draws each line's runs in
   their colours and styles (`ConsoleRendering`, from `ConsoleText.spans`, a span that ends inside a character taking it
   whole) on the console's background colour (`ConsoleColors.of` status `consoleColors`), as Android's `AnsiText`; the
