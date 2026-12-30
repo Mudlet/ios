@@ -749,7 +749,7 @@ struct GameView: View {
             searchSteps: searchSteps, searchQuery: kept.searching ? kept.search.query : "", padOverText: padOverText,
             lineActions: ConsoleLineActions(
                 search: openSearch, makeTrigger: makeTrigger, copySelection: { copyRequests += 1 }),
-            caret: caret, onCaretLeft: leaveCaret)
+            caret: caret, onCaretLeft: leaveCaret, onCaretCovered: lendCaret)
     }
 
     private var questionsWait: Bool { questionsHeld || launchNotices?.busy == true }
@@ -806,13 +806,7 @@ struct GameView: View {
                 coveredKeyboard.forget()
                 return
             }
-            coveredKeyboard.giveBack(over: cover, listShown: true, always: true, closing: { false }) {
-                // Another took the line's place meanwhile, as the game asked for a password or stopped asking
-                guard let besideMap = coveredLine, !UIAccessibility.isVoiceOverRunning else { return }
-                lineOwedFocus = besideMap
-                givingFocusBack?.cancel()
-                givingFocusBack = Task { await giveFocusBack() }
-            }
+            giveCoveredBack()
             return
         }
         coveredKeyboard.hold()
@@ -829,6 +823,27 @@ struct GameView: View {
                 before = typing
             }
         }
+    }
+
+    private func giveCoveredBack() {
+        coveredKeyboard.giveBack(over: cover, listShown: true, always: true, closing: { false }) {
+            // Another took the line's place meanwhile, as the game asked for a password or stopped asking
+            guard let besideMap = coveredLine, !UIAccessibility.isVoiceOverRunning else { return }
+            lineOwedFocus = besideMap
+            givingFocusBack?.cancel()
+            givingFocusBack = Task { await giveFocusBack() }
+        }
+    }
+
+    /// What took the caret's keys may tell no one that it closes, as the commands' history: the line has them after it,
+    /// for a command picked there too. With VoiceOver on its place on the screen stays where it is.
+    private func lendCaret() {
+        guard caret else { return }
+        caret = false
+        guard !UIAccessibility.isVoiceOverRunning, !coveredKeyboard.owed else { return }
+        coveredLine = mapInFront
+        coveredKeyboard.lendCaret()
+        giveCoveredBack()
     }
 
     private func lendCovered() {
