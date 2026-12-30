@@ -98,8 +98,10 @@ final class SwitcherKeyboard {
                     continue
                 }
                 guard let field = loan.field, field.window != nil, listShown || !loan.inList else {
-                    // The caret had no on-screen keyboard over the text, which the line would bring up without another
-                    if !loan.fromCaret || PadConditions.shared.hardwareKeyboard { gone() }
+                    // The line has the caret's: without a hardware keyboard it would bring the on-screen one up
+                    let toLine =
+                        PadConditions.shared.hardwareKeyboard && (loan.voiceOver || !UIAccessibility.isVoiceOverRunning)
+                    if !loan.fromCaret || toLine { gone() }
                     break
                 }
                 guard loan.voiceOver || !UIAccessibility.isVoiceOverRunning else { break }
