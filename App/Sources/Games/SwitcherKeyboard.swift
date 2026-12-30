@@ -7,7 +7,9 @@ import UIKit
 @MainActor @Observable
 final class SwitcherKeyboard {
     private struct Loan {
+        /// None where the console's caret had the keys
         weak var field: (UIView & UITextInput)?
+        let fromCaret: Bool
         let text: String?
         /// In UTF-16 units: a field makes its positions anew as its text is put in again
         let selected: Range<Int>?
@@ -38,7 +40,8 @@ final class SwitcherKeyboard {
         guard let keys = cover.keysInWindow else { return }
         guard let field = keys as? UIView & UITextInput else {
             loan = Loan(
-                field: nil, text: nil, selected: nil, inList: false, voiceOver: UIAccessibility.isVoiceOverRunning)
+                field: nil, fromCaret: true, text: nil, selected: nil, inList: false,
+                voiceOver: UIAccessibility.isVoiceOverRunning)
             keys.giveKeysUp()
             return
         }
@@ -47,7 +50,7 @@ final class SwitcherKeyboard {
             return start..<start + field.offset(from: range.start, to: range.end)
         }
         loan = Loan(
-            field: field, text: Self.text(of: field), selected: selected,
+            field: field, fromCaret: false, text: Self.text(of: field), selected: selected,
             inList: listShown && field is UISearchTextField,
             voiceOver: UIAccessibility.isVoiceOverRunning)
         field.resignFirstResponder()
@@ -95,7 +98,8 @@ final class SwitcherKeyboard {
                     continue
                 }
                 guard let field = loan.field, field.window != nil, listShown || !loan.inList else {
-                    gone()
+                    // The caret had no on-screen keyboard over the text, which the line would bring up without another
+                    if !loan.fromCaret || PadConditions.shared.hardwareKeyboard { gone() }
                     break
                 }
                 guard loan.voiceOver || !UIAccessibility.isVoiceOverRunning else { break }
@@ -108,7 +112,7 @@ final class SwitcherKeyboard {
                     held += 1
                 } else if !cover.covered {
                     // Had and lost, or another typed in: the player has gone elsewhere
-                    guard held == 0, cover.typingInWindow == nil else { break }
+                    guard held == 0, cover.keysInWindow == nil else { break }
                     asked += 1
                     if field.becomeFirstResponder() { Self.restore(loan, in: field) }
                 }
