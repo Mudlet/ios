@@ -41,6 +41,7 @@ struct GameMapLayers<Console: View>: View {
 
     @Environment(\.displayScale) private var displayScale
     @Environment(\.escapeTaken) private var escapeTaken
+    @Environment(\.keysAbove) private var keysAbove
     @State private var beside = CoverProbe()
     @State private var textShown: Float = 0
     /// The map was last beside the text, or came in front from there, as the window grew too narrow for both
@@ -84,7 +85,7 @@ struct GameMapLayers<Console: View>: View {
                 if layers.place == .beside {
                     Divider()
                     MapScreen(model: model, searchKey: besideSearchKey)
-                        .onKeyPress(.escape, phases: .down) { _ in leaveBeside() }
+                        .onKeyPress(.escape, phases: .down) { press in leaveBeside(press) }
                         .coverProbe(beside)
                         .frame(width: CGFloat(layers.besideWidth))
                         .background(Color.black)
@@ -107,11 +108,13 @@ struct GameMapLayers<Console: View>: View {
     }
 
     /// Escape in the map beside the text, as from the text's search
-    private func leaveBeside() -> KeyPress.Result {
+    private func leaveBeside(_ press: KeyPress) -> KeyPress.Result {
         // Those have it first, as has what is over the screen, and text still being composed, as in Japanese, its
         // candidates
         let composing = (beside.typingInWindow as? UITextInput)?.markedTextRange != nil
-        guard !escapeTaken, !beside.covered, model.rooms.linking == nil, !composing else { return .ignored }
+        guard !keysAbove.take(press), !escapeTaken, !beside.covered, model.rooms.linking == nil, !composing else {
+            return .ignored
+        }
         model.rooms.closeSearch()
         toInputLine()
         return .handled

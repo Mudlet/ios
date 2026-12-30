@@ -74,6 +74,13 @@ extension XCUIApplication {
         send(Self.usage(key), file: file, line: line)
     }
 
+    /// Presses the number pad's 8
+    @MainActor
+    func pressKeypad8(file: StaticString = #filePath, line: UInt = #line) {
+        wakeKeyboard(for: [])
+        send(0x60, file: file, line: line)
+    }
+
     /// Shift-Command-H, the app's Help menu's key (`GameShortcuts`)
     @MainActor
     func pressHelpKey(file: StaticString = #filePath, line: UInt = #line) {
