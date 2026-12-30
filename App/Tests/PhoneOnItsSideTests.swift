@@ -37,6 +37,19 @@ private enum OverTheText: CaseIterable {
     }
 }
 
+/// The map in front of an iPhone 17 on its side, over the input line
+private struct LowMap: View {
+    let context: UITestScreens.Context
+    let height: CGFloat
+
+    var body: some View {
+        MapScreen(model: context.game.mapModel)
+            .environment(\.horizontalSizeClass, .compact)
+            .environment(\.verticalSizeClass, .compact)
+            .frame(width: 734, height: height)
+    }
+}
+
 // Of that suite, which runs its tests one at a time: ScreenHost reads a screen's elements with a setting of the whole
 // process
 extension ScreenChecksTests {
@@ -151,6 +164,38 @@ extension ScreenChecksTests {
             // The space over a line's letters may be cut
             let room = min(line.minY, send.minY) - top
             #expect(room >= text.height - 4, "\(room) points for a line of \(text.height)")
+        }
+    }
+
+    @Test func theMapsButtonsAreBesideItsSearchAtTheLargestTextOnItsSide() async throws {
+        let context = try ScreenHost.context()
+        try #require(context.game.engine as? FakeEngine).map = FakeMapSession(map: .demo)
+        _ = try await ScreenHost.show(LowMap(context: context, height: 232), .largestText, ready: "Area: ") {
+            elements in
+            let field = try #require(elements.first { $0.label == "Find a room" }, "\(elements)").frame
+            for label in ["Zoom out of the map", "Zoom in on the map", "Edit the map", "Map file"] {
+                let button = try #require(elements.first { $0.label == label }, "no \(label) among \(elements)").frame
+                #expect(abs(button.midY - field.midY) < 6, "\(label) at \(button), the field at \(field)")
+            }
+            #expect(field.width > 300, "the buttons crush the field: \(field)")
+        }
+    }
+
+    @Test func aRoomFoundIsInSightAtTheLargestTextOnItsSide() async throws {
+        let context = try ScreenHost.context()
+        try #require(context.game.engine as? FakeEngine).map = FakeMapSession(map: .demo)
+        let model = context.game.mapModel
+        let screen = LowMap(context: context, height: 232)
+        _ = try await ScreenHost.show(screen, .largestText, ready: "Area: ") { _ in
+            try model.rooms.find("Gate")
+            try await Task.sleep(for: .seconds(1))
+            let windows = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }
+            let window = try #require(windows.first)
+            let elements = ScreenAudit.elements(in: window)
+            let foot = window.bounds.inset(by: window.safeAreaInsets).midY + screen.height / 2
+            let room = try #require(elements.first { $0.label.hasPrefix("Gatehouse") }, "\(elements)").frame
+            // Its name's line
+            #expect(room.minY + 50 <= foot, "the room at \(room), the map's foot at \(foot)")
         }
     }
 }
