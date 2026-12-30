@@ -11,9 +11,7 @@ final class KeysTaker {
     fileprivate weak var view: TakerView?
     /// Whether the keys may be taken: false once what asked for them has ended, though it may ask once more. The view
     /// can be focused no longer then, or the arrows and Tab of Full Keyboard Access would stop at it
-    var takes = false {
-        didSet { view?.takes = takes }
-    }
+    var takes = false
     /// Told as what comes over the text takes the keys from it (`giveKeysUp`)
     var onGivenUp: () -> Void = {}
 
@@ -32,8 +30,8 @@ final class KeysTaker {
     }
 
     final class TakerView: UIView {
-        fileprivate(set) var takes = false
         fileprivate weak var taker: KeysTaker?
+        var takes: Bool { taker?.takes == true }
         override var canBecomeFirstResponder: Bool { takes }
         override var canBecomeFocused: Bool { takes }
         // Rather than `isUserInteractionEnabled = false`, with which it could not be focused
@@ -68,6 +66,5 @@ private struct KeysTakerView: UIViewRepresentable {
     func updateUIView(_ view: KeysTaker.TakerView, context: Context) {
         taker.view = view
         view.taker = taker
-        view.takes = taker.takes
     }
 }

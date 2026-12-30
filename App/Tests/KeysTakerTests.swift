@@ -1,4 +1,3 @@
-import GameController
 import SwiftUI
 import Testing
 import UIKit
@@ -7,15 +6,6 @@ import UIKit
 
 @MainActor
 @Suite(.serialized, .keyboardTurn) struct KeysTakerTests {
-    /// Has the app take a hardware keyboard for attached, or for gone
-    private func attach(_ attached: Bool?) {
-        let defaults = UserDefaults.standard
-        defaults.removeObject(forKey: "keepHardwareKeyboard")
-        defaults.removeObject(forKey: "ignoreHardwareKeyboard")
-        if let attached { defaults.set(true, forKey: attached ? "keepHardwareKeyboard" : "ignoreHardwareKeyboard") }
-        NotificationCenter.default.post(name: .GCKeyboardDidDisconnect, object: nil)
-    }
-
     private func takerView(in view: UIView) -> KeysTaker.TakerView? {
         (view as? KeysTaker.TakerView) ?? view.subviews.lazy.compactMap { takerView(in: $0) }.first
     }
@@ -38,8 +28,8 @@ import UIKit
     // An arrow in the open games' list would move the caret, and Esc end it, under the list
     @Test(arguments: [true, false])
     func whatComesOverTheCaretHasItsKeysAndTheLineOnlyAKeyboards(attachedStill: Bool) async throws {
-        attach(true)
-        defer { attach(nil) }
+        attachKeyboard(true)
+        defer { attachKeyboard(nil) }
         let (taker, cover) = (KeysTaker(), CoverProbe())
         var ended = false
         taker.onGivenUp = { ended = true }
@@ -54,7 +44,7 @@ import UIKit
         keyboard.lend(from: cover, listShown: false)
         #expect(!view.isFirstResponder && ended && keyboard.owed)
 
-        attach(attachedStill)
+        attachKeyboard(attachedStill)
         var (toTheLine, closing) = (false, true)
         keyboard.giveBack(over: cover, listShown: false, always: true, closing: { closing }) {
             toTheLine = keyboard.owesCaret
@@ -69,8 +59,8 @@ import UIKit
 
     // Its focus went to an alert, say, which leaves the first responder where it is
     @Test func theLineHasTheKeysOfACaretThatEndedWithThem() async throws {
-        attach(true)
-        defer { attach(nil) }
+        attachKeyboard(true)
+        defer { attachKeyboard(nil) }
         let (taker, cover) = (KeysTaker(), CoverProbe())
         let (window, view) = try await shown(taker, cover)
         defer {
