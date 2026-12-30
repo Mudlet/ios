@@ -27,9 +27,10 @@ struct GameStrip: View {
     @Environment(\.verticalSizeClass) private var height
 
     private static let most = 2
-    /// Fewer at the accessibility text sizes, and none there on a phone on its side, which would have no room for the
-    /// library's rows
+    /// Fewer at the accessibility text sizes, and none there on a phone on its side, nor over its search field at any, as
+    /// they would leave no room for the library's rows
     private var count: Int {
+        if height == .compact, place == .overSearch { return 0 }
         if !textSize.isAccessibilitySize { return Self.most }
         return height == .compact ? 0 : 1
     }

@@ -1598,7 +1598,8 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   "Highlight history" is on. Esc selects the line too, or empties the password, then gives it up, unless something over
   the screen or on it takes Esc (`escapeTaken`: a sheet, the search, the map in front or a map's controls), as a focused
   field has a key before any key command. The History button or Control-R opens `HistorySheet`: the pinned commands and
-  the history's, searched as typed; a row puts its command on the line, its button sends it, and its swipes, context
+  the history's, searched as typed, the search with the focus at once but on a phone on its side, whose on-screen
+  keyboard would hide every command; a row puts its command on the line, its button sends it, and its swipes, context
   menu and VoiceOver actions pin, unpin or forget it. `CommandSuggestions` keeps one `SuggestionSession` and
   `PinnedCommands` per profile, in `Application Support/suggest`, saved as the app goes to the background. The movement
   pad (`MovementPad`: Swipe, Thumb, Classic, or Room exits, whose keys are the ways out of the player's room,

@@ -376,6 +376,8 @@ private struct TourCard: View {
     // Desktop's spotlightMargin
     private static let margin: CGFloat = 6
     private static let corner: CGFloat = 12
+    /// Higher than what the title leaves of any iPhone on its side, and lower than of any upright
+    private static let lowHeight: CGFloat = 450
 
     var body: some View {
         let around = spotlight?.insetBy(dx: -Self.margin, dy: -Self.margin)
@@ -516,11 +518,12 @@ private struct TourCard: View {
 
     /// How tall the card may be: the room on its side of the spotlight, or, where the spotlight leaves little, as a
     /// console does, at least two fifths of the screen, over the spotlight's edge, or three quarters where large text
-    /// needs it; the words scroll past that
+    /// needs it, or four fifths on a phone on its side, which has no less for a step's words; the words scroll past that
     private func room(_ around: CGRect?) -> CGFloat {
         guard let around else { return height * 0.8 }
         let side = around.midY > height / 2 ? around.minY : height - around.maxY
-        return max(side - 32, height * (textSize.isAccessibilitySize ? 0.75 : 0.4))
+        let least = height < Self.lowHeight ? 0.8 : textSize.isAccessibilitySize ? 0.75 : 0.4
+        return max(side - 32, height * least)
     }
 
     /// Where the card goes: the other half of the screen from the spotlight, or the middle without one

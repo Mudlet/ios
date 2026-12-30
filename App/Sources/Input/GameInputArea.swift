@@ -123,7 +123,11 @@ struct GameInputArea: View {
         .putAwayForAGame { historyShown = false }
         .sheet(isPresented: $historyShown) {
             if let suggestions {
-                HistorySheet(state: suggestions, onPick: { request = .picked($0) }, onSend: send)
+                HistorySheet(
+                    state: suggestions,
+                    // On a phone on its side the on-screen keyboard would be over every command
+                    searchesAtOnce: verticalSizeClass != .compact || PadConditions.shared.typedWithKeyboard,
+                    onPick: { request = .picked($0) }, onSend: send)
             }
         }
         .onAppear {
