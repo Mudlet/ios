@@ -37,6 +37,38 @@ private enum OverTheText: CaseIterable {
     }
 }
 
+/// The map in front in what the title and the input line leave of the smallest iPhone on its side, less the keyboard
+private struct MapOnItsSide: View {
+    let context: UITestScreens.Context
+    static let size = CGSize(width: 667, height: 252)
+
+    var body: some View {
+        MapScreen(model: context.game.mapModel)
+            .environment(\.horizontalSizeClass, .compact)
+            .environment(\.verticalSizeClass, .compact)
+            .frame(width: Self.size.width, height: Self.size.height)
+    }
+}
+
+/// The map in front of a phone that is turned, or whose keyboard comes up
+private struct TurnedMap: View {
+    @MainActor @Observable
+    final class Turn {
+        var onItsSide = false
+        var keyboard: CGFloat = 0
+    }
+    let context: UITestScreens.Context
+    let turn: Turn
+
+    var body: some View {
+        let size = turn.onItsSide ? MapOnItsSide.size : CGSize(width: 375, height: 462)
+        MapScreen(model: context.game.mapModel)
+            .environment(\.horizontalSizeClass, .compact)
+            .environment(\.verticalSizeClass, turn.onItsSide ? .compact : .regular)
+            .frame(width: size.width, height: size.height - turn.keyboard)
+    }
+}
+
 // Of that suite, which runs its tests one at a time: ScreenHost reads a screen's elements with a setting of the whole
 // process
 extension ScreenChecksTests {
@@ -152,5 +184,111 @@ extension ScreenChecksTests {
             let room = min(line.minY, send.minY) - top
             #expect(room >= text.height - 4, "\(room) points for a line of \(text.height)")
         }
+    }
+
+    // At the largest text it is longer than the map is high, and scrolls
+    @Test func aRoomsWalkHereIsInSightWithThePhoneOnItsSideAndItsCardIsClearOfTheRest() async throws {
+        let context = try ScreenHost.context()
+        try #require(context.game.engine as? FakeEngine).map = FakeMapSession(map: .demo)
+        let model = context.game.mapModel
+        _ = try await ScreenHost.show(MapOnItsSide(context: context), .plain, ready: "Area: ") { _ in
+            let windows = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }
+            let window = try #require(windows.first)
+            let map = try #require(model.frame?.size.width)
+            try model.rooms.find("Inn")
+            model.showFound(9)
+            model.rooms.closeSearch()
+            try await Task.sleep(for: .seconds(1))
+            let elements = ScreenAudit.elements(in: window)
+            func frame(_ start: String) throws -> CGRect {
+                try #require(elements.first { $0.label.hasPrefix(start) }, "no \(start) among \(elements)").frame
+            }
+            let safe = window.bounds.inset(by: window.safeAreaInsets)
+            let foot = safe.midY + MapOnItsSide.size.height / 2
+            let walk = try frame("Walk here")
+            #expect(walk.maxY <= foot, "Walk here at \(walk), the map's foot at \(foot)")
+            let close = try frame("Close the room")
+            let card = close.union(walk)
+            for other in ["Area: ", "Map info"] {
+                #expect(try !frame(other).intersects(card), "\(other) under the card at \(card)")
+            }
+            #expect(card.minX > window.bounds.midX, "the room found, in the map's middle, is under \(card)")
+            #expect(model.frame?.size.width == map, "the map is as wide as it was")
+        }
+    }
+
+    @Test(.takesKeyboardTurn) func theMapsInfoIsNotOverTheInputLineWithTheKeyboardUpOnItsSide() async throws {
+        let context = try ScreenHost.context()
+        try #require(context.game.engine as? FakeEngine).map = FakeMapSession(map: .demo)
+        let turn = TurnedMap.Turn()
+        turn.onItsSide = true
+        // Drawn before the keyboard comes: with no height the map asks for no frame, which its info comes with
+        _ = try await ScreenHost.show(TurnedMap(context: context, turn: turn), .plain, ready: "Map info") { _ in
+            #expect(!PadConditions.shared.keyboardUp)
+            NotificationCenter.default.post(name: UIResponder.keyboardWillShowNotification, object: nil)
+            defer { NotificationCenter.default.post(name: UIResponder.keyboardWillHideNotification, object: nil) }
+            // Which leaves the map in front the search's row alone
+            turn.keyboard = 200
+            try await Task.sleep(for: .seconds(1))
+            let windows = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }
+            let elements = ScreenAudit.elements(in: try #require(windows.first))
+            #expect(elements.contains { $0.label == "Find a room" })
+            let info = elements.first { $0.label.hasPrefix("Map info") }
+            #expect(info == nil, "over what is under the map, at \(info?.frame ?? .null)")
+        }
+    }
+
+    // While the map is edited an open card stays as it is, or a turn would close the sheet its room is edited in
+    @Test func aRoomPickedOnAnEditedMapHasItsCardWhereThePhoneIsTurnedTo() async throws {
+        let context = try ScreenHost.context()
+        try #require(context.game.engine as? FakeEngine).map = FakeMapSession(map: .demo)
+        let model = context.game.mapModel
+        let turn = TurnedMap.Turn()
+        _ = try await ScreenHost.show(TurnedMap(context: context, turn: turn), .plain, ready: "Area: ") { _ in
+            let windows = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }
+            let window = try #require(windows.first)
+            #expect(model.run { () throws(EngineRefusal) in try model.engine.setMapViewOnly(false) })
+            try await until("the map is edited") { model.frame?.viewOnly == false }
+            turn.onItsSide = true
+            try await Task.sleep(for: .seconds(1))
+            try model.rooms.ask(#require(model.mover.view?.playerRoom))
+            try await Task.sleep(for: .seconds(1))
+            let walk = try #require(ScreenAudit.elements(in: window).first { $0.label == "Walk here" }).frame
+            #expect(walk.minX > window.bounds.midX, "the card is not at the side: Walk here at \(walk)")
+            turn.onItsSide = false
+            try await Task.sleep(for: .seconds(1))
+            let upright = try #require(ScreenAudit.elements(in: window).first { $0.label == "Close the room" }).frame
+            #expect(upright.minY > window.bounds.midY - 20, "the card is not at the map's foot: \(upright)")
+            let area = try #require(
+                ScreenAudit.elements(in: window).first { $0.label.hasPrefix("Area: ") }, "no area"
+            ).frame
+            #expect(area.maxY <= upright.minY, "the area at \(area) under the card, whose top is by \(upright)")
+        }
+    }
+
+    @Test func whyTheEngineRefusedIsWholeBesideARoomsCardAtTheLargestText() async throws {
+        let context = try ScreenHost.context()
+        try #require(context.game.engine as? FakeEngine).map = FakeMapSession(map: .demo)
+        let model = context.game.mapModel
+        _ = try await ScreenHost.show(MapOnItsSide(context: context), .largestText, ready: "Area: ") { _ in
+            let windows = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }
+            let window = try #require(windows.first)
+            try model.rooms.ask(#require(model.mover.view?.playerRoom))
+            model.refusal = "there is no way to that room"
+            try await Task.sleep(for: .seconds(1))
+            let elements = ScreenAudit.elements(in: window)
+            let refusal = try #require(elements.first { $0.label.hasPrefix("Map: there is") }, "\(elements)").frame
+            let info = try #require(elements.first { $0.label.hasPrefix("Map info") }, "\(elements)").frame
+            #expect(!refusal.intersects(info), "\(refusal) over the map's info at \(info)")
+        }
+    }
+
+    @Test func aRoomsCardGoesToTheMapsOtherSideOnlyFromOverTheRoom() {
+        // In the middle, as the search's rooms are, it is clear of both
+        for leads in [false, true] { #expect(MapScreen.cardLeads(leads, over: 0.5) == leads) }
+        #expect(MapScreen.cardLeads(false, over: 0.8))
+        #expect(!MapScreen.cardLeads(false, over: 0.2))
+        #expect(MapScreen.cardLeads(true, over: 0.8))
+        #expect(!MapScreen.cardLeads(true, over: 0.2))
     }
 }
