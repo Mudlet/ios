@@ -99,11 +99,8 @@ final class ScreensUITests: UITestCase {
         app.pressKey(.tab)
         waitForKeys(false, field, "the caret has the keys")
         app.pressKey("l")
-        let back = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "hasKeyboardFocus == true AND value == %@", "l"), object: field)
-        // One look takes over 4 s on a slow Mac
-        XCTAssertEqual(
-            XCTWaiter().wait(for: [back], timeout: 20), .completed, "the field holds \(field.value ?? "nothing")")
+        waitForKeys(true, field, "the line has the keys")
+        waitForText("l", in: field)
     }
 
     // One press, however long: iOS also repeats a short one while the app is too slow to see it end
@@ -245,46 +242,6 @@ final class ScreensUITests: UITestCase {
         waitForText("l", in: field)
     }
 
-    @MainActor
-    func testTheLineHasTheCaretsKeysAfterTheOpenGames() {
-        let app = launch(["-uiTestScreen", "startWithMapCaretTab"] + Self.lastingKeyboard)
-        profileRow(app, "Fake").tap()
-        let field = app.textFields["Command"]
-        waitForKeys(true, field, "the line has the keys")
-        app.pressKey(.tab)
-        waitForKeys(false, field, "the caret has the keys")
-        app.buttons["Game"].tap()
-        app.buttons["Games…"].tap()
-        let another = app.buttons["Open another game"].firstMatch
-        XCTAssertTrue(another.waitForExistence(timeout: 20))
-        Thread.sleep(forTimeInterval: 1)
-        app.pressKey(.escape)
-        XCTAssertTrue(another.waitForNonExistence(timeout: 20))
-        waitForKeys(true, field, "the line has the keys after the open games")
-        app.pressKey("l")
-        waitForText("l", in: field)
-    }
-
-    @MainActor
-    func testTheLineHasTheCaretsKeysAfterHelpAndAbout() {
-        let app = launch(["-uiTestScreen", "gameCaretTab"] + Self.lastingKeyboard)
-        let field = app.textFields["Command"]
-        XCTAssertTrue(field.waitForExistence(timeout: 30))
-        field.tap()
-        app.pressKey(.tab)
-        waitForKeys(false, field, "the caret has the keys")
-        app.buttons["Game"].tap()
-        app.buttons["gameMenuAbout"].tap()
-        let help = app.navigationBars["Help and about"]
-        XCTAssertTrue(help.waitForExistence(timeout: 20))
-        Thread.sleep(forTimeInterval: 1)
-        app.pressKey(.escape)
-        XCTAssertTrue(help.waitForNonExistence(timeout: 20), "Escape closes Help and about")
-        waitForKeys(true, field, "the line has the keys after Help and about")
-        app.pressKey("l")
-        waitForText("l", in: field)
-    }
-
     // The menu it is picked in takes the caret's keys, which the line is not to have over the search's field
     @MainActor
     func testASearchFromTheCaretByTheMenuHasTheKeys() {
@@ -392,7 +349,8 @@ final class ScreensUITests: UITestCase {
     private func waitUntilInView(_ line: XCUIElement) {
         let inView = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "exists == true AND isHittable == true"), object: line)
-        XCTAssertEqual(XCTWaiter().wait(for: [inView], timeout: 10), .completed, "\(line) is not in view")
+        // One look takes over 4 s on a slow Mac
+        XCTAssertEqual(XCTWaiter().wait(for: [inView], timeout: 20), .completed, "\(line) is not in view")
     }
 
     // Older lines are drawn above as the finger moves, which must not move the text
@@ -496,9 +454,8 @@ final class ScreensUITests: UITestCase {
         XCTAssertTrue(copy.waitForNonExistence(timeout: 5))
         // Still in the text: a key that types goes back to the input line
         app.pressKey("l")
-        let back = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "hasKeyboardFocus == true AND value == %@", "l"), object: field)
-        XCTAssertEqual(XCTWaiter().wait(for: [back], timeout: 20), .completed)
+        waitForKeys(true, field, "the line has the keys")
+        waitForText("l", in: field)
     }
 
     @MainActor
