@@ -1027,7 +1027,8 @@ struct ScriptSearchResults: View {
     @Binding var options: ScriptSearchOptions
     /// What a tap on a result does in place of opening its page: whether the text is in more of it than its name
     var open: ((ScriptItemKey, Bool) -> Void)?
-    /// Whether the last search answered found nothing: not while one is under way, or the switches would jump each time
+    /// Whether the last search answered found nothing: still so while the next is under way, or the switches would jump at
+    /// each letter
     @State private var foundNothing = false
     /// What that search was
     @State private var searched: [String]?
@@ -1038,9 +1039,9 @@ struct ScriptSearchResults: View {
         List {
             // A row, not over the list, whose switches it would cover where there is little room, and before them, or the
             // keyboard would hide it there
-            if foundNothing, results.isEmpty {
+            if foundNothing, results.isEmpty, let searched = searched?.first {
                 Section {
-                    ContentUnavailableView.search(text: query)
+                    ContentUnavailableView.search(text: searched)
                         .frame(maxWidth: .infinity)
                         .listRowBackground(Color.clear)
                 }
