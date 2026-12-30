@@ -107,8 +107,10 @@ final class SwitcherKeyboard {
                 guard let field = loan.field, field.window != nil, listShown || !loan.inList else {
                     // The line has the caret's, unless another field was typed in meanwhile: without a hardware keyboard it
                     // would bring the on-screen one up
+                    let keys = cover.keysInWindow
                     let toLine =
-                        PadConditions.shared.hardwareKeyboard && cover.keysInWindow == nil
+                        PadConditions.shared.hardwareKeyboard
+                        && (keys == nil || (keys as? KeysTaker.TakerView)?.takes == false)
                         && (loan.voiceOver || !UIAccessibility.isVoiceOverRunning)
                     if !loan.fromCaret || toLine { gone() }
                     break
