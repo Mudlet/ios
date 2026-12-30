@@ -35,6 +35,13 @@ final class CoverProbe {
     /// The same, or one over the screen: any in the probe's window
     var typingInWindow: UIView? { (view?.window).flatMap { Self.typing(in: $0) } }
 
+    /// What has a hardware keyboard's keys on the probe's screen: that field, or the view that has them for the console's
+    /// caret
+    var keys: UIView? { (screen?.view).flatMap { Self.keys(in: $0) } }
+
+    /// The same in the probe's window
+    var keysInWindow: UIView? { (view?.window).flatMap { Self.keys(in: $0) } }
+
     /// The list's cell with the keyboard's focus, in the probe's window
     var focusedCell: UICollectionViewCell? {
         view?.window?.windowScene?.focusSystem?.focusedItem as? UICollectionViewCell
@@ -61,7 +68,7 @@ final class CoverProbe {
     /// Whether anything of the probe's own screen has the keys, typed in or not: a list's row, text selected, or a button
     /// the arrows came to, which the focus system alone tells of
     var keysHere: Bool {
-        if let view = screen?.view, Self.first(in: view) { return true }
+        if let view = screen?.view, Self.firstResponder(in: view) != nil { return true }
         var place: (any UIFocusEnvironment)? = view?.window?.windowScene?.focusSystem?.focusedItem
         while let now = place {
             if let screen, now === screen { return true }
@@ -70,16 +77,20 @@ final class CoverProbe {
         return false
     }
 
-    private static func first(in view: UIView) -> Bool {
-        view.isFirstResponder || view.subviews.contains { first(in: $0) }
-    }
-
     /// Looked for in the views, as an action with no target finds only the first responder of the window with the keys,
     /// not that of an iPad's other one
     private static func typing(in view: UIView) -> UIView? {
-        if view.isFirstResponder { return view is UITextInput ? view : nil }
+        firstResponder(in: view).flatMap { $0 is UITextInput ? $0 : nil }
+    }
+
+    private static func keys(in view: UIView) -> UIView? {
+        firstResponder(in: view).flatMap { $0 is UITextInput || $0 is KeysTaker.TakerView ? $0 : nil }
+    }
+
+    private static func firstResponder(in view: UIView) -> UIView? {
+        if view.isFirstResponder { return view }
         for part in view.subviews {
-            if let field = typing(in: part) { return field }
+            if let first = firstResponder(in: part) { return first }
         }
         return nil
     }

@@ -85,7 +85,7 @@ struct GameView: View {
     /// Before a field gives its focus up to what comes over the game, as well as while that has it
     private var mapYieldsKeys: Bool {
         navigation.gamesShown || navigation.listOver || coveredKeyboard.owed
-            || overGame.contains(true) && cover.typing != nil
+            || overGame.contains(true) && cover.keys != nil
     }
     /// The input line has the focus, or gets it back from the screen over the game
     private var lineTypedIn: Bool {
@@ -833,13 +833,14 @@ struct GameView: View {
 
     private func lendCovered() {
         // The game's own field, not one the screen over it has taken the focus to
-        guard cover.typing != nil, !UIAccessibility.isVoiceOverRunning,
+        guard let keys = cover.keys, !UIAccessibility.isVoiceOverRunning,
             PadConditions.shared.hardwareKeyboard || coveredKeyboard.owed
         else { return }
-        if lineHasFocus {
+        // The caret's go to the line
+        if lineHasFocus || keys is KeysTaker.TakerView {
             coveredLine = mapInFront
-        } else if !coveredKeyboard.owes(cover.typing),
-            !coveredKeyboard.owed || (cover.typing as? UITextField)?.isSecureTextEntry != true
+        } else if !coveredKeyboard.owes(keys),
+            !coveredKeyboard.owed || (keys as? UITextField)?.isSecureTextEntry != true
         {
             // Not for the line's own field again, nor the password's in its place: SwiftUI tells of their focus a moment
             // later

@@ -14,6 +14,8 @@ final class KeysTaker {
     var takes = false {
         didSet { view?.takes = takes }
     }
+    /// Told as what comes over the text takes the keys from it (`giveKeysUp`)
+    var onGivenUp: () -> Void = {}
 
     /// Only where there is a focus to move, on an iPad: an iPhone's field gives the keys up by itself. Not from what is
     /// over the screen, nor from another window.
@@ -24,12 +26,21 @@ final class KeysTaker {
         view.becomeFirstResponder()
     }
 
-    fileprivate final class TakerView: UIView {
-        var takes = false
+    final class TakerView: UIView {
+        fileprivate(set) var takes = false
+        fileprivate weak var taker: KeysTaker?
         override var canBecomeFirstResponder: Bool { takes }
         override var canBecomeFocused: Bool { takes }
         // A view that takes no touches cannot be focused either
         override func point(inside point: CGPoint, with event: UIEvent?) -> Bool { false }
+    }
+}
+
+extension UIView {
+    /// What has the keys gives them up to what comes over it, as a popover, say, leaves them where they are
+    func giveKeysUp() {
+        resignFirstResponder()
+        (self as? KeysTaker.TakerView)?.taker?.onGivenUp()
     }
 }
 
@@ -51,6 +62,7 @@ private struct KeysTakerView: UIViewRepresentable {
 
     func updateUIView(_ view: KeysTaker.TakerView, context: Context) {
         taker.view = view
+        view.taker = taker
         view.takes = taker.takes
     }
 }

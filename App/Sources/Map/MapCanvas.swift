@@ -160,7 +160,7 @@ struct MapCanvas: View {
                     }
                     guard !UIAccessibility.isVoiceOverRunning else { return }
                     // Not from the search of an iPad's list, over the game
-                    if takesKeys, !(cover.typing is UISearchTextField) { cover.typing?.resignFirstResponder() }
+                    if takesKeys, !(cover.keys is UISearchTextField) { cover.keys?.giveKeysUp() }
                     await takeFocusAgain()
                 }
             }
