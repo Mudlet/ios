@@ -92,8 +92,9 @@ final class SwitcherKeyboard {
             var held = 0
             var asked = 0
             while held < 2, asked < 20 {
-                // Under what covers the whole screen the field is in no window, and is not gone
-                if cover.exists, !cover.inWindow, loan.field != nil {
+                // Under what covers the whole screen the field is in no window, and is not gone. The caret's has no field to
+                // wait with as its game closes: the line would be that game's
+                if loan.fromCaret ? closing() : cover.exists && !cover.inWindow && loan.field != nil {
                     guard (try? await Task.sleep(for: .milliseconds(100))) != nil else { return }
                     continue
                 }
