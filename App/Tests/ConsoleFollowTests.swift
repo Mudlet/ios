@@ -192,6 +192,31 @@ private final class HostedConsole {
     /// A search finds the line, which scrolls to it
     func find(_ line: Int) { space.searchFound = line }
 
+    /// A search finds a line of the 604 there are, this many fifths of a view's lines above the last, which stays in view;
+    /// the line
+    func findAboveTheEnd(fifths: Int) async throws -> Int {
+        find(604)
+        _ = try await settled()
+        let line = try 604 - (604 - #require(top)) * fifths / 5
+        find(line)
+        _ = try await settled()
+        return line
+    }
+
+    /// Whether all of the line shows, to within half a row: by the rows from it to the text's end
+    func shows(_ line: Int) async throws -> Bool {
+        let scroll = try await settled()
+        let cell = ConsoleMetrics.cell(
+            context.engine.fonts.current, points: CGFloat(context.engine.settings[AppSetting.textSize]))
+        let screen = try #require(ConsoleMetrics.fit(scroll.bounds.size, sidePadding: 16, cell: cell))
+        let lines = context.game.lines.filter { $0.id >= line } + [context.game.tailLine].compactMap(\.self)
+        let heights = lines.map { CGFloat(LineWrap.rows($0.text, columns: screen.columns)) * cell.height }
+        let top = scroll.contentSize.height - heights.reduce(0, +)
+        let bottom = try top + #require(heights.first)
+        let from = scroll.bounds.minY + scroll.adjustedContentInset.top
+        return top > from - cell.height / 2 && bottom < scroll.bounds.maxY + cell.height / 2
+    }
+
     func endSearch() { space.searchFound = nil }
 
     /// A script clears the console
@@ -642,16 +667,12 @@ struct ConsoleFollowTests {
         let console = try await HostedConsole()
         defer { console.close() }
         console.unevenLines(600)
-        _ = try await console.settled()
-        console.find(604)
+        let line = try await console.findAboveTheEnd(fifths: 2)
         let height = try await console.settled().bounds.height
-        let line = try 604 - (604 - #require(console.top)) * 2 / 5
-        console.find(line)
         // Within the slack
         #expect(try await console.belowTheView() < 24)
         console.openKeyboard(share * height)
-        let top = try #require(try await topSettled(console))
-        #expect(top <= line, "\(top) is at the top, and the match is \(line)")
+        #expect(try await console.shows(line))
         #expect(!console.following)
         // The keyboard alone keeps the end from view
         console.endSearch()
@@ -709,9 +730,9 @@ struct ConsoleFollowTests {
         _ = try await console.settled()
         #expect(try #require(console.firstKept) > match, "it is still there")
         console.closeKeyboard()
-        _ = try await console.settled()
+        let top = try await topSettled(console)
         console.openKeyboard()
-        _ = try await console.settled()
+        #expect(try await topSettled(console) == top)
         console.endSearch()
         _ = try await console.settled()
         #expect(!console.following)
@@ -745,17 +766,14 @@ struct ConsoleFollowTests {
         let console = try await HostedConsole()
         defer { console.close() }
         console.unevenLines(600)
-        _ = try await console.settled()
-        console.find(604)
+        let line = try await console.findAboveTheEnd(fifths: 2)
         let height = try await console.settled().bounds.height
-        console.find(try 604 - (604 - #require(console.top)) * 2 / 5)
-        _ = try await console.settled()
         console.openKeyboard(0.7 * height)
         _ = try await console.settled()
         console.enlargeText()
         _ = try await console.settled()
         console.closeKeyboard()
-        _ = try await console.settled()
+        #expect(try await console.shows(line))
         #expect(!console.following)
     }
 
@@ -763,11 +781,8 @@ struct ConsoleFollowTests {
         let console = try await HostedConsole()
         defer { console.close() }
         console.unevenLines(600)
-        _ = try await console.settled()
-        console.find(604)
+        _ = try await console.findAboveTheEnd(fifths: 2)
         let height = try await console.settled().bounds.height
-        console.find(try 604 - (604 - #require(console.top)) * 2 / 5)
-        _ = try await console.settled()
         console.openKeyboard(0.7 * height)
         _ = try await console.settled()
         console.enlargeText()
@@ -782,11 +797,8 @@ struct ConsoleFollowTests {
         let console = try await HostedConsole()
         defer { console.close() }
         console.unevenLines(600)
-        _ = try await console.settled()
-        console.find(604)
+        _ = try await console.findAboveTheEnd(fifths: 2)
         let height = try await console.settled().bounds.height
-        console.find(try 604 - (604 - #require(console.top)) * 2 / 5)
-        _ = try await console.settled()
         console.openKeyboard(0.7 * height)
         #expect(try await console.belowTheView() > 24, "no room for the end")
         console.find(604)
@@ -817,15 +829,59 @@ struct ConsoleFollowTests {
         let console = try await HostedConsole()
         defer { console.close() }
         console.unevenLines(600)
-        _ = try await console.settled()
-        console.find(604)
+        let line = try await console.findAboveTheEnd(fifths: 4)
         let height = try await console.settled().bounds.height
-        console.find(try 604 - (604 - #require(console.top)) * 4 / 5)
-        _ = try await console.settled()
         console.turn(true, height: height / 2)
         #expect(try await console.belowTheView() > 24, "no room for the end")
         console.turn(false, height: height / 2)
+        #expect(try await console.shows(line))
+        #expect(!console.following)
+    }
+
+    // The keyboard, or the phone on its side, covers the text's end, which then comes into view, and not by the player
+    @Test(arguments: [false, true]) func aMatchFoundInAShorterViewStaysAsThatGrows(onItsSide: Bool) async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.unevenLines(600)
+        let line = try await console.findAboveTheEnd(fifths: 2)
+        let height = try await console.settled().bounds.height
+        console.find(300)
         _ = try await console.settled()
+        if onItsSide { console.turn(true, height: 0.7 * height) } else { console.openKeyboard(0.7 * height) }
+        _ = try await console.settled()
+        console.find(line)
+        #expect(try await console.belowTheView() > 24, "no room for the end")
+        if onItsSide { console.turn(false, height: 0) } else { console.closeKeyboard() }
+        #expect(try await console.belowTheView() < 24)
+        #expect(!console.following)
+        #expect(try await console.shows(line))
+        console.unevenLines(20)
+        #expect(try await console.shows(line))
+        #expect(!console.following)
+    }
+
+    @Test(arguments: [0, 2]) func aMatchNearTheEndStaysInViewAsTheTextGetsLarger(fifths: Int) async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.unevenLines(600)
+        let line = try await console.findAboveTheEnd(fifths: fifths)
+        console.enlargeText()
+        #expect(try await console.shows(line))
+        #expect(!console.following)
+    }
+
+    // The view goes back down to the text's end as the keyboard goes
+    @Test func aMatchAtTheEndStaysInViewEachTimeTheKeyboardOpens() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.unevenLines(600)
+        _ = try await console.findAboveTheEnd(fifths: 0)
+        for _ in 0..<3 {
+            console.openKeyboard()
+            #expect(abs(try await console.belowTheView()) < 1)
+            console.closeKeyboard()
+            #expect(abs(try await console.belowTheView()) < 1)
+        }
         #expect(!console.following)
     }
 
@@ -834,17 +890,12 @@ struct ConsoleFollowTests {
         let console = try await HostedConsole()
         defer { console.close() }
         console.unevenLines(600)
-        _ = try await console.settled()
-        console.find(604)
+        let line = try await console.findAboveTheEnd(fifths: 2)
         let height = try await console.settled().bounds.height
-        let line = try 604 - (604 - #require(console.top)) * 2 / 5
-        console.find(line)
-        _ = try await console.settled()
         console.turn(true, height: height / 3)
         try await Task.sleep(for: .milliseconds(20))
         console.openKeyboard(0.7 * height)
-        let top = try #require(try await topSettled(console))
-        #expect((line - 6...line).contains(top), "\(top) is at the top, and the match is \(line)")
+        #expect(try await console.shows(line))
     }
 
     // A window's edge dragged, by less than wraps a line elsewhere
@@ -852,16 +903,11 @@ struct ConsoleFollowTests {
         let console = try await HostedConsole()
         defer { console.close() }
         console.unevenLines(600)
-        _ = try await console.settled()
-        console.find(604)
+        let line = try await console.findAboveTheEnd(fifths: 2)
         let height = try await console.settled().bounds.height
-        let line = try 604 - (604 - #require(console.top)) * 2 / 5
-        console.find(line)
-        _ = try await console.settled()
         console.leave(beside: 1)
         console.openKeyboard(0.7 * height)
-        let top = try #require(try await topSettled(console))
-        #expect(top <= line, "\(top) is at the top, and the match is \(line)")
+        #expect(try await console.shows(line))
         #expect(!console.following)
     }
 
@@ -884,11 +930,8 @@ struct ConsoleFollowTests {
         let console = try await HostedConsole()
         defer { console.close() }
         console.unevenLines(600)
-        _ = try await console.settled()
-        console.find(604)
+        _ = try await console.findAboveTheEnd(fifths: 4)
         let height = try await console.settled().bounds.height
-        console.find(try 604 - (604 - #require(console.top)) * 4 / 5)
-        _ = try await console.settled()
         console.turn(true, height: height / 2)
         #expect(try await console.belowTheView() > 24, "no room for the end")
         console.endSearch()
@@ -934,11 +977,8 @@ struct ConsoleFollowTests {
         let console = try await HostedConsole()
         defer { console.close() }
         console.unevenLines(600)
-        _ = try await console.settled()
-        console.find(604)
+        _ = try await console.findAboveTheEnd(fifths: 2)
         let height = try await console.settled().bounds.height
-        console.find(try 604 - (604 - #require(console.top)) * 2 / 5)
-        _ = try await console.settled()
         console.giveTheTextTheCaret()
         _ = try await console.settled()
         console.openKeyboard(0.7 * height)
@@ -981,11 +1021,8 @@ struct ConsoleFollowTests {
         let console = try await HostedConsole()
         defer { console.close() }
         console.unevenLines(600)
-        _ = try await console.settled()
-        console.find(604)
+        _ = try await console.findAboveTheEnd(fifths: 2)
         let height = try await console.settled().bounds.height
-        console.find(try 604 - (604 - #require(console.top)) * 2 / 5)
-        _ = try await console.settled()
         console.openKeyboard(0.7 * height)
         try await Task.sleep(for: .milliseconds(20))
         console.endSearch()
@@ -996,17 +1033,16 @@ struct ConsoleFollowTests {
     }
 
     // The suggestions above its keys come after it
-    @Test func aKeyboardThatOpensInTwoStepsCoversNoLine() async throws {
+    @Test(arguments: [0, 2]) func aKeyboardThatOpensInTwoStepsCoversNoMatch(fifths: Int) async throws {
         let console = try await HostedConsole()
         defer { console.close() }
         console.unevenLines(600)
-        _ = try await console.settled()
-        console.find(604)
-        let end = try await console.settled().contentSize.height
-        console.openKeyboard(240)
+        let line = try await console.findAboveTheEnd(fifths: fifths)
+        let height = try await console.settled().bounds.height
+        console.openKeyboard(0.5 * height)
         try await Task.sleep(for: .milliseconds(20))
-        console.openKeyboard()
-        #expect(try await end - console.settled().bounds.maxY < 1)
+        console.openKeyboard(0.7 * height)
+        #expect(try await console.shows(line))
     }
 
     // It gives all the lines above other heights

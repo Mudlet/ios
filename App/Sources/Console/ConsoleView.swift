@@ -98,6 +98,8 @@ struct ConsoleView: View {
         let fromEnd: Bool
         /// Whether it only stays in view, for which VoiceOver does not go to it
         let keeping: Bool
+        /// Whether the view stays at what it shows, rather than going to a line found
+        var staysPut: Bool { keeping || anchor == .top }
     }
 
     private static let sidePadding: CGFloat = 16
@@ -331,10 +333,11 @@ struct ConsoleView: View {
                 keepInView(line, showing: shows, from: old, view: end.view)
             } else if old.atBottom {
                 // Turned on its side, which wraps the lines anew. Elsewhere in the text `keepTop` keeps the place
-                seek(shows, anchor: nil, keeping: true)
-                laidOut.read = .init(line: line)
+                seek(shows, anchor: nil, keeping: .init(line: line))
             }
         } else if end.atBottom {
+            // Nor is the end come to by a keyboard that goes, or a turn, with a line read above it
+            if lineRead != nil, end.view > old.view || wrapsAnew { return }
             // A drag of the mouse that scrolls up is within the slack at first, and the view on its way to the caret says
             // once more that it is at the end
             if !dragging, laidOut.caretAhead == nil { setFollowing(true) }
@@ -378,10 +381,7 @@ struct ConsoleView: View {
         let lineTop = isNewest ? end + old.bar : laidOut.lineTop(shows) ?? top
         Self.still { scroll.scrollTo(y: max(min(end, lineTop - old.bar), -old.bar)) }
         // The block's top is known, the line's within it only roughly
-        if !isNewest, end > top - old.bar {
-            seek(shows, anchor: nil, keeping: true)
-            laidOut.read = read
-        }
+        if !isNewest, end > top - old.bar { seek(shows, anchor: nil, keeping: read) }
     }
 
     private func scrollChanged(
@@ -469,6 +469,7 @@ struct ConsoleView: View {
                 guard isOver, !was else { return }
                 laidOut.hasMatch = false
                 followAtEnd(proxy)
+                laidOut.read = nil
             }
             .onChange(of: wrap) { keepTop() }
             .task(id: seeks) { await goToSought(proxy) }
@@ -905,8 +906,8 @@ struct ConsoleView: View {
         scrollToNewest(proxy)
     }
 
-    /// Whether the view shows the text's end, or did until a keyboard or a turn of the phone left no room for it, which
-    /// is not the player's scroll. A line come since is within the slack, as at the bottom
+    /// Whether the view shows the text's end, or did until a keyboard, a turn of the phone or larger text left no room
+    /// for it, which is not the player's scroll. One line come since does not count, as within the bottom's slack
     private var isAtEnd: Bool { laidOut.atBottom || laidOut.endedWith.map { shown.added - $0 <= 1 } == true }
 
     /// The line being read, which new text leaves in view: the caret's, once it has moved from the last,
@@ -945,14 +946,12 @@ struct ConsoleView: View {
     /// Another size of the text, or a turn of the phone, leaves the line at the top there only to within its block
     private func keepTop() {
         // Its lines are of other heights
-        var read = laidOut.read.map { LaidOut.Read(line: $0.line) }
-        let endedWith = !following && laidOut.atBottom ? shown.added : laidOut.endedWith
-        defer { (laidOut.read, laidOut.endedWith) = (read, endedWith) }
+        laidOut.read?.below = nil
+        if !following, laidOut.atBottom { laidOut.endedWith = shown.added }
         guard !following, !playerScrolling else { return }
         // At the text's end, that of what is read, which a phone on its side has no room for below the top line
         if placed, sought == nil, laidOut.atBottom, let lineRead, laidOut.inView.contains(lineRead) {
-            read = .init(line: lineRead)
-            return seek(lineRead, anchor: nil, keeping: true)
+            return seek(lineRead, anchor: nil, keeping: .init(line: lineRead))
         }
         // One already on its way there goes on to it for as long as a window's divider is dragged
         var kept = sought?.anchor == .top ? sought?.line : nil
@@ -966,14 +965,15 @@ struct ConsoleView: View {
         place.shows(top: top, clears: game.clears)
     }
 
-    private func seek(_ line: Int, anchor: UnitPoint?, keeping: Bool = false) {
+    /// read is what the line is kept in view for, if it is not one to go to
+    private func seek(_ line: Int, anchor: UnitPoint?, keeping read: LaidOut.Read? = nil) {
         // Of the first of several searches one right after the other
-        let before = sought.flatMap { $0.keeping ? nil : $0.fromEnd }
-        let fromEnd = keeping || before ?? (placed && isAtEnd)
-        sought = Sought(line: line, anchor: anchor, fromEnd: fromEnd, keeping: keeping)
+        let fromEnd = sought?.fromEnd ?? (placed && isAtEnd)
+        let sought = Sought(line: line, anchor: anchor, fromEnd: fromEnd, keeping: read != nil)
+        self.sought = sought
         laidOut.caretAhead = nil
-        laidOut.read = nil
-        if !keeping { laidOut.endedWith = nil }
+        if let read { laidOut.read = read }
+        if !sought.staysPut { (laidOut.read, laidOut.endedWith) = (nil, nil) }
         seeks += 1
     }
 
@@ -1002,8 +1002,10 @@ struct ConsoleView: View {
         leaveSought()
         // Not before, as VoiceOver finds no line that is not drawn
         if caret, caretLine == sought.line, !sought.keeping { readLine = sought.line }
-        // As a player's scroll to the end. A line found in what already showed is not scrolled away by new text
-        if isAtEnd, !dragging, !sought.fromEnd || !laidOut.hasMatch, !caret || caretAt == nil { setFollowing(true) }
+        // As a player's scroll to the end. A line found in what already showed is not scrolled away by new text, nor is
+        // one that a turn or another size of the text left in view
+        let staysAtMatch = laidOut.hasMatch && (sought.fromEnd || sought.staysPut)
+        if isAtEnd, !dragging, !staysAtMatch, !caret || caretAt == nil { setFollowing(true) }
         // A line within the slack may have come meanwhile
         if following { scrollToNewest(proxy) }
         settle()
@@ -1138,8 +1140,8 @@ private final class LaidOut {
         var below: CGFloat?
     }
     var read: Read?
-    /// The lines added by the time a keyboard or a turn of the phone may have left no room for the text's end, if the view
-    /// showed it. Not where that was, as the lines above it are of other heights once the text is wrapped anew
+    /// The lines added by the time a keyboard, a turn of the phone or larger text may have left no room for the text's
+    /// end, if the view showed it. Not where that was, as the lines above it are of other heights once wrapped anew
     var endedWith: Int?
     var drag: MouseSelection?
     /// Where the text was scrolled to as the mouse's button last went down
@@ -1147,7 +1149,7 @@ private final class LaidOut {
     /// Where the lines are while the mouse is dragged, by their numbers
     var drawn: [Int64: DrawnLine] = [:]
 
-    /// How far down a line's block begins, or for the line still being written, which is in none, the text ends; nil once
+    /// How far down a line's block begins, or the line still being written, which is in none and below them all; nil once
     /// the line is dropped with the oldest
     func blockTop(of line: Int) -> CGFloat? {
         guard line >= 0 else { return blocks.bottom }
