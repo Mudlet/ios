@@ -709,13 +709,12 @@ struct ConsoleView: View {
 
     private func caretKey(_ press: KeyPress, _ proxy: ScrollViewProxy) -> KeyPress.Result {
         guard caret else { return .ignored }
-        // Where the taker has the keys they come here still, under the line's menu, whose they are but for Esc
-        if caretMenu {
-            guard press.key == .escape, press.phase == .down else { return .ignored }
+        // Where the taker has the keys they come here still under the line's menu, whose they are but for Esc, and under
+        // an alert, say
+        if caretMenu, press.key == .escape, press.phase == .down {
             caretMenu = false
             return .handled
         }
-        // Nor under an alert, say
         guard !cover.covered else { return .ignored }
         let held = HardwareKeys.Held(press.modifiers)
         if HardwareKeys.opensCaretLineMenu(held, press.characters) {
