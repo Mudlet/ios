@@ -631,6 +631,53 @@ struct ConsoleFollowTests {
         #expect(!console.following)
     }
 
+    // KEYEND <way> <case>: how far the match is below what shows, above it, and the end's distance
+    @Test(arguments: [0, 1, 2, 3, 4, 5], ["quiet", "few", "many", "slow", "mid3", "mid7", "again"])
+    func probeWays(way: Int, kind: String) async throws {
+        ConsoleView.probeWay = way
+        defer { ConsoleView.probeWay = 0 }
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.unevenLines(600)
+        _ = try await console.settled()
+        console.find(604)
+        let before = try await console.settled()
+        let (end, height) = (before.contentSize.height, before.bounds.height)
+        let first = try #require(console.top)
+        var match = 604
+        if kind.hasPrefix("mid") {
+            match = 604 - (604 - first) * 2 / 5
+            console.find(match)
+        }
+        let atEnd = try await console.belowTheView()
+        ConsoleView.probeLog = []
+        console.openKeyboard(kind == "mid3" ? 0.3 * height : kind == "mid7" ? 0.7 * height : 290)
+        let (apart, lines) = ["few": (10, 1), "many": (20, 3), "slow": (80, 3), "again": (12, 3)][kind] ?? (0, 0)
+        if apart > 0 {
+            for _ in 0..<(240 / apart) {
+                try await Task.sleep(for: .milliseconds(apart))
+                console.unevenLines(lines)
+            }
+        }
+        let after = try await console.settled().bounds
+        let top = try #require(console.top)
+        var tops = "\(first) \(top)"
+        if kind == "again" {
+            console.closeKeyboard()
+            _ = try await console.settled()
+            tops += " closed \(console.top ?? -1)"
+            console.openKeyboard()
+            _ = try await console.settled()
+            tops += " open \(console.top ?? -1)"
+        }
+        let follows = console.following
+        console.endSearch()
+        _ = try await console.settled()
+        print(
+            "KEYEND \(way) \(kind): end \(Int(end - after.maxY)) below, view \(Int(height))>\(Int(after.height)), match \(match), tops \(tops), at first \(Int(atEnd)) short, follows \(follows) then \(console.following) | \(ConsoleView.probeLog.prefix(12).joined(separator: "; "))"
+        )
+    }
+
     // Halfway up a view at the text's end: a keyboard over more than half of it leaves no room for both
     @Test(arguments: [0.3, 0.7]) func aMatchAboveTheEndStaysInViewAsTheKeyboardOpens(share: Double) async throws {
         let console = try await HostedConsole()

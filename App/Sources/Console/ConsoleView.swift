@@ -308,7 +308,42 @@ struct ConsoleView: View {
         }
     }
 
+    static var probeWay = 0
+    static var probeLog: [String] = []
+
+    private func keepInView(_ line: Int, view: CGFloat, _ proxy: ScrollViewProxy) {
+        let y = { () -> Double? in
+            guard let readEnd = laidOut.readEnd, let top = laidOut.blocks.top(ofLine: line) else { return nil }
+            return max(min(readEnd - view, top), 0)
+        }
+        let isRead = { !following && !playerScrolling && sought == nil && lineRead == line }
+        switch Self.probeWay {
+        case 0: Self.still { proxy.scrollTo(line) }
+        case 1:
+            Task { if isRead() { Self.still { proxy.scrollTo(line) } } }
+        case 2:
+            Task {
+                for wait in [0, 50, 100] {
+                    try? await Task.sleep(for: .milliseconds(wait))
+                    if isRead() { Self.still { proxy.scrollTo(line) } }
+                }
+            }
+        case 3:
+            if let there = y() { Self.still { scroll.scrollTo(y: there) } }
+        case 4:
+            Task { if isRead(), let there = y() { Self.still { scroll.scrollTo(y: there) } } }
+        default:
+            // The end it had, or the line where the end leaves it no room
+            guard let readEnd = laidOut.readEnd, let top = laidOut.blocks.top(ofLine: line) else { return }
+            Self.still { proxy.scrollTo(line, anchor: readEnd - view > top ? .top : .bottom) }
+        }
+    }
+
     private func endMoved(from old: TextEnd, to end: TextEnd, _ proxy: ScrollViewProxy) {
+        if !following {
+            Self.probeLog.append(
+                "\(Int(old.view))>\(Int(end.view)) h\(Int(end.height)) to\(Int(end.shownTo)) \(end.atBottom ? "end" : "")\(sought == nil ? "" : "sought")\(playerScrolling ? "player" : "")\(lineRead.map { " r\($0)" } ?? " none")")
+        }
         laidOut.atBottom = end.atBottom
         laidOut.height = end.height
         // A drag from the bottom is still within its slack at first: the player's scroll decides once it ends
@@ -319,7 +354,7 @@ struct ConsoleView: View {
             // the text ends by then.
             if end.view < old.view {
                 if old.atBottom { laidOut.readEnd = old.height }
-                Self.still { proxy.scrollTo(line) }
+                keepInView(line, view: end.view, proxy)
             }
         } else if end.atBottom {
             // A drag of the mouse that scrolls up is within the slack at first, and the view on its way to the caret says
