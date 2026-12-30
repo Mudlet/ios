@@ -3,74 +3,86 @@ import SwiftUI
 
 /// The room the player picked on the map: its name, its area and number, how far it is, its exits, each a button that
 /// shows the room it leads to, and Walk here, off where there is no way or the player is there. VoiceOver reads it out
-/// as it comes. It scrolls past the height it is given, and another room shows from its top.
+/// as it comes. It scrolls past the height it is given, but for Walk here on a phone on its side, and another room shows
+/// from its top.
 struct RoomCard: View {
     let room: RoomDetails
     let model: AppMapModel
-    /// Walk here over the exits, in sight where the card is too low for both
-    var walkFirst = false
+    /// On a phone on its side: Walk here under what scrolls, in sight however long the room's name is
+    var walkStays = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .firstTextBaseline) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Group {
-                            if room.name.isEmpty {
-                                Text(.roomUnnamed(room.id))
-                            } else {
-                                Text(verbatim: room.name)
+        // Larger, over Walk here the card has no room for them on a phone on its side
+        let largest = walkStays ? DynamicTypeSize.xxLarge : .accessibility5
+        VStack(alignment: .leading, spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 8) {
+                    // Aligned by the first line, Close adds height over the name, which a phone on its side has little of
+                    HStack(alignment: walkStays ? .top : .firstTextBaseline) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Group {
+                                if room.name.isEmpty {
+                                    Text(.roomUnnamed(room.id))
+                                } else {
+                                    Text(verbatim: room.name)
+                                }
                             }
+                            .font(.headline)
+                            Text(.roomPlace(room.area, room.id))
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                            Text(distance)
+                                .font(.subheadline)
                         }
-                        .font(.headline)
-                        Text(.roomPlace(room.area, room.id))
-                            .font(.subheadline)
+                        .accessibilityElement(children: .combine)
+                        Spacer(minLength: 0)
+                        Button {
+                            model.rooms.close()
+                        } label: {
+                            Label {
+                                Text(.roomClose)
+                            } icon: {
+                                Image(systemName: "xmark.circle.fill")
+                            }
+                            .labelStyle(.iconOnly)
+                            .font(.title2)
                             .foregroundStyle(.secondary)
-                        Text(distance)
-                            .font(.subheadline)
-                    }
-                    .accessibilityElement(children: .combine)
-                    Spacer(minLength: 0)
-                    Button {
-                        model.rooms.close()
-                    } label: {
-                        Label {
-                            Text(.roomClose)
-                        } icon: {
-                            Image(systemName: "xmark.circle.fill")
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
+                            .contentShape(.hoverEffect, Circle())
                         }
-                        .labelStyle(.iconOnly)
-                        .font(.title2)
-                        .foregroundStyle(.secondary)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
-                        .contentShape(.hoverEffect, Circle())
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
-                }
-                if walkFirst { walkButton }
-                if !room.exits.isEmpty {
-                    // At the accessibility sizes the exits go one under another, as a row would hide most of them
-                    if dynamicTypeSize.isAccessibilitySize {
-                        VStack(alignment: .leading) { exitButtons }
-                    } else {
-                        ScrollView(.horizontal) {
-                            HStack { exitButtons }
+                    .dynamicTypeSize(...largest)
+                    if !room.exits.isEmpty {
+                        // At the accessibility sizes the exits go one under another, as a row would hide most of them
+                        if dynamicTypeSize.isAccessibilitySize {
+                            VStack(alignment: .leading) { exitButtons }
+                        } else {
+                            ScrollView(.horizontal) {
+                                HStack { exitButtons }
+                            }
+                            .scrollIndicators(.hidden)
                         }
-                        .scrollIndicators(.hidden)
+                    }
+                    if !walkStays { walkButton }
+                    if model.frame?.viewOnly == false {
+                        RoomEditActions(room: room, model: model)
                     }
                 }
-                if !walkFirst { walkButton }
-                if model.frame?.viewOnly == false {
-                    RoomEditActions(room: room, model: model)
-                }
+                .padding()
             }
-            .padding()
+            // Another room is shown from its top, not scrolled as far as the last one was
+            .id(room.id)
+            .scrollBounceBehavior(.basedOnSize)
+            if walkStays {
+                walkButton
+                    .dynamicTypeSize(...largest)
+                    .padding(.horizontal)
+                    .padding(.bottom, 8)
+            }
         }
-        // Another room is shown from its top, not scrolled as far as the last one was
-        .id(room.id)
-        .scrollBounceBehavior(.basedOnSize)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
     }
 

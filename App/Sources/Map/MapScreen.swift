@@ -155,7 +155,9 @@ struct MapScreen: View {
                 }
                 .overlay(alignment: sideAlignment) {
                     if let sideRoom {
-                        RoomCard(room: sideRoom, model: model, walkFirst: low)
+                        // With no height for the button, as with the keyboard up, it would be drawn over the search: the card is
+                        // then as low as the map, not away, or the keyboard of a sheet it opened would close that sheet
+                        RoomCard(room: sideRoom, model: model, walkStays: low && mapSize.height > 120)
                             .frame(
                                 maxWidth: low ? sideWidth : cardWidth ?? .infinity,
                                 maxHeight: low ? max(mapSize.height - 16, 0) : mapSize.height / 2
@@ -282,14 +284,18 @@ private struct MapSearchBar: View {
     let onDown: () -> Bool
     let onFound: () -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @FocusState private var searching: Bool
     @State private var cover = CoverProbe()
+    /// What it has across
+    @State private var width: CGFloat = 0
 
     var body: some View {
-        // At the accessibility sizes the buttons go in a row under the field, which they would crush beside it
-        let layout =
-            dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
+        // At the accessibility sizes the buttons go in a row under the field, which they would crush beside it, but on a
+        // phone on its side, whose keyboard leaves no height for a second row: the input line would be over it. Narrower
+        // than 480 points, as beside the console, they would leave the field less than they take
+        let stacked = dynamicTypeSize.isAccessibilitySize && !(verticalSizeClass == .compact && width >= 480)
+        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
         layout {
             TextField(text: $text, prompt: Text(.mapSearchPlaceholder)) {
                 Text(.mapSearchPlaceholder)
@@ -318,6 +324,11 @@ private struct MapSearchBar: View {
                 .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         }
         .padding(8)
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.width
+        } action: {
+            width = $0
+        }
         // The map under it is black in the light appearance too, where its dark icons would not show; as the rooms found
         // under it
         .background(.regularMaterial)
@@ -413,6 +424,9 @@ struct RoomResults: View {
     /// The area the results are filtered to, nil for all
     @State private var area: Int?
     @FocusState private var focused: Int?
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    private var low: Bool { verticalSizeClass == .compact }
 
     // Fewer areas than this need no filter, as on Android
     private static let filterLeastAreas = 3
@@ -443,13 +457,11 @@ struct RoomResults: View {
         let areas = self.areas
         return List {
             Section {
-                if search.more {
-                    Text(.mapSearchMoreHint)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
+                // A phone on its side has no height for it over a room
+                if search.more && !low { moreHint }
                 if !areas.isEmpty {
                     areaFilter(areas)
+                        .dynamicTypeSize(...(low ? DynamicTypeSize.xxxLarge : .accessibility5))
                 }
                 ForEach(shown, id: \.id) { room in
                     let name = Self.name(of: room)
@@ -491,6 +503,7 @@ struct RoomResults: View {
                         .disabled(room.steps <= 0)
                     }
                 }
+                if search.more && low { moreHint }
             } header: {
                 HStack {
                     Text(heading)
@@ -510,6 +523,8 @@ struct RoomResults: View {
                         .contentShape(.hoverEffect, Circle())
                     }
                 }
+                // Larger, it leaves a phone on its side no height for a room
+                .dynamicTypeSize(...(low ? DynamicTypeSize.accessibility1 : .accessibility5))
             }
         }
         .listStyle(.plain)
@@ -534,6 +549,12 @@ struct RoomResults: View {
         room.steps < 0
             ? .roomPlace(room.area, room.id)
             : .roomPlaceSteps(room.area, room.id, String(localized: RoomCard.distance(steps: room.steps)))
+    }
+
+    private var moreHint: some View {
+        Text(.mapSearchMoreHint)
+            .font(.footnote)
+            .foregroundStyle(.secondary)
     }
 
     // All areas, then each area the rooms found are in, one picked at a time, read as selected
