@@ -5,9 +5,9 @@ import SwiftUI
 /// map model's target .mapper: the engine's last map frame of the window's size, drawn and touched as the app's map is
 /// (MapCanvas), which the engine is asked to draw at the scale it is shown at. Where corner gives room beside a window
 /// small for the game area, the map is drawn larger there, with why the engine refused a request, the exit waiting for
-/// its room and the room picked over its bottom, and its panel shows on request; as a page of the dock, the map fills
-/// the page under the app's map's search and buttons (MapScreen); otherwise its panel is a strip at the window's top
-/// and the map fills the rest. VoiceOver reads the map before its panel, as one group.
+/// its room and the room picked over its bottom, as the app's map shows them, and its panel shows on request; as a page
+/// of the dock, the map fills the page under the app's map's search and buttons (MapScreen); otherwise its panel is a
+/// strip at the window's top and the map fills the rest. VoiceOver reads the map before its panel, as one group.
 struct ScriptMapView: View {
     let model: AppMapModel
     let rect: CGRect
