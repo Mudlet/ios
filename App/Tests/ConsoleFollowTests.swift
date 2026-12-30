@@ -183,6 +183,12 @@ private final class HostedConsole {
     /// 180 points wrap none of them elsewhere on an iPad
     func narrow() { space.beside = (window.frame.width * 0.45).rounded() }
 
+    /// The phone is turned on its side, which leaves the console this much lower, or back
+    func turn(_ onItsSide: Bool, height: CGFloat) {
+        space.keyboard = onItsSide ? height : 0
+        if onItsSide { narrow() } else { leave(beside: 0) }
+    }
+
     /// A search finds the line, which scrolls to it
     func find(_ line: Int) { space.searchFound = line }
 
@@ -260,7 +266,7 @@ private final class HostedConsole {
     func told(_ link: Int) -> String? { context.game.links.info(link)?.tooltip }
 
     /// The keyboard opens, animated as the system's
-    func openKeyboard() { withAnimation(.easeOut(duration: 0.25)) { space.keyboard = 290 } }
+    func openKeyboard(_ height: CGFloat = 290) { withAnimation(.easeOut(duration: 0.25)) { space.keyboard = height } }
 
     func closeKeyboard() { withAnimation(.easeOut(duration: 0.25)) { space.keyboard = 0 } }
 
@@ -608,6 +614,192 @@ struct ConsoleFollowTests {
         #expect(try await topSettled(console) == top)
         console.openKeyboard()
         #expect(try await topSettled(console) == top)
+    }
+
+    @Test(arguments: [(10, 1), (20, 3), (80, 3)])
+    func aMatchAtTheEndIsNotCoveredByTheKeyboardAsLinesCome(apart: Int, lines: Int) async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.unevenLines(600)
+        _ = try await console.settled()
+        console.find(604)
+        let end = try await console.settled().contentSize.height
+        console.openKeyboard()
+        for _ in 0..<(240 / apart) {
+            try await Task.sleep(for: .milliseconds(apart))
+            console.unevenLines(lines)
+        }
+        let shows = try await console.settled().bounds
+        #expect(end - shows.maxY < 1, "the match ends \(end - shows.maxY) pt below what shows")
+        #expect(shows.minY < end - 10, "the match ends \(shows.minY - end) pt above what shows")
+        console.closeKeyboard()
+        _ = try await console.settled()
+        #expect(!console.following)
+    }
+
+    // Halfway up a view at the text's end: a keyboard over more than half of it leaves no room for both
+    @Test(arguments: [0.3, 0.7]) func aMatchAboveTheEndStaysInViewAsTheKeyboardOpens(share: Double) async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.unevenLines(600)
+        _ = try await console.settled()
+        console.find(604)
+        let height = try await console.settled().bounds.height
+        let line = try 604 - (604 - #require(console.top)) * 2 / 5
+        console.find(line)
+        // Within the slack
+        #expect(try await console.belowTheView() < 24)
+        console.openKeyboard(share * height)
+        let top = try #require(try await topSettled(console))
+        #expect(top <= line, "\(top) is at the top, and the match is \(line)")
+        #expect(!console.following)
+        // The keyboard alone keeps the end from view
+        console.endSearch()
+        try await until("the newest line is not followed") { console.following }
+        #expect(abs(try await console.belowTheView()) < 1)
+    }
+
+    // In the middle of the view it would be under the keyboard, over more than half of it
+    @Test(arguments: [0, 100]) func aMatchFarFromTheEndIsNotCoveredByTheKeyboard(under bar: CGFloat) async throws {
+        let console = try await HostedConsole(bar: bar)
+        defer { console.close() }
+        // Of one row each
+        try console.linkedLines(0..<1000)
+        _ = try await console.settled()
+        console.find(500)
+        let scroll = try await console.settled()
+        let row = scroll.contentSize.height / CGFloat(console.linesAdded)
+        console.openKeyboard(0.7 * scroll.bounds.height)
+        let shows = try await console.settled().bounds.height - bar
+        let rows = Int(shows / row)
+        let top = try #require(console.top)
+        #expect((top..<top + rows).contains(500), "\(top) is at the top of \(rows) rows")
+        console.closeKeyboard()
+        #expect(try await topSettled(console) == top)
+        console.openKeyboard(0.7 * scroll.bounds.height)
+        #expect(try await topSettled(console) == top)
+    }
+
+    // Down or up, two screens or a few rows
+    @Test(arguments: [2, 0.6, -0.6]) func aMatchScrolledAwayFromIsLeftAsTheKeyboardOpens(by: Double) async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        try console.linkedLines(0..<1000)
+        _ = try await console.settled()
+        console.find(500)
+        let scroll = try await console.settled()
+        scroll.setContentOffset(
+            CGPoint(x: 0, y: scroll.contentOffset.y + by * scroll.bounds.height), animated: true)
+        let top = try #require(try await topSettled(console))
+        console.openKeyboard()
+        #expect(try await topSettled(console) == top)
+    }
+
+    @Test func aMatchDroppedWithTheOldestLinesIsLeft() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.fight(0..<9_990)
+        _ = try await console.settled()
+        let match = try #require(console.firstKept) + 5
+        console.find(match)
+        _ = try await console.settled()
+        console.openKeyboard()
+        _ = try await console.settled()
+        console.fight(9_990..<12_000)
+        _ = try await console.settled()
+        #expect(try #require(console.firstKept) > match, "it is still there")
+        console.closeKeyboard()
+        _ = try await console.settled()
+        console.openKeyboard()
+        _ = try await console.settled()
+        console.endSearch()
+        _ = try await console.settled()
+        #expect(!console.following)
+    }
+
+    // The keyboard took the text up to its end, which then shows without it, and covers it again
+    @Test func theEndTheKeyboardShowedAndCoversAgainIsFollowedOnceTheSearchCloses() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        try console.linkedLines(0..<1000)
+        _ = try await console.settled()
+        let row = try await console.settled().contentSize.height / CGFloat(console.linesAdded)
+        console.find(1000)
+        let height = try await console.settled().bounds.height
+        // In the middle of the view, whose end is then ten rows above the text's
+        console.find(console.linesAdded - 10 - Int(height / row / 2))
+        #expect(try await console.belowTheView() > 100)
+        console.openKeyboard()
+        _ = try await console.settled()
+        console.closeKeyboard()
+        #expect(try await console.belowTheView() < 1)
+        console.openKeyboard()
+        #expect(try await console.belowTheView() > 24)
+        #expect(!console.following)
+        console.endSearch()
+        try await until("the newest line is not followed") { console.following }
+    }
+
+    // On its side, it wraps the lines elsewhere and shows fewer
+    @Test func aTurnOfThePhoneKeepsAMatchAtTheEndInView() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.unevenLines(600)
+        _ = try await console.settled()
+        console.find(604)
+        let height = try await console.settled().bounds.height
+        for onItsSide in [true, false] {
+            console.turn(onItsSide, height: height / 2)
+            #expect(try await console.belowTheView() < 24)
+            #expect(!console.following)
+        }
+    }
+
+    // A banner, say, once a keyboard has gone that took the text further up
+    @Test func aViewALittleShorterDoesNotGoBackDown() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        try console.linkedLines(0..<1000)
+        _ = try await console.settled()
+        console.find(500)
+        _ = try await console.settled()
+        console.openKeyboard()
+        let top = try #require(try await topSettled(console))
+        console.closeKeyboard()
+        _ = try await console.settled()
+        console.openKeyboard(90)
+        #expect(try await topSettled(console) == top)
+    }
+
+    // While the match is still sought
+    @Test func aSearchClosedAsTheKeyboardOpensFollowsTheNewestLine() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.unevenLines(600)
+        _ = try await console.settled()
+        console.find(604)
+        let height = try await console.settled().bounds.height
+        console.find(try 604 - (604 - #require(console.top)) * 2 / 5)
+        _ = try await console.settled()
+        console.openKeyboard(0.7 * height)
+        try await Task.sleep(for: .milliseconds(20))
+        console.endSearch()
+        try await until("the newest line is not followed") { console.following }
+        #expect(abs(try await console.belowTheView()) < 1)
+    }
+
+    // The suggestions above its keys come after it
+    @Test func aKeyboardThatOpensInTwoStepsCoversNoLine() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.unevenLines(600)
+        _ = try await console.settled()
+        console.find(604)
+        let end = try await console.settled().contentSize.height
+        console.openKeyboard(240)
+        try await Task.sleep(for: .milliseconds(20))
+        console.openKeyboard()
+        #expect(try await end - console.settled().bounds.maxY < 1)
     }
 
     // It gives all the lines above other heights
