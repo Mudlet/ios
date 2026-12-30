@@ -1495,12 +1495,13 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   Home or End, and Command with Up or Down move it (`HardwareKeys.caretTarget`); a key that types goes back to the input
   line and is typed there (`InputLine.Request.typed`), as Android's `Console.kt` does, and Esc goes back, as Android's
   Back; a binding on such a key runs instead. The focus is asked for until the console has it, as SwiftUI drops a
-  request made while the input line is still giving it up; after a second without it the caret goes back to the input
-  line. On an iPad a UIKit view within what is focusable there (`KeysTaker`) takes the keys first: iPadOS leaves the
-  focus in a field tapped with the keyboard already attached, and once the field alone has resigned it drops each
-  request until the next key. What comes over the game takes them from that view as from a field typed in
-  (`CoverProbe.keys`) or by a field of its own, as the commands' history does, which ends the caret, and the input line
-  has them once it has gone. Return or the keypad's Enter opens the caret's line's menu (`ConsoleLineMenu.Items`) in a
+  request made while the input line is still giving it up; after a second without it, what covers the text aside, the
+  caret goes back to the input line, or with no hardware keyboard by then just ends. On an iPad a UIKit view within what
+  is focusable there (`KeysTaker`) takes the keys first: iPadOS leaves the focus in a field tapped with the keyboard
+  already attached, and once the field alone has resigned it drops each request until the next key. What comes over the
+  game takes them from that view as from a field typed in (`CoverProbe.keys`) or by a field of its own, as the commands'
+  history does, which ends the caret: the map in front keeps them, and after anything else the input line has them, with
+  the keyboard still attached and VoiceOver off. Return or the keypad's Enter opens the caret's line's menu (`ConsoleLineMenu.Items`) in a
   popover, on the key's release as on Android, the caret keeping the keys once it closes, unless Make a trigger or
   Search takes the player elsewhere.
 - The main console (`App/Sources/Console`, Android's `Console.kt` and `ConsoleLine.kt`) draws each line's runs in

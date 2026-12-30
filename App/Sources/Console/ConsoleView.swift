@@ -20,8 +20,8 @@ import SwiftUI
 /// top and bottom; `place` keeps them, for `LineSelectionBar` to copy, until a click or a tap on the text.
 ///
 /// `onCaretLeft` gets a key that types, which goes to the input line; an empty string for Esc, as Android's Back, or
-/// for a device that gives the text no keyboard focus; and nil when there is no line or the focus went elsewhere, where
-/// it stays.
+/// where the text gets no keyboard focus though a hardware keyboard is attached; and nil when there is no line or no such
+/// keyboard, or the focus went elsewhere on the screen, where it stays.
 struct ConsoleView: View {
     let game: GameSession
     /// Where the player is in the text, which outlives this view: one made for a player scrolled back returns there
@@ -199,7 +199,7 @@ struct ConsoleView: View {
             .onKeyPress(phases: [.down, .repeat, .up]) { press in caretKey(press, proxy) }
             .onChange(of: caret, initial: true) { startCaret(proxy) }
             // The focus asked for once the console is focusable, after the update that made it so. Where it never comes,
-            // the keys, which would reach nothing here, go back to the input line. A task of the caret's, so one that
+            // the keys, which would reach nothing here, are left to the input line. A task of the caret's, so one that
             // ends is cancelled, rather than one that would read the caret as it was.
             .task(id: caret) {
                 guard caret else {
@@ -221,10 +221,7 @@ struct ConsoleView: View {
                 // The lines that came under a finger show as its scroll begins, which they leave alone
                 let keyed = was.isMoved || now.isMoved
                 guard caret, let caretLine = now.line, keyed || !playerScrolling else { return }
-                leaveSought()
-                // The last line is followed as new ones come; a line above it stays in view
-                setFollowing(!now.isMoved)
-                follow(caretLine, proxy)
+                showCaret(caretLine, proxy)
             }
             // The oldest lines went, which may have the space they leave show
             .onChange(of: shown.lines.first?.id) { settle() }
@@ -707,6 +704,13 @@ struct ConsoleView: View {
         follow(last, proxy)
     }
 
+    private func showCaret(_ line: Int, _ proxy: ScrollViewProxy) {
+        leaveSought()
+        // The last line is followed as new ones come; a line above it stays in view
+        setFollowing(caretAt == nil)
+        follow(line, proxy)
+    }
+
     private func follow(_ line: Int, _ proxy: ScrollViewProxy) {
         guard draws(line) else { return seek(line, anchor: nil) }
         // Not for the line still being written, which the view does not name among those it shows
@@ -736,6 +740,8 @@ struct ConsoleView: View {
             guard press.phase == .up, laidOut.menuKeyDown else { return .handled }
             laidOut.menuKeyDown = false
             if let line = caretLineText, ConsoleLineMenu.offered(for: line) {
+                // Scrolled away from, its row, which the menu hangs on, may not be drawn
+                if let caretLine, !laidOut.inView.contains(caretLine) { showCaret(caretLine, proxy) }
                 caretMenuLeaves = false
                 caretMenu = true
             }

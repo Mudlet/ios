@@ -355,7 +355,16 @@ private final class HostedConsole {
 
     func takeTheCaret() { space.caret = false }
 
-    /// Whether the text gave the keys back to the input line, as where it cannot have them
+    /// Whichever window another test closes, this one's, which UIKit may give the keys then, gets none for its text
+    func anotherWindowHasTheKeys() -> UIWindow {
+        let other = UIWindow(frame: .zero)
+        other.windowScene = window.windowScene
+        other.rootViewController = UIViewController()
+        other.makeKeyAndVisible()
+        return other
+    }
+
+    /// Whether the text ended the caret by itself, as where it cannot have the keys
     var gaveTheKeysBack: Bool { space.caretLeft }
 
     /// To the input line with nothing typed, or nil: nowhere
@@ -772,9 +781,11 @@ struct ConsoleFollowTests {
     }
 
     // As Settings opened by a key just after the caret's: the input line would have the keys under it
-    @Test func theCaretWaitsForTheKeysUnderASheet() async throws {
+    @Test(.takesKeyboardTurn) func theCaretWaitsForTheKeysUnderASheet() async throws {
         let console = try await HostedConsole()
         defer { console.close() }
+        let keys = console.anotherWindowHasTheKeys()
+        defer { keys.isHidden = true }
         console.fight(0..<20)
         _ = try await console.settled()
         try await console.cover(true)
@@ -783,7 +794,6 @@ struct ConsoleFollowTests {
         try await Task.sleep(for: .seconds(3))
         #expect(!console.gaveTheKeysBack, "under the sheet")
         try await console.cover(false)
-        // The test's window has no keys to give
         try await until("the text asks for the keys no more") { console.gaveTheKeysBack }
     }
 
@@ -801,6 +811,8 @@ struct ConsoleFollowTests {
         }
         let console = try await HostedConsole()
         defer { console.close() }
+        let keys = console.anotherWindowHasTheKeys()
+        defer { keys.isHidden = true }
         console.fight(0..<20)
         _ = try await console.settled()
         console.giveTheTextTheCaret()

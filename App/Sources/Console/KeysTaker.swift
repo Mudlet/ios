@@ -36,7 +36,7 @@ final class KeysTaker {
         fileprivate weak var taker: KeysTaker?
         override var canBecomeFirstResponder: Bool { takes }
         override var canBecomeFocused: Bool { takes }
-        // A view that takes no touches cannot be focused either
+        // Rather than `isUserInteractionEnabled = false`, with which it could not be focused
         override func point(inside point: CGPoint, with event: UIEvent?) -> Bool { false }
     }
 }
