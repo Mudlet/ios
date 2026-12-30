@@ -66,7 +66,7 @@ final class PadConditions {
                 return
             }
             Task {
-                let mode = KeyProbe.way.split(separator: "-").last ?? ""
+                let mode = KeyProbe.way.contains("-") ? KeyProbe.way.split(separator: "-").last ?? "" : "always"
                 KeyProbe.log("mode \(mode)")
                 attach(true, 0)
                 while !Task.isCancelled {

@@ -13,9 +13,7 @@ final class CaretKeyProbeUITests: UITestCase {
         let screen = "gameCaretTab"
         continueAfterFailure = true
         var kept: [String: String] = [:]
-        let ways = ["taker", "taker-point", "bridge"].flatMap { way in
-            ["always", "once", "steady"].map { "\(way)-\($0)" }
-        }
+        let ways = ["main-1-always", "main-point-1-always", "main-2-always", "main-point-2-always"]
         for number in 0..<ways.count {
             let way = ways[part == 0 ? number : ways.count - 1 - number]
             let path = NSTemporaryDirectory() + "keyprobe-\(part)-\(number).txt"
