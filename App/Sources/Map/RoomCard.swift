@@ -7,6 +7,8 @@ import SwiftUI
 struct RoomCard: View {
     let room: RoomDetails
     let model: AppMapModel
+    /// Walk here over the exits, in sight where the card is too low for both
+    var walkFirst = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
@@ -47,6 +49,7 @@ struct RoomCard: View {
                     }
                     .buttonStyle(.plain)
                 }
+                if walkFirst { walkButton }
                 if !room.exits.isEmpty {
                     // At the accessibility sizes the exits go one under another, as a row would hide most of them
                     if dynamicTypeSize.isAccessibilitySize {
@@ -58,18 +61,7 @@ struct RoomCard: View {
                         .scrollIndicators(.hidden)
                     }
                 }
-                Button {
-                    model.walk(room.id)
-                } label: {
-                    Label {
-                        Text(.roomWalk)
-                    } icon: {
-                        Image(systemName: "figure.walk")
-                    }
-                    .frame(minHeight: 44)
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(room.steps <= 0)
+                if !walkFirst { walkButton }
                 if model.frame?.viewOnly == false {
                     RoomEditActions(room: room, model: model)
                 }
@@ -80,6 +72,21 @@ struct RoomCard: View {
         .id(room.id)
         .scrollBounceBehavior(.basedOnSize)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private var walkButton: some View {
+        Button {
+            model.walk(room.id)
+        } label: {
+            Label {
+                Text(.roomWalk)
+            } icon: {
+                Image(systemName: "figure.walk")
+            }
+            .frame(minHeight: 44)
+        }
+        .buttonStyle(.borderedProminent)
+        .disabled(room.steps <= 0)
     }
 
     private var exitButtons: some View {
