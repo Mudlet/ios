@@ -501,6 +501,53 @@ final class KeyboardListsUITests: UITestCase {
         arrowsMoveTheMap(app, "after the open games")
     }
 
+    // The caret has the keys with no field typed in
+    @MainActor
+    func testWhatComesOverTheCaretHasTheArrows() throws {
+        let app = try openScreen("startWithMapCaretTab")
+        profileRow(app, "Fake").tap()
+        let line = app.textFields["Command"]
+        XCTAssertTrue(line.waitForExistence(timeout: 30))
+        waitForKeys(true, line, "the line has the keys")
+
+        app.pressKey(.tab)
+        waitForKeys(false, line, "the caret has the keys, then the open games")
+        app.pressKey("c", modifierFlags: [.command, .option])
+        let switcher = app.collectionViews["gameSwitcher"]
+        XCTAssertTrue(switcher.waitForExistence(timeout: 20))
+        let game = switcher.cells.containing(NSPredicate(format: "label CONTAINS 'Fake'")).firstMatch
+        for _ in 0..<4 where !game.hasFocus { app.pressKey(.downArrow) }
+        XCTAssertTrue(game.hasFocus, "the open games have the arrows")
+        app.pressKey(.escape)
+        XCTAssertTrue(switcher.waitForNonExistence(timeout: 20), "Escape closes the open games")
+        app.pressKey("l")
+        waitForText("l", in: line)
+
+        app.pressKey(.tab)
+        waitForKeys(false, line, "the caret has the keys, then the list")
+        backToList(app)
+        let row = app.cells.containing(NSPredicate(format: "label CONTAINS 'Fake'")).firstMatch
+        for _ in 0..<8 where !row.hasFocus { app.pressKey(.downArrow) }
+        XCTAssertTrue(row.hasFocus, "the list has the arrows")
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.4)).tap()
+        Thread.sleep(forTimeInterval: 1)
+        app.pressKey("o")
+        waitForText("lo", in: line)
+
+        app.pressKey(.tab)
+        waitForKeys(false, line, "the caret has the keys, then the map")
+        app.navigationBars.buttons["Map"].tap()
+        XCTAssertTrue(app.textFields["Find a room"].waitForExistence(timeout: 20))
+        arrowsMoveTheMap(app, "from the caret")
+    }
+
+    @MainActor
+    private func waitForKeys(_ has: Bool, _ field: XCUIElement, _ what: String) {
+        let told = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hasKeyboardFocus == %@", NSNumber(value: has)), object: field)
+        XCTAssertEqual(XCTWaiter().wait(for: [told], timeout: 20), .completed, what)
+    }
+
     @MainActor
     func testATurnWithTheMapInFrontLeavesTheTextsSearchTheKeys() throws {
         let app = try openScreen("startWithMap")
