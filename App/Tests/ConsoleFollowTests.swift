@@ -548,6 +548,26 @@ struct ConsoleFollowTests {
         #expect(now <= line, "\(now) is at the top, the match is \(line), was \(top); view \(height) to \(after.bounds.height), \(console.following)")
     }
 
+    // KEYMAIN: where the match is once the keyboard is open
+    @Test(arguments: [0.0, 0.4, 0.5], [0.36, 0.6, 0.7]) func probeKeyboard(up: Double, share: Double) async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        console.unevenLines(600)
+        _ = try await console.settled()
+        console.find(604)
+        let before = try await console.settled()
+        let (top, height) = (try #require(console.top), before.bounds.height)
+        let line = 604 - Int(Double(604 - top) * up)
+        console.find(line)
+        _ = try await console.settled()
+        console.openKeyboard(share * height, animated: true)
+        let after = try await console.settled()
+        let now = try #require(console.top)
+        print(
+            "KEYMAIN up \(up) share \(share): match \(line), tops \(top) \(now), \(line < now ? "OFF TOP" : ""), view \(Int(height))>\(Int(after.bounds.height)), view's end \(Int(after.contentSize.height - after.bounds.maxY)) above the text's, follows \(console.following)"
+        )
+    }
+
     // It gives all the lines above other heights
     @Test func aFontPickedLeavesTheLineBeingReadAtTheTop() async throws {
         let console = try await HostedConsole()
