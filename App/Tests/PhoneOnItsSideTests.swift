@@ -445,4 +445,27 @@ extension ScreenChecksTests {
             #expect(walk.minY >= file.maxY, "Walk here at \(walk), the buttons at \(file)")
         }
     }
+
+    // 45 points are what an iPhone SE's keyboard, input line and title leave
+    @Test(.takesKeyboardTurn, arguments: [ScreenHost.Variant.plain, .largestText])
+    func theMapsSearchFitsWhatTheKeyboardLeavesOnItsSide(_ variant: ScreenHost.Variant) async throws {
+        let context = try demoMapContext()
+        let turn = TurnedMap.Turn()
+        turn.onItsSide = true
+        _ = try await ScreenHost.show(TurnedMap(context: context, turn: turn), variant, ready: "Area: ") { _ in
+            #expect(!PadConditions.shared.keyboardUp)
+            NotificationCenter.default.post(name: UIResponder.keyboardWillShowNotification, object: nil)
+            defer { NotificationCenter.default.post(name: UIResponder.keyboardWillHideNotification, object: nil) }
+            turn.keyboard = MapOnItsSide.size.height - 45
+            try await Task.sleep(for: .seconds(1))
+            let window = try shownWindow()
+            let middle = window.bounds.inset(by: window.safeAreaInsets).midY
+            let elements = ScreenAudit.elements(in: window)
+            for label in ["Find a room", "Zoom in on the map", "Edit the map", "Map file"] {
+                let frame = try #require(elements.first { $0.label == label }, "no \(label) among \(elements)").frame
+                let room = (middle - 23.5)...(middle + 23.5)
+                #expect(room.contains(frame.minY) && room.contains(frame.maxY), "\(label) at \(frame), not in \(room)")
+            }
+        }
+    }
 }
