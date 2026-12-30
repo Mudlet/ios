@@ -57,7 +57,7 @@ struct RecipesLibrary: View {
             }
         }
         .movesScripts(library)
-        .scriptAddAlert($adding, library: library) { key, request in path.openRecipe(key, folder: request.folder) }
+        .scriptAddQuestion($adding, library: library) { key, request in path.openRecipe(key, folder: request.folder) }
     }
 
     private func startAdding(folder: Bool) {

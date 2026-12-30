@@ -167,6 +167,26 @@ class UITestCase: XCTestCase {
         add(screenshot)
     }
 
+    /// The bar of the sheet that asks for a new script item's name, by its title
+    @MainActor
+    func question(_ app: XCUIApplication, _ title: String) -> XCUIElement {
+        let bar = app.navigationBars[title]
+        XCTAssertTrue(bar.waitForExistence(timeout: 10), title)
+        return bar
+    }
+
+    /// Names a new script item in that sheet and adds it
+    @MainActor
+    func answer(_ app: XCUIApplication, _ title: String, with name: String) {
+        let bar = question(app, title)
+        let field = app.textFields["textQuestion"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.typeText(name)
+        waitForText(name, in: field)
+        bar.buttons["Add"].tap()
+        XCTAssertTrue(bar.waitForNonExistence(timeout: 5), "added, the question goes")
+    }
+
     /// The accessibility audit, less what the app does not decide:
     /// - text a view cuts on purpose (the listed games' summaries, their whole description a tap away; the game's last
     ///   lines in the script library, whole on the game's screen), that

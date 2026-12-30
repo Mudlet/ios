@@ -93,6 +93,8 @@ enum AccessibilityIDs {
     static let windowLine = "windowLine"
     /// A script's label, its text in the script's pixels at the label's scale, as the script laid it out for them
     static let scriptLabel = "scriptLabel"
+    /// The field of a sheet that asks for a short text, whose label a page under it may have too
+    static let textQuestion = "textQuestion"
     /// The game's last lines at the script library's foot, each cut to one line
     static let gameStrip = "gameStrip"
     /// The game menu's Map item, which the title bar's map button shares its label with

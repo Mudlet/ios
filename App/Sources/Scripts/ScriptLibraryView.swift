@@ -542,7 +542,7 @@ struct ScriptFolderView: View {
             }
         }
         .movesScripts(library)
-        .scriptAddAlert($adding, library: library) { key, request in
+        .scriptAddQuestion($adding, library: library) { key, request in
             if recipes {
                 path.openRecipe(key, folder: request.folder)
             } else {
@@ -717,51 +717,44 @@ struct ScriptAddKeys: View {
 extension View {
     /// Asks the name of what request adds, by what it is, then adds it; added is given its key. The notice that it was added is
     /// added's to act on, as it goes into a new folder or opens a new item.
-    func scriptAddAlert(
+    func scriptAddQuestion(
         _ request: Binding<ScriptAddRequest?>, library: ScriptLibrary,
         added: @escaping (ScriptItemKey, ScriptAddRequest) -> Void
     ) -> some View {
-        modifier(ScriptAddAlert(request: request, library: library, added: added))
+        modifier(ScriptAddQuestion(request: request, library: library, added: added))
     }
 }
 
-private struct ScriptAddAlert: ViewModifier {
+private struct ScriptAddQuestion: ViewModifier {
     @Binding var request: ScriptAddRequest?
     let library: ScriptLibrary
     let added: (ScriptItemKey, ScriptAddRequest) -> Void
     @State private var name = ""
+    /// What was added, until the sheet that named it has gone
+    @State private var made: (key: ScriptItemKey, request: ScriptAddRequest)?
     @Environment(\.dismissSearch) private var dismissSearch
 
     func body(content: Content) -> some View {
         content
-            .staysForAGame(open: request != nil, typed: !name.isEmpty)
-            .alert(
-                Text(request.map { new($0).title } ?? .scriptsNewItem),
-                isPresented: Binding(get: { request != nil }, set: { if !$0 { request = nil } }),
-                presenting: request
-            ) { request in
-                TextField(text: $name) {
-                    Text(new(request).name ?? .scriptsName)
-                }
-                Button {
+            .sheet(item: $request) {
+                name = ""
+                // Its page asks for the keyboard as it opens, which the sheet has until then
+                guard let made else { return }
+                self.made = nil
+                added(made.key, made.request)
+            } content: { request in
+                TextQuestion(title: new(request).title, accept: .scriptsAdd, cancel: .scriptsCancel, text: name) {
                     add(request)
-                } label: {
-                    Text(.scriptsAdd)
-                }
-                Button(role: .cancel) {
-                } label: {
-                    Text(.scriptsCancel)
+                } field: {
+                    TextField(text: $name) {
+                        Text(new(request).name ?? .scriptsName)
+                    }
                 }
             }
             .onChange(of: request) {
-                if request == nil {
-                    // Cleared as it closes, so the next opens empty: one cleared as it opens can show the last name
-                    name = ""
-                } else {
-                    // Left active, a search takes the first tap on Cancel. It has no text to lose: with one its results
-                    // are in the library's place, and nothing is added from there
-                    dismissSearch()
-                }
+                // Left active, a search takes the first tap on Cancel. It has no text to lose: with one its results are in
+                // the library's place, and nothing is added from there
+                if request != nil { dismissSearch() }
             }
     }
 
@@ -776,7 +769,7 @@ private struct ScriptAddAlert: ViewModifier {
             return
         }
         library.shown(.added(key, folder: request.folder))
-        added(key, request)
+        made = (key, request)
     }
 }
 

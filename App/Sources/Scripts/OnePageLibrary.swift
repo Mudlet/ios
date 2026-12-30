@@ -110,7 +110,7 @@ struct OnePageLibrary: View {
             // VoiceOver goes to it only once the sheet has gone
             place.target = $0
         }
-        .scriptAddAlert($adding, library: library) { key, _ in place.show(key, in: library) }
+        .scriptAddQuestion($adding, library: library) { key, _ in place.show(key, in: library) }
         .onAppear { place.reopen(in: library) }
     }
 

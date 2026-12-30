@@ -606,6 +606,30 @@ final class ScreensUITests: UITestCase {
     }
 
     @MainActor
+    func testInstallFromAURLAsksForItAndTakesOnlyAnAddress() throws {
+        let app = launch(["-uiTestScreen", "packages"])
+        let install = app.navigationBars.buttons["Install"].firstMatch
+        XCTAssertTrue(install.waitForExistence(timeout: 30))
+        install.tap()
+        tapOnceStill(app.buttons["Install from a Web Address"].firstMatch)
+        let bar = app.navigationBars["Install from a Web Address"]
+        XCTAssertTrue(bar.waitForExistence(timeout: 5))
+        let field = app.textFields["textQuestion"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertFalse(bar.buttons["Install"].isEnabled, "nothing typed")
+        field.typeText("https:")
+        waitForText("https:", in: field)
+        XCTAssertFalse(bar.buttons["Install"].isEnabled, "not an address yet")
+        field.typeText("//example.org/ui.mpackage")
+        waitForText("https://example.org/ui.mpackage", in: field)
+        XCTAssertTrue(bar.buttons["Install"].isEnabled)
+        screenshot(app, named: "packages-install-url")
+        try audit(app)
+        bar.buttons["Cancel"].tap()
+        XCTAssertTrue(bar.waitForNonExistence(timeout: 5))
+    }
+
+    @MainActor
     func testTheCommandHistory() throws {
         try checkScreen(uiTestScreen: "history", ready: "Command history")
     }

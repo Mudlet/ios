@@ -160,23 +160,19 @@ struct PackagesView: View {
         .fileImporter(isPresented: $picking, allowedContentTypes: [.item]) { result in
             if case .success(let file) = result { install(file) }
         }
-        .staysForAGame(open: askingURL, typed: !url.isEmpty)
-        .alert(Text(.packagesInstallURL), isPresented: $askingURL) {
-            TextField(text: $url) {
-                Text(.packagesURL)
-            }
-            .keyboardType(.URL)
-            .textInputAutocapitalization(.never)
-            .autocorrectionDisabled()
-            Button {
+        .sheet(isPresented: $askingURL) {
+            TextQuestion(
+                title: .packagesInstallURL, accept: .packagesInstall, cancel: .packagesCancel, text: url,
+                mayAccept: PackageManager.webAddress(url) != nil
+            ) {
                 if let address = PackageManager.webAddress(url) { manager.install(from: address) }
-            } label: {
-                Text(.packagesInstall)
-            }
-            .disabled(PackageManager.webAddress(url) == nil)
-            Button(role: .cancel) {
-            } label: {
-                Text(.packagesCancel)
+            } field: {
+                TextField(text: $url) {
+                    Text(.packagesURL)
+                }
+                .keyboardType(.URL)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
             }
         }
         .confirmationDialog(

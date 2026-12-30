@@ -8,8 +8,12 @@ extension View {
     /// a longer language needs it to. Changed for a smaller one as the text grows, the audit takes it for cut
     ///
     /// Not `narrow` where the bar's own title has the room it needs, as the start screen's on a phone
-    func barTitle(_ title: Text, short: Bool = false, narrow: Bool = true) -> some View {
-        modifier(BarTitle(title: title, short: short, narrow: narrow))
+    ///
+    /// VoiceOver goes to it as `focused` says
+    func barTitle(
+        _ title: Text, short: Bool = false, narrow: Bool = true, focused: AccessibilityFocusState<Bool>.Binding? = nil
+    ) -> some View {
+        modifier(BarTitle(title: title, short: short, narrow: narrow, focused: focused))
     }
 
     /// The screen's large title, but in the bar at the accessibility sizes, whole: a phone's width cuts a large one of
@@ -32,6 +36,7 @@ private struct BarTitle: ViewModifier {
     let title: Text
     let short: Bool
     let narrow: Bool
+    let focused: AccessibilityFocusState<Bool>.Binding?
 
     func body(content: Content) -> some View {
         content
@@ -61,8 +66,17 @@ private struct BarTitle: ViewModifier {
                         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                         .accessibilityShowsLargeContentViewer()
                         .accessibilityAddTraits(.isHeader)
+                        .modifier(FocusedAs(focused: focused))
                     }
                 }
             }
+    }
+}
+
+private struct FocusedAs: ViewModifier {
+    let focused: AccessibilityFocusState<Bool>.Binding?
+
+    func body(content: Content) -> some View {
+        if let focused { content.accessibilityFocused(focused) } else { content }
     }
 }

@@ -78,7 +78,7 @@ struct WorkbenchLibrary: View {
             }
         }
         .movesScripts(library)
-        .scriptAddAlert($adding, library: library) { key, request in
+        .scriptAddQuestion($adding, library: library) { key, request in
             if request.folder {
                 place.open.insert(key)
             } else {

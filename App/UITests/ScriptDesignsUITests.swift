@@ -107,10 +107,7 @@ final class ScriptDesignsUITests: UITestCase {
         // The menu's, with its symbol, and not the button that is there for Command-N alone
         tapOnceStill(
             app.buttons.matching(NSPredicate(format: "label == 'New Item' AND identifier == 'bolt'")).firstMatch)
-        let asked = app.alerts.textFields.firstMatch
-        XCTAssertTrue(asked.waitForExistence(timeout: 5))
-        asked.typeText("Dodge")
-        app.alerts.buttons["Add"].tap()
+        answer(app, "New Trigger", with: "Dodge")
         change(app)
         // Not the game's last lines at the library's foot, beside the page on an iPad
         let toGame = app.buttons.matching(
@@ -233,10 +230,9 @@ final class ScriptDesignsUITests: UITestCase {
         XCTAssertTrue(search.waitForExistence(timeout: 30))
         search.tap()
         app.pressKey("n", modifierFlags: .command)
-        let question = app.alerts.firstMatch
-        XCTAssertTrue(question.waitForExistence(timeout: 10))
-        question.buttons["Cancel"].tap()
-        XCTAssertTrue(question.waitForNonExistence(timeout: 5), "one tap on Cancel closes the question")
+        let asked = question(app, "New Trigger")
+        asked.buttons["Cancel"].tap()
+        XCTAssertTrue(asked.waitForNonExistence(timeout: 5), "one tap on Cancel closes the question")
     }
 
     @MainActor
@@ -366,6 +362,57 @@ final class ScriptDesignsUITests: UITestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "the field has the focus")
     }
 
+    // The keyboard leaves a phone on its side little: an alert with a field in it is cut there, its buttons under the keys
+    @MainActor
+    func testANewItemsNameIsTypedAtTheLargestTextOnItsSideAndKeptThroughATurn() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "a phone on its side")
+        let app = launch(["-uiTestScreen", "scripts", "-ignoreHardwareKeyboard", "YES"] + Self.largestText)
+        let aliases = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Aliases'")).firstMatch
+        XCTAssertTrue(aliases.waitForExistence(timeout: 30))
+        tapOnceStill(aliases)
+        addTeardownBlock { @MainActor in XCUIDevice.shared.orientation = .portrait }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        for (name, turns) in [("Look about", true), ("Look again", false)] {
+            tapOnceStill(app.navigationBars.buttons["Add"].firstMatch)
+            // The menu's, with its symbol, and not the button that is there for Command-N alone
+            tapOnceStill(
+                app.buttons.matching(
+                    NSPredicate(format: "label == 'New Item' AND identifier == 'arrow.right.circle'")
+                ).firstMatch)
+            let bar = question(app, "New Alias")
+            let field = app.textFields["textQuestion"]
+            XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "the field has the keyboard")
+            field.typeText(name)
+            waitForText(name, in: field)
+            // Longer than a turn and the keyboard take
+            Thread.sleep(forTimeInterval: 2)
+            see("new-alias-on-its-side")
+            XCTAssertTrue(field.isHittable, "the field is in sight over the keyboard")
+            XCTAssertTrue(bar.buttons["Add"].isHittable, "and so is Add")
+            if turns {
+                XCUIDevice.shared.orientation = .portrait
+                Thread.sleep(forTimeInterval: 2)
+                see("new-alias-turned-upright")
+                XCTAssertEqual(field.value as? String, name, "kept through the turn")
+                XCUIDevice.shared.orientation = .landscapeLeft
+                Thread.sleep(forTimeInterval: 2)
+            }
+            bar.buttons["Add"].tap()
+            XCTAssertTrue(bar.waitForNonExistence(timeout: 5), "added, the question goes")
+            XCTAssertTrue(app.navigationBars[name].waitForExistence(timeout: 10), "its page opens")
+            app.navigationBars[name].buttons.firstMatch.tap()
+        }
+    }
+
+    /// A picture of the whole screen, which the app's own is only half of on its side
+    @MainActor
+    private func see(_ name: String) {
+        let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        picture.name = name
+        picture.lifetime = .keepAlways
+        add(picture)
+    }
+
     @MainActor
     func testANewToolbarAndMenuAreCalledSoAndNamedSo() throws {
         let app = launch(["-uiTestScreen", "scripts"])
@@ -373,23 +420,24 @@ final class ScriptDesignsUITests: UITestCase {
         XCTAssertTrue(buttons.waitForExistence(timeout: 30))
         tapOnceStill(buttons)
         tapOnceStill(app.navigationBars.buttons["New Toolbar"].firstMatch)
-        XCTAssertTrue(app.alerts["New Toolbar"].waitForExistence(timeout: 5))
+        let toolbar = question(app, "New Toolbar")
         screenshot(app, named: "new-toolbar")
-        app.alerts.buttons["Add"].tap()
+        try audit(app)
+        toolbar.buttons["Add"].tap()
         XCTAssertTrue(app.navigationBars["New toolbar"].waitForExistence(timeout: 10), "named so where given no name")
         app.navigationBars.buttons["Add"].firstMatch.tap()
         tapOnceStill(
             app.buttons.matching(NSPredicate(format: "label == 'New Menu' AND identifier == 'folder.badge.plus'"))
                 .firstMatch)
-        XCTAssertTrue(app.alerts["New Menu"].waitForExistence(timeout: 5))
-        app.alerts.buttons["Cancel"].tap()
-        XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: 5))
+        let menu = question(app, "New Menu")
+        menu.buttons["Cancel"].tap()
+        XCTAssertTrue(menu.waitForNonExistence(timeout: 5))
         app.navigationBars.buttons["Add"].firstMatch.tap()
         tapOnceStill(
             app.buttons.matching(
                 NSPredicate(format: "label == 'New Item' AND identifier == %@", "button.horizontal")
             ).firstMatch)
-        XCTAssertTrue(app.alerts["New Button"].waitForExistence(timeout: 5))
+        _ = question(app, "New Button")
         screenshot(app, named: "new-button")
     }
 
@@ -622,10 +670,7 @@ final class ScriptDesignsUITests: UITestCase {
         let item = app.buttons.matching(NSPredicate(format: "label == 'New Item' AND identifier == 'timer'")).firstMatch
         XCTAssertTrue(item.waitForExistence(timeout: 5))
         item.tap()
-        let name = app.alerts.textFields.firstMatch
-        XCTAssertTrue(name.waitForExistence(timeout: 5))
-        name.typeText("Tick")
-        app.alerts.buttons["Add"].tap()
+        answer(app, "New Timer", with: "Tick")
         let seconds = app.textFields["Seconds"]
         XCTAssertTrue(seconds.waitForExistence(timeout: 10))
         seconds.tap()
@@ -768,10 +813,7 @@ final class ScriptDesignsUITests: UITestCase {
         let item = app.buttons.matching(NSPredicate(format: "label == 'New Item' AND identifier == 'bolt'")).firstMatch
         XCTAssertTrue(item.waitForExistence(timeout: 5))
         item.tap()
-        let name = app.alerts.textFields.firstMatch
-        XCTAssertTrue(name.waitForExistence(timeout: 5))
-        name.typeText("Dodge")
-        app.alerts.buttons["Add"].tap()
+        answer(app, "New Trigger", with: "Dodge")
         XCTAssertTrue(
             app.staticTexts["Part 1 of 3"].waitForExistence(timeout: 10), "a new item opens on its first part")
         // Its first pattern is ready to be typed in, though it has none yet: a field that grows down, which XCTest may
