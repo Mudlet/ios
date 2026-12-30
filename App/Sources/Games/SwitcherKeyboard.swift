@@ -39,9 +39,7 @@ final class SwitcherKeyboard {
         // None yet where the switcher opens again before the field had the keys back: they are still owed to it
         guard let keys = cover.keysInWindow else { return }
         guard let field = keys as? UIView & UITextInput else {
-            loan = Loan(
-                field: nil, fromCaret: true, text: nil, selected: nil, inList: false,
-                voiceOver: UIAccessibility.isVoiceOverRunning)
+            lendCaret()
             keys.giveKeysUp()
             return
         }
@@ -54,6 +52,13 @@ final class SwitcherKeyboard {
             inList: listShown && field is UISearchTextField,
             voiceOver: UIAccessibility.isVoiceOverRunning)
         field.resignFirstResponder()
+    }
+
+    /// The console's caret has given its keys up, or lost them to what came over it
+    func lendCaret() {
+        loan = Loan(
+            field: nil, fromCaret: true, text: nil, selected: nil, inList: false,
+            voiceOver: UIAccessibility.isVoiceOverRunning)
     }
 
     /// The field of the game that `other` took the keys from has them back from this instead, unless one waits here
@@ -95,7 +100,7 @@ final class SwitcherKeyboard {
                 // Under what covers the whole screen the field is in no window, and is not gone. The caret's has no field to
                 // wait with, under what else covers the screen or as its game closes: the line would be that game's
                 let away = cover.exists && !cover.inWindow
-                if loan.fromCaret ? away || cover.covered || closing() : away && loan.field != nil {
+                if loan.fromCaret ? cover.under || closing() : away && loan.field != nil {
                     guard (try? await Task.sleep(for: .milliseconds(100))) != nil else { return }
                     continue
                 }

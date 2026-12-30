@@ -52,6 +52,9 @@ final class CoverProbe {
     /// Whether the probe's screen is still there, in a window or under what covers the whole one
     var exists: Bool { view != nil }
 
+    /// Whether anything is over the probe's screen, or covers the whole one, under which it is in no window
+    var under: Bool { covered || exists && !inWindow }
+
     /// Whether the probe's screen is being pushed over, or comes back
     var moving: Bool {
         var responder: UIResponder? = view

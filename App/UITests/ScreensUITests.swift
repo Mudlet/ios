@@ -191,6 +191,27 @@ final class ScreensUITests: UITestCase {
         Thread.sleep(forTimeInterval: 1)
         app.pressKey("o")
         waitForText("lo", in: field)
+        app.pressKey(.tab)
+        waitForKeys(false, field, "the caret has the keys, then the history")
+        app.buttons["History"].tap()
+        let history = app.navigationBars["Command history"]
+        XCTAssertTrue(history.waitForExistence(timeout: 20))
+        Thread.sleep(forTimeInterval: 1)
+        // Not Escape, which ends the search it opens with
+        app.buttons["Close the history"].firstMatch.tap()
+        XCTAssertTrue(history.waitForNonExistence(timeout: 20))
+        waitForKeys(true, field, "the line has the keys after the history")
+        app.pressKey("k")
+        waitForText("lok", in: field)
+        app.pressKey(.return)
+        app.pressKey(.tab)
+        waitForKeys(false, field, "the caret has the keys, then a command of the history")
+        app.buttons["History"].tap()
+        XCTAssertTrue(history.waitForExistence(timeout: 20))
+        app.buttons["lok"].firstMatch.tap()
+        XCTAssertTrue(history.waitForNonExistence(timeout: 20))
+        waitForKeys(true, field, "the line has the keys for the command picked")
+        waitForText("lok", in: field)
     }
 
     @MainActor

@@ -38,6 +38,8 @@ struct ConsoleView: View {
     var lineActions = ConsoleLineActions()
     var caret = false
     var onCaretLeft: (_ typed: String?) -> Void = { _ in }
+    /// What came over the screen took the caret's keys, as the commands' history does for its search
+    var onCaretCovered: () -> Void = {}
 
     @Environment(AppEngine.self) private var appEngine
     @Environment(\.unsentLinks) private var unsentLinks
@@ -202,8 +204,10 @@ struct ConsoleView: View {
             .task(id: caret) {
                 guard caret else {
                     // By then the input line has the keys, where they go there: a field asked for while nothing has them
-                    // is refused, as the text is
-                    guard (try? await Task.sleep(for: .seconds(1))) != nil else { return }
+                    // is refused, as the text is. What comes over the game meanwhile takes them itself, for the line
+                    repeat {
+                        guard (try? await Task.sleep(for: .seconds(1))) != nil else { return }
+                    } while cover.under
                     return taker.leave()
                 }
                 guard !caretLines.isEmpty, await focusCaret() == false else { return }
@@ -224,7 +228,8 @@ struct ConsoleView: View {
             .onChange(of: shown.lines.first?.id) { settle() }
             .onChange(of: caretFocused) { wasFocused, focused in
                 // The line's menu takes the focus while it shows
-                if caret && wasFocused && !focused && !caretMenu { onCaretLeft(nil) }
+                guard caret, wasFocused, !focused, !caretMenu else { return }
+                if cover.under { onCaretCovered() } else { onCaretLeft(nil) }
             }
             .putAwayForAGame { caretMenu = false }
             .task(id: caretMenu) {
