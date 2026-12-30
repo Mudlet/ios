@@ -146,11 +146,10 @@ elsewhere hides it again, as opening the console's search or bringing the app's 
 Escape; that touch goes no further, as one outside a menu does, so a drag that closes it scrolls
 nothing. Desktop's mapper shows its panel until the player hides it with the thin button between the two; beside a map
 that small on a phone, a panel left showing covers the game's text, so it shows only while the player wants it. What
-the map says of itself stays over its bottom, panel or none, as on the app's map: why the engine refused a request,
-the exit waiting for the room it leads to, with its Cancel, and the room tapped, scrolling where the largest text
-makes them higher than the map. The map grown over the area stops
-short of the other windows, but is drawn over any label or window a script stacked over the mapper's own rect, which
-cannot be touched while the map is in its corner, as on Android.
+the map says of itself stays over its bottom, panel or none: why the engine refused a request, the exit waiting for
+the room it leads to, with its Cancel, and the room tapped, scrolling where the largest text makes them higher than
+the map. The map grown over the area stops short of the other windows, but is drawn over any label or window a script
+stacked over the mapper's own rect, which cannot be touched while the map is in its corner, as on Android.
 
 ## The tour asked for with no game open waits for one
 

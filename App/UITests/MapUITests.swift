@@ -97,6 +97,31 @@ final class MapUITests: UITestCase {
         }
     }
 
+    // The room's card is laid out otherwise on a phone on its side: one made anew there would close its sheet
+    @MainActor
+    func testATurnLeavesTheRoomsSheetOpen() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "a phone on its side")
+        let app = launch(["-uiTestScreen", "mapCorner", "-ignoreHardwareKeyboard", "YES"])
+        let toMap = app.navigationBars.buttons["Map"]
+        XCTAssertTrue(toMap.waitForExistence(timeout: 30))
+        toMap.tap()
+        let map = app.descendants(matching: .any)["Map of the game"].firstMatch
+        XCTAssertTrue(map.waitForExistence(timeout: 10))
+        map.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(app.buttons["Close the room"].firstMatch.waitForExistence(timeout: 5))
+        app.descendants(matching: .any)["Edit the map"].firstMatch.tap()
+        let details = app.buttons["Room details"].firstMatch
+        XCTAssertTrue(details.waitForExistence(timeout: 5))
+        details.tap()
+        let save = app.buttons["Save"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        addTeardownBlock { @MainActor in XCUIDevice.shared.orientation = .portrait }
+        for side in [UIDeviceOrientation.landscapeLeft, .portrait] {
+            XCUIDevice.shared.orientation = side
+            XCTAssertFalse(save.waitForNonExistence(timeout: 3), "the turn closed the room's sheet")
+        }
+    }
+
     // An iPad's map is larger than its controls, whose panel is then no larger than they are
     @MainActor
     func testTheSmallMapsControlsAreInAPanelAsSmallAsTheyAre() throws {
