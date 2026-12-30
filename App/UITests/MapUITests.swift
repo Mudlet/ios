@@ -163,6 +163,7 @@ final class MapUITests: UITestCase {
         check("keyboard-gone")
         // Edited, the card stays the one it is through a turn
         app.descendants(matching: .any)["Edit the map"].firstMatch.tap()
+        check("edited")
         XCUIDevice.shared.orientation = .portrait
         check("edited-upright")
         XCUIDevice.shared.orientation = .landscapeLeft
