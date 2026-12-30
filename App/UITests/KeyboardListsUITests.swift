@@ -595,8 +595,12 @@ final class KeyboardListsUITests: UITestCase {
         XCTAssertTrue(follow.waitForNonExistence(timeout: 20))
         app.pressKey(.rightArrow)
         XCTAssertFalse(follow.waitForExistence(timeout: 2), "the map stays where it is")
+        app.pressKey(.escape)
+        XCTAssertFalse(
+            app.textFields["Find a room"].waitForNonExistence(timeout: 2), "the map stays in front")
         map.tap()
-        XCTAssertTrue(app.staticTexts["bow"].waitForExistence(timeout: 20), "the binding's command")
+        let bows = app.staticTexts.matching(NSPredicate(format: "label == 'bow'"))
+        XCTAssertTrue(bows.element(boundBy: 1).waitForExistence(timeout: 20), "each binding's command")
     }
 
     @MainActor

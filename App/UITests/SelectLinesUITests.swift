@@ -41,9 +41,9 @@ final class SelectLinesUITests: UITestCase {
     @MainActor
     private func selectAllByKey(_ app: XCUIApplication, line: UInt = #line) {
         app.pressKey("a", modifierFlags: .command)
-        let told = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "isEnabled == false"), object: app.buttons["Select all"])
-        XCTAssertEqual(XCTWaiter().wait(for: [told], timeout: 20), .completed, "every line selected", line: line)
+        XCTAssertTrue(
+            app.buttons["Select all"].wait(for: \.isEnabled, toEqual: false, timeout: 20), "every line selected",
+            line: line)
     }
 
     @MainActor
