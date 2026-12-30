@@ -99,11 +99,8 @@ final class ScreensUITests: UITestCase {
         app.pressKey(.tab)
         waitForKeys(false, field, "the caret has the keys")
         app.pressKey("l")
-        let back = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "hasKeyboardFocus == true AND value == %@", "l"), object: field)
-        // One look takes over 4 s on a slow Mac
-        XCTAssertEqual(
-            XCTWaiter().wait(for: [back], timeout: 20), .completed, "the field holds \(field.value ?? "nothing")")
+        waitForKeys(true, field, "the line has the keys")
+        waitForText("l", in: field)
     }
 
     // One press, however long: iOS also repeats a short one while the app is too slow to see it end
@@ -457,9 +454,8 @@ final class ScreensUITests: UITestCase {
         XCTAssertTrue(copy.waitForNonExistence(timeout: 5))
         // Still in the text: a key that types goes back to the input line
         app.pressKey("l")
-        let back = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "hasKeyboardFocus == true AND value == %@", "l"), object: field)
-        XCTAssertEqual(XCTWaiter().wait(for: [back], timeout: 20), .completed)
+        waitForKeys(true, field, "the line has the keys")
+        waitForText("l", in: field)
     }
 
     @MainActor
