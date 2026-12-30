@@ -74,6 +74,21 @@
                     }
                     .environment(context.engine))
             },
+            "gameCaretTabOffer": { context in
+                caretOnTab(context)
+                if !context.game.secureOffered {
+                    let game = context.game
+                    Task {
+                        try? await Task.sleep(for: .seconds(40))
+                        game.secureOffer(true)
+                    }
+                }
+                return AnyView(
+                    NavigationStack {
+                        GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
+                    }
+                    .environment(context.engine))
+            },
             "gameCaretTabMap": { context in
                 caretOnTab(context)
                 giveDemoMap(context)
