@@ -157,7 +157,7 @@ struct MapScreen: View {
                     if let sideRoom {
                         // With no height for the button, as with the keyboard up, it would be drawn over the search: the card is
                         // then as low as the map, not away, or the keyboard of a sheet it opened would close that sheet
-                        RoomCard(room: sideRoom, model: model, walkStays: low && mapSize.height > 120)
+                        RoomCard(room: sideRoom, model: model, walkStays: low)
                             .frame(
                                 maxWidth: low ? sideWidth : cardWidth ?? .infinity,
                                 maxHeight: low ? max(mapSize.height - 16, 0) : mapSize.height / 2
