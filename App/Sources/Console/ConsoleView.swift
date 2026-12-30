@@ -227,6 +227,7 @@ struct ConsoleView: View {
             // The oldest lines went, which may have the space they leave show
             .onChange(of: shown.lines.first?.id) { settle() }
             .onChange(of: caretFocused) { wasFocused, focused in
+                taker.hasFocus = focused
                 // The line's menu takes the focus while it shows
                 guard caret, wasFocused, !focused, !caretMenu else { return }
                 if cover.under { onCaretCovered() } else { onCaretLeft(nil) }
@@ -742,7 +743,7 @@ struct ConsoleView: View {
             guard press.phase == .up, laidOut.menuKeyDown else { return .handled }
             laidOut.menuKeyDown = false
             if let line = caretLineText, ConsoleLineMenu.offered(for: line) {
-                // Scrolled away from, its row, which the menu hangs on, may not be drawn
+                // Scrolled away from: the menu hangs on it
                 if let caretLine, !laidOut.inView.contains(caretLine) { showCaret(caretLine, proxy) }
                 caretMenuLeaves = false
                 caretMenu = true

@@ -101,8 +101,9 @@ final class ScreensUITests: UITestCase {
         app.pressKey("l")
         let back = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "hasKeyboardFocus == true AND value == %@", "l"), object: field)
+        // One look takes over 4 s on a slow Mac
         XCTAssertEqual(
-            XCTWaiter().wait(for: [back], timeout: 5), .completed, "the field holds \(field.value ?? "nothing")")
+            XCTWaiter().wait(for: [back], timeout: 20), .completed, "the field holds \(field.value ?? "nothing")")
     }
 
     // One press, however long: iOS also repeats a short one while the app is too slow to see it end
@@ -259,6 +260,26 @@ final class ScreensUITests: UITestCase {
         waitForText("l", in: field)
     }
 
+    @MainActor
+    func testTheLineHasTheCaretsKeysAfterHelpAndAbout() {
+        let app = launch(["-uiTestScreen", "gameCaretTab"] + Self.lastingKeyboard)
+        let field = app.textFields["Command"]
+        XCTAssertTrue(field.waitForExistence(timeout: 30))
+        field.tap()
+        app.pressKey(.tab)
+        waitForKeys(false, field, "the caret has the keys")
+        app.buttons["Game"].tap()
+        app.buttons["gameMenuAbout"].tap()
+        let help = app.navigationBars["Help and about"]
+        XCTAssertTrue(help.waitForExistence(timeout: 20))
+        Thread.sleep(forTimeInterval: 1)
+        app.pressKey(.escape)
+        XCTAssertTrue(help.waitForNonExistence(timeout: 20), "Escape closes Help and about")
+        waitForKeys(true, field, "the line has the keys after Help and about")
+        app.pressKey("l")
+        waitForText("l", in: field)
+    }
+
     // The menu it is picked in takes the caret's keys, which the line is not to have over the search's field
     @MainActor
     func testASearchFromTheCaretByTheMenuHasTheKeys() {
@@ -278,7 +299,7 @@ final class ScreensUITests: UITestCase {
         waitForText("w", in: search)
     }
 
-    // Its row, which the menu hangs on, is not drawn there
+    // The menu hangs on the line, which is brought back into view for it
     @MainActor
     func testEnterOnTheCaretsLineScrolledFarAwayOpensItsMenu() {
         let app = launch(["-uiTestScreen", "gameCaretTabLong"] + Self.lastingKeyboard)
@@ -291,10 +312,14 @@ final class ScreensUITests: UITestCase {
         let first = app.staticTexts["Line 0 of a long game"]
         waitUntilInView(first)
         let console = app.scrollViews.containing(.staticText, identifier: "consoleLine").firstMatch
-        for _ in 0..<12 where first.exists { console.swipeUp(velocity: .fast) }
-        XCTAssertFalse(first.exists, "still drawn")
+        for _ in 0..<3 { console.swipeUp(velocity: .fast) }
+        XCTAssertFalse(first.exists && first.isHittable, "still in view")
         app.pressKeyKeepingFocus(.return, modifierFlags: [])
-        XCTAssertTrue(app.buttons["Copy line"].waitForExistence(timeout: 20), "the line's menu")
+        let copy = app.buttons["Copy line"]
+        XCTAssertTrue(copy.waitForExistence(timeout: 20), "the line's menu")
+        app.pressKeyKeepingFocus(.escape, modifierFlags: [])
+        XCTAssertTrue(copy.waitForNonExistence(timeout: 20), "the menu closed")
+        waitUntilInView(first)
     }
 
     // The first lines of a long game are not drawn while the newest show

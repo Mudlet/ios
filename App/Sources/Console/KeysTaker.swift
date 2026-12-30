@@ -12,6 +12,9 @@ final class KeysTaker {
     /// Whether the keys may be taken: false once what asked for them has ended, though it may ask once more. The view
     /// can be focused no longer then, or the arrows and Tab of Full Keyboard Access would stop at it
     var takes = false
+    /// Whether the SwiftUI view that asked has the focus. On an iPhone that is all there is to say it has the keys, as the
+    /// taker is not the first responder there
+    var hasFocus = false
     /// Told as what comes over the text takes the keys from it (`giveKeysUp`)
     var onGivenUp: () -> Void = {}
 
@@ -32,6 +35,8 @@ final class KeysTaker {
     final class TakerView: UIView {
         fileprivate weak var taker: KeysTaker?
         var takes: Bool { taker?.takes == true }
+        /// The first responder or not
+        var hasKeys: Bool { isFirstResponder || takes && taker?.hasFocus == true }
         override var canBecomeFirstResponder: Bool { takes }
         override var canBecomeFocused: Bool { takes }
         // Rather than `isUserInteractionEnabled = false`, with which it could not be focused
