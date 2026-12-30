@@ -1051,11 +1051,12 @@ struct ScriptSearchResults: View {
                         found: (result, query), onTap: open.map { open in { open(result.key, !result.places.isEmpty) } }
                     )
                 }
-            }
-        }
-        .overlay {
-            if results.isEmpty {
-                ContentUnavailableView.search(text: query)
+                // A row, not over the list: a phone on its side, or large text, leaves no room beside the switches
+                if results.isEmpty {
+                    ContentUnavailableView.search(text: query)
+                        .frame(maxWidth: .infinity)
+                        .listRowBackground(Color.clear)
+                }
             }
         }
         .task(id: [query, String(options.caseSensitive), String(options.wholeWord)]) {
